@@ -131,33 +131,128 @@ The requested Product and its transitive dependencies determine the minimum work
 
 ---
 
-## Phase 4 — Raster-Preserving SVG Manufacturing
+## Phase 4 — Canonical ARTWORK SVG Products and SHAPE Integration
 
-**Status:** OPEN — Specification and implementation pending; depends on Phases 1–3.
+**Status:** IN PROGRESS — Existing raster-preserving SHAPE SVG implementation and tests provide the foundation. Canonical ARTWORK SVG Products, explicit SHAPE dependencies, standalone charm/earring SVG manufacturing, and xTool Studio acceptance remain to be completed.
 
 ### Purpose
 
-Allow a SHAPE Compose Product to incorporate a raster Product from its **selected** ARTWORK Realization as an embedded SVG `<image>`, while retaining vector structural geometry such as ridges, labels, borders, and cut contours. Tracing is not mandatory for raster engraving or printing.
+Establish independently buildable, self-contained SVG Products for raster and vector ARTWORK, including standalone charm and earring manufacturing configurations.
 
-### Architectural Boundaries
+Make these registered ARTWORK Products directly consumable by SHAPE and independently importable into xTool Studio.
 
-- ARTWORK owns raster/grayscale interpretation and registration; SHAPE owns placement, scaling, clipping, physical size, and planar composition.
-- The SHAPE dependency must point to the selected ARTWORK Realization and compatible registered raster Product; no default-Realization shortcut is allowed.
-- Embed image bytes in a self-contained SVG; preserve alpha, aspect ratio, orientation, and registration. Keep SVG vector components independently identifiable.
-- A grayscale depth map is a possible future raster input, not a requirement to implement depth estimation or Z-aware extrusion here.
-- Do not add xTool processing settings to generic ARTWORK/SHAPE logic or execute 3MF stages for SVG-only requests.
+Preserve existing standalone ARTWORK 3MF manufacturing and independent Realization semantics.
 
-### TDD Work
+### Target Products
 
-**RED:** Standalone PNG and grayscale ARTWORK Products embed as self-contained `<image>` elements in distinct SHAPE Realization SVGs; alpha, transforms, physical dimensions, and registered placement survive. Raster and vector SHAPE features coexist. The selected ARTWORK Realization is honored; `printer_colors` is not consulted for raster output. Existing traced-vector composition remains selectable.
+| ARTWORK Product | Representation | Manufacturing purpose |
+|---|---|---|
+| `artwork-raster.svg` | Embedded raster | Printing and raster engraving |
+| `artwork-vector.svg` | Registered vector geometry | Vector engraving, cutting where geometry permits |
+| `artwork-charm.svg` | Physically dimensioned vector geometry | Laser-manufactured charm |
+| `artwork-earring.svg` | Physically dimensioned vector geometry | Laser-manufactured earring |
+| `artwork-charm.3mf` | Extruded vector geometry | 3D-printed charm |
+| `artwork-earring.3mf` | Extruded vector geometry | 3D-printed earring |
 
-**GREEN:** Extend existing ARTWORK Product consumption and SHAPE Compose SVG serialization, not a parallel raster pipeline.
+Product identity remains distinct from filename and Realization identity. Products remain registered, independently addressable, and subject to ordinary dependency and freshness semantics.
 
-**VERIFY:** Inspect generated SVGs and import representative full-color and grayscale raster products into xTool Studio. Check image placement, size, transparency, independent structural groups, and unchanged 3MF builds.
+### Architectural Requirements
+
+1. ARTWORK owns source interpretation, raster preservation, vectorization, registered color geometry, and its existing standalone physical manufacturing capabilities.
+2. Canonical raster and vector SVG Products contain no product-specific bases, ridges, fills, labels, perimeters, or attachment features.
+3. Raster SVG embeds original PNG content without unnecessary resampling, tracing, quantization, or transparency loss.
+4. Vector SVG preserves registered vector geometry, distinct Artifact-color identities, and a common coordinate system.
+5. Charm and earring SVG Products derive from registered vector ARTWORK and reuse established physical geometry and attachment policies.
+6. Existing charm and earring 3MF Products remain independently buildable.
+7. SHAPE explicitly consumes the selected ARTWORK raster or vector SVG Product through registered Product dependencies.
+8. SHAPE must not infer representation from a default ARTWORK Realization, source filename, or generated directory.
+9. SVG-only manufacturing must not require extrusion, packaging, or physical printer-color assignment.
+10. Printer-color assignment and any explicit color-reduction policy must not silently modify canonical ARTWORK geometry.
+11. SVG Products must be self-contained and importable into xTool Studio. Manufacturing operation assignment is validated separately from SVG import.
+
+### Slice 4.1 — ARTWORK Variant and Product Contracts
+
+**RED:** Verify representation-specific Variant defaults, Product declarations, independent Realizations, stable logical Product addressing, and backward compatibility decisions for existing charm/earrings references.
+
+**GREEN:** Add raster/vector Variant configurations, rename or alias standalone 3MF Variants, and register the required Product contracts.
+
+**VERIFY:** Run model registration, configuration resolution, and Product planning tests. Confirm that no unrelated manufacturing stages are scheduled.
+
+### Slice 4.2 — Canonical Raster SVG
+
+**RED:** Verify that PNG and JPEG inputs produce a self-contained `artwork-raster.svg` with embedded PNG, correct aspect ratio, transparency, dimensions, and provenance.
+
+**GREEN:** Reuse the existing raster-preserving Product and SVG embedding mechanisms. Add only the necessary ARTWORK SVG serialization.
+
+**VERIFY:** Confirm embedded pixel identity, deterministic output, and absence of tracing or extrusion.
+
+### Slice 4.3 — Canonical Vector SVG
+
+**RED:** Verify that registered vector layers are assembled into one `artwork-vector.svg`, preserving geometry, colors, registration, and component identity.
+
+**GREEN:** Reuse the existing vector manifest and SVG utilities to publish a canonical SVG without physical product features.
+
+**VERIFY:** Confirm equivalence to existing registered vector geometry and continued 3MF extrusion compatibility.
+
+### Slice 4.4 — Standalone Charm and Earring SVG Products
+
+**RED:** Verify independently buildable `artwork-charm.svg` and `artwork-earring.svg` Products with correct physical dimensions, artwork contours, attachment geometry, and distinguishable manufacturing elements.
+
+**GREEN:** Reuse existing ARTWORK physical geometry policies. Introduce the minimum planar SVG manufacturing implementation required; do not duplicate the Extrude algorithms or derive SVG from STL.
+
+**VERIFY:** Confirm physical dimensions, valid contours, attachment geometry, and unchanged charm/earring 3MF Products.
+
+### Slice 4.5 — Explicit SHAPE Artwork Dependencies
+
+**RED:** Verify that SHAPE consumes the explicitly selected `artwork-raster.svg` or `artwork-vector.svg` Product and correctly preserves representation, registration, and placement.
+
+Verify that missing, incompatible, or ambiguous dependencies produce actionable errors rather than silently falling back to a default ARTWORK Realization.
+
+**GREEN:** Update SHAPE Product dependency declarations and Compose input handling. Reuse existing registered placement, raster embedding, and vector composition behavior.
+
+**VERIFY:** Build raster and vector SHAPE SVGs from separate ARTWORK Realizations. Confirm independent freshness, correct dependencies, and no unnecessary processing.
+
+### Slice 4.6 — xTool Studio Manufacturing Acceptance
+
+Build and import all four standalone ARTWORK SVG Products:
+
+- `artwork-raster.svg`
+- `artwork-vector.svg`
+- `artwork-charm.svg`
+- `artwork-earring.svg`
+
+Also import representative SHAPE SVGs incorporating each supported ARTWORK representation.
+
+Verify:
+
+- Successful SVG import and rendering.
+- Correct dimensions, proportions, and orientation.
+- Preservation of raster transparency and image content.
+- Preservation of vector paths, colors, and component identity.
+- Usable cutting and engraving geometry where applicable.
+- Correct attachment geometry for charm and earring Products.
+- Appropriate grouping and separation of manufacturing elements.
+- Ability to assign intended xTool Studio operations.
+- No unexpected transformations or lost elements.
+
+Record observed xTool Studio behavior. Do not assume that SVG grouping automatically creates machine processing layers or operation assignments.
+
+Run existing charm and earrings 3MF regression tests, focused and non-slow test suites, Ruff, and Pyright.
 
 ### Completion
 
-A selected raster or grayscale ARTWORK Realization produces a manufacturing-ready SHAPE SVG containing correctly registered embedded raster content and independent vector SHAPE features, without mandatory tracing or extrusion.
+Phase 4 is complete when:
+
+1. All four ARTWORK SVG Products can be built independently and imported into xTool Studio.
+2. Raster and vector Products are reusable through explicit SHAPE Product dependencies.
+3. SHAPE produces correct SVG manufacturing Products from either representation.
+4. Charm and earring SVGs contain appropriate planar manufacturing geometry.
+5. Existing standalone charm and earrings 3MF manufacturing remains correct.
+6. Product dependencies, Realization isolation, and freshness are verified.
+7. xTool Studio acceptance evidence is recorded.
+8. Permanent specifications and operator documentation reflect the implemented contracts.
+
+Do not expand Phase 4 into generalized manufacturing-project assembly, depth-map generation, new SHAPE physical extrusion semantics, or native xTool project generation.
 
 ---
 
