@@ -39,8 +39,15 @@ def _remove_background(image: Image.Image) -> Image.Image:
     boundary[[0, -1], :] = True
     boundary[:, [0, -1]] = True
     visible = boundary & (alpha > 0)
-    if np.count_nonzero(visible) < 0.75 * np.count_nonzero(boundary):
-        return Image.fromarray(rgba)
+    secondary = np.count_nonzero(visible) < 0.75 * np.count_nonzero(boundary)
+    if secondary:
+        transparent = np.asarray(
+            ndimage.binary_propagation(boundary & (alpha == 0), mask=alpha == 0),
+            dtype=bool,
+        )
+        visible |= np.asarray(ndimage.binary_dilation(transparent), dtype=bool) & (alpha > 0)
+        if not np.any(visible):
+            return Image.fromarray(rgba)
 
     background = np.median(rgb[visible], axis=0)
     distance = np.linalg.norm(rgb - background, axis=2)
@@ -52,6 +59,11 @@ def _remove_background(image: Image.Image) -> Image.Image:
     exterior = np.asarray(
         ndimage.binary_propagation(boundary & candidate, mask=candidate), dtype=bool
     )
+    # A transparent margin alone does not establish that the next color is
+    # background. Require corroboration from enclosed matching visible color.
+    if secondary and not np.any(candidate & ~exterior & (alpha > 0)):
+        logger.warning("Secondary raster background is uncertain; preserving the source image.")
+        return Image.fromarray(rgba)
     foreground = (~exterior) & (alpha > 0) & (distance > 12.0)
     if not np.any(foreground):
         logger.warning("No distinguishable raster foreground; preserving the source image.")
@@ -59,9 +71,9 @@ def _remove_background(image: Image.Image) -> Image.Image:
 
     # Only modify a narrow exterior-facing transition when a contrasting
     # nearby foreground color explains the pixel as a blend with background.
-    # Already translucent pixels retain their authored RGB and alpha.
+    # Existing alpha scales the recovered foreground coverage.
     core = foreground & (distance > 60.0) & (alpha == 255)
-    fringe = foreground & (alpha == 255) & ndimage.binary_dilation(exterior)
+    fringe = foreground & np.asarray(ndimage.binary_dilation(exterior), dtype=bool)
     fringe &= distance <= 60.0
     if np.any(core) and np.any(fringe):
         result = ndimage.distance_transform_edt(
@@ -83,7 +95,8 @@ def _remove_background(image: Image.Image) -> Image.Image:
         valid = nearby & (fraction > 0) & (fraction < 1)
         valid &= np.linalg.norm(predicted - rgb[ys, xs], axis=1) <= 3.0
         rgba[ys[valid], xs[valid], :3] = colors[valid].astype(np.uint8)
-        rgba[ys[valid], xs[valid], 3] = np.rint(255 * fraction[valid]).astype(np.uint8)
+        coverage = alpha[ys[valid], xs[valid]] * fraction[valid]
+        rgba[ys[valid], xs[valid], 3] = np.maximum(1, np.rint(coverage)).astype(np.uint8)
     rgba[exterior, 3] = 0
     return Image.fromarray(rgba)
 

@@ -1,4 +1,5 @@
 """Observable raster background removal and registered Product contracts."""
+
 # Copyright 2026 LowKeyLabs LLC
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
@@ -81,10 +82,7 @@ def test_exterior_removal_preserves_foreground(tmp_path: Path, case: str) -> Non
         for point in [(32, 20), (45, 30), (65, 40)]:
             assert after.getpixel(point) == before.getpixel(point)
 
-        assert np.all(
-            np.asarray(after.getchannel("A"))
-            <= np.asarray(before.getchannel("A"))
-        )
+        assert np.all(np.asarray(after.getchannel("A")) <= np.asarray(before.getchannel("A")))
 
         if case == "touching":
             assert after.getpixel((0, 31)) == before.getpixel((0, 31))
@@ -137,14 +135,19 @@ def test_processing_change_invalidates_only_selected_products(tmp_path: Path) ->
         "original": _config("none"),
         "shape-selected": {
             "variant": "shape.coaster",
-            "product_dependencies": {"raster_svg": {"artifact": ARTIFACT, "realization": "selected"}},
+            "product_dependencies": {
+                "raster_svg": {"artifact": ARTIFACT, "realization": "selected"}
+            },
         },
         "shape-original": {
             "variant": "shape.coaster",
-            "product_dependencies": {"raster_svg": {"artifact": ARTIFACT, "realization": "original"}},
+            "product_dependencies": {
+                "raster_svg": {"artifact": ARTIFACT, "realization": "original"}
+            },
         },
     }
     configure(tmp_path, source, realizations)
+
     def shape(name: str) -> Path:
         plan = svg_plan(tmp_path, name)
         assert_planar_only(plan)
