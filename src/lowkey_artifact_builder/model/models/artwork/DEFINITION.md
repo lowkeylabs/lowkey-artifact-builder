@@ -21,10 +21,11 @@ Supported representations are:
 - `vector` — produce registered vector artwork;
 - `raster` — produce registered raster artwork encoded as PNG.
 
-Initially supported processing strategies are:
+Supported processing strategies are:
 
 - `none` — perform no image-processing transformation beyond any conversion required by the selected representation;
-- `auto` — select the established processing strategy appropriate to the source and requested representation.
+- `auto` — select the established processing strategy appropriate to the source and requested representation;
+- `remove-background` — conservatively remove identifiable exterior raster background while retaining the registered image extent.
 
 The existing color-separated vector workflow remains the default for compatibility with standalone Artwork manufacturing and existing consuming Models.
 
@@ -72,11 +73,47 @@ The supported combinations are:
 |---|---|---|
 | `source` | `none` | Preserve PNG or SVG unchanged; normalize JPEG to PNG |
 | `raster` | `none` | Register PNG artwork, preserving PNG content or decoding JPEG without intentional image-processing effects |
+| `raster` | `remove-background` | Register PNG artwork with conservatively removed exterior background |
 | `vector` | `auto` | Produce registered SVG vector geometry using the established source-dependent workflow |
 
 For `source + none`, preservation means retaining the source artwork without intentional image-processing transformations. PNG and SVG content remains byte-identical. JPEG is decoded and registered as PNG; its original file remains preserved by the Artifact.
 
 For `raster + none`, PNG content is preserved without unnecessary transformation. JPEG is decoded into PNG without intentional color reduction, tracing, or other image-processing effects. General-purpose SVG-to-PNG rasterization is not supported.
+
+For `raster + remove-background`, PNG and JPEG are supported. The original
+source remains unchanged. This is an explicit opt-in processing strategy,
+not a change to `raster + none` or the default `artwork.raster` Variant.
+
+### Exterior Raster Background Removal
+
+The strategy identifies a confidently distinguishable exterior background
+connected to the image boundary. It may remove a uniform or near-uniform
+background, including minor color and alpha variations. Color alone is not
+sufficient: enclosed regions of matching color must remain intact. Meaningful
+Artwork touching the image boundary must not be discarded merely because it
+touches that boundary. Existing transparent pixels remain transparent; the
+operation must not increase existing alpha. Partially transparent foreground
+and antialiased edges must be preserved, with background contamination reduced
+where confidently distinguishable. Retained foreground interiors retain their
+original pixel values. The output retains the original pixel dimensions,
+aspect ratio and registration; no cropping, resampling, tracing or color
+quantization is required. Removed exterior pixels become transparent.
+
+If the exterior cannot be confidently distinguished, preserve the decoded
+image rather than guess or erase meaningful content, and provide a useful
+operator diagnostic. A wholly uniform image without distinguishable Artwork
+is not sufficient evidence for removal. Existing transparent backgrounds do
+not require additional removal unless a separate exterior background is
+confidently identified. Semantic subject extraction, explicit color selection,
+complex photographic backgrounds and composable processing pipelines are
+outside this initial contract.
+
+The registered PNG, metadata and canonical raster SVG describe the processed
+result, including its effective processing strategy, dimensions and applicable
+transparency. Provenance retains the original source identity. SHAPE consumes
+the selected registered raster without repeating background removal. Processing
+changes invalidate affected Products and dependent Realizations, not unrelated
+Realizations. No vector pipeline or physical manufacturing stages are required.
 
 For `vector + auto`, PNG and JPEG sources use the established tracing workflow. Supported native SVG geometry is interpreted without raster retracing. The existing registered vector Artwork contract remains unchanged.
 
@@ -646,8 +683,9 @@ physical presentation dimension, preserving the registered viewBox and
 intrinsic aspect ratio. This parameter does not control SHAPE fitting or
 standalone charm and earring physical geometry.
 
-Raster SVG embeds the registered PNG without resampling or tracing. PNG input
-is preserved; JPEG is decoded to PNG as specified above. Vector SVG assembles
+Raster SVG embeds the registered PNG without resampling or tracing. Under
+`none`, PNG input is preserved and JPEG is decoded to PNG; under
+`remove-background`, the processed PNG is embedded as specified above. Vector SVG assembles
 the registered color layers in their common coordinate system, preserving
 Artifact-color identities and RGB values. The existing manifest, envelope and
 color-layer Products remain available for consumers requiring them. Neither
@@ -1324,7 +1362,7 @@ materialized source
         |          v
         |    registered source Product
         |
-        +---- raster + none
+        +---- raster + none / remove-background
         |          |
         |          v
         |     raster_source
@@ -1373,7 +1411,7 @@ The independent `source` and `raster_source` Stages register reusable Products w
 
 The `source` Stage preserves PNG and SVG content unchanged. JPEG input is normalized to a PNG Product while the original materialized JPEG remains unchanged.
 
-The `raster_source` Stage preserves PNG content or normalizes JPEG to PNG without vector tracing or Artifact-color discovery.
+The `raster_source` Stage registers preserved or background-processed PNG content according to the selected raster processing strategy, without vector tracing or Artifact-color discovery.
 
 For `vector + auto`, PNG and JPEG sources follow the existing raster tracing workflow. SVG sources follow native vector interpretation through Prepare and Vector without raster retracing.
 

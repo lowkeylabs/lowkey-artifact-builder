@@ -134,7 +134,13 @@ The requested Product and its transitive dependencies determine the minimum work
 
 ## Phase 4 — Canonical ARTWORK SVG Products and SHAPE Integration
 
-**Status:** IN PROGRESS — Existing raster-preserving SHAPE SVG implementation and tests provide the foundation. Canonical ARTWORK SVG Products, explicit SHAPE dependencies, standalone charm/earring SVG manufacturing, and xTool Studio acceptance remain to be completed.
+**Status:** IN PROGRESS — Slices 4.1–4.5 implemented. Slice 4.6 acceptance
+at `d14a0113443b2908754ecfa35e8097d8bbdfbbc7` identified two remaining issues:
+empty residual Base in diagnostic 07 and unwanted raster exterior background.
+2,642 non-slow tests, Ruff, Pyright and three focused slow mesh tests passed;
+diagnostics 08–11, production 3MF imports/slicing and negative tests passed.
+Other SVG imports passed. Full slow verification is deferred until 4.7–4.8
+are corrected.
 
 ### Purpose
 
@@ -146,7 +152,7 @@ Preserve existing standalone ARTWORK 3MF manufacturing and independent Realizati
 
 ### Execution Strategy
 
-Treat Phase 4 as one coherent development capability. Retain slices 4.1–4.6 as behavioral and acceptance checkpoints, not mandatory separate TDD cycles. Deliver coordinated tests for 4.1–4.5 first, run them against unchanged production code, and evaluate RED collectively to refine ownership, dependency boundaries and specifications before GREEN. Deliver coordinated production changes with justified test and specification refinements; register new Products with their executable behavior rather than advertising unimplemented offerings. Use smaller exploratory cycles if uncertainty warrants them. Run the complete applicable quality suite and perform actual xTool Studio acceptance in 4.6 before declaring Phase 4 complete.
+Treat Phase 4 as one coherent development capability. Retain slices 4.1–4.6 as behavioral and acceptance checkpoints, not mandatory separate TDD cycles. Deliver coordinated tests for 4.1–4.5 first, run them against unchanged production code, and evaluate RED collectively to refine ownership, dependency boundaries and specifications before GREEN. Deliver coordinated production changes with justified test and specification refinements; register new Products with their executable behavior rather than advertising unimplemented offerings. Use smaller exploratory cycles if uncertainty warrants them. Perform actual manufacturing acceptance in 4.6. Develop RED tests for 4.7 and 4.8 together against unchanged production code, evaluate their results, then implement and verify each capability independently. Complete the shared quality suite and final acceptance in 4.9 before declaring Phase 4 complete.
 
 ### Target Products
 
@@ -244,6 +250,68 @@ Record observed xTool Studio behavior. Do not assume that SVG grouping automatic
 
 Run existing charm and earrings 3MF regression tests, focused and non-slow test suites, Ruff, and Pyright.
 
+### Slice 4.7 — Generalized SHAPE Residual Base Participation
+
+**Status:** OPEN — Diagnostic 07 fails in OpenSCAD with an empty top-level
+object when both ridges are disabled and Border Labels participate. The
+committed single-region empty-Base correction does not cover combined regions.
+
+**RED:** Exercise actual geometry and packaging for zero residual Base with
+one or multiple full-depth regions; retain positive residual cases. Cover
+raised/inlaid styles, circle/square/polygon boundaries, intentional Hole
+subtraction and propagation of genuine rendering failures. Verify assembled
+footprint and material partition, not merely individual Base dimensions or
+mock-render invocation. Do not assume ridge participation alone implies Base.
+
+**GREEN:** Generalize residual Base participation according to the SHAPE
+DEFINITION. Reuse registered geometry and existing partition semantics;
+choose the smallest reliable implementation after RED. Do not suppress
+arbitrary OpenSCAD errors or create dummy/overlapping material.
+
+**VERIFY:** Rebuild diagnostic 07 and compare with diagnostics 01–11 in
+PrusaSlicer, including sliced first layers and intended structural coverage.
+Run focused regression tests and quality checks independently of slice 4.8.
+
+### Slice 4.8 — ARTWORK Exterior Raster Background Removal
+
+**Status:** OPEN — The Trivia Kings raster coaster retains the exterior
+light-colored square background in XTS. The uploaded source is 655 × 655
+RGBA with no fully transparent pixels; the dominant perimeter color is
+RGB (249, 248, 247). This is not evidence of an SVG import transparency bug.
+
+**RED:** Verify explicit `raster + remove-background` processing of PNG/JPEG,
+edge-connected exterior removal, preservation of enclosed matching colors,
+edge-touching foreground, existing alpha, antialiasing, conservative fallback,
+non-square registration, source immutability and unchanged `raster + none`.
+Verify processed PNG/metadata/SVG consistency, SHAPE consumption, independent
+Realizations and dependency freshness. Use synthetic fixtures and the actual
+Trivia Kings source for manual acceptance (do not add customer artwork to the
+repository without approval).
+
+**GREEN:** Extend ARTWORK's existing processing strategy contract, not SHAPE
+composition or the generic engine with image-processing policy. Keep the
+`artwork.raster` default at `none`. Reuse existing exterior classification
+mechanisms where appropriate without changing vector envelope behavior.
+Do not add a general processing pipeline, explicit color selector or new
+manufacturing format.
+
+**VERIFY:** Build independent preserving and background-removed raster
+Realizations from the same source, and import both standalone and SHAPE SVGs
+into XTS. Verify exterior transparency, retained shield interior and edges,
+unchanged placement and usable engraving operations. A selection bounding
+rectangle in XTS is not itself evidence of opaque image pixels.
+
+### Slice 4.9 — Final Manufacturing Acceptance
+
+After both corrections pass focused verification, run the complete non-slow
+and slow suites, Ruff, Pyright and applicable pre-commit checks. Repeat affected
+manufacturing imports and slicing; retain prior successful acceptance evidence
+where unchanged. Verify clean raster/3MF rejection and independent Product
+freshness, including whether SVG presentation sizing causes unnecessary
+manufacturing invalidation. Resolve or explicitly document remaining issues
+before closing Phase 4. Record actual acceptance evidence and reconcile
+permanent specifications and operator documentation.
+
 ### Completion
 
 Phase 4 is complete when:
@@ -256,8 +324,10 @@ Phase 4 is complete when:
 6. Product dependencies, Realization isolation, and freshness are verified.
 7. xTool Studio acceptance evidence is recorded.
 8. Permanent specifications and operator documentation reflect the implemented contracts.
+9. Residual Base participation and opt-in raster background removal satisfy slices 4.7–4.8.
+10. Final verification in 4.9 is complete.
 
-Do not expand Phase 4 into generalized manufacturing-project assembly, depth-map generation, new SHAPE physical extrusion semantics, or native xTool project generation.
+Do not expand Phase 4 into generalized manufacturing-project assembly, depth-map generation, unrelated SHAPE physical extrusion features, or native xTool project generation.
 
 ---
 
@@ -800,8 +870,8 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Begin with the consolidated Phase 4 RED delivery covering slices 4.1–4.5 after reconciling the permanent specifications and confirming the existing implementation. Evaluate RED before delivering production changes; complete verification with slice 4.6.
+Prepare coordinated RED tests for slices 4.7 and 4.8 against unchanged HEAD. Evaluate both RED results before production changes; implement and verify 4.7 first, then 4.8. Complete shared verification in 4.9.
 
-**Do not implement new depth-map processing, depth parameters, physical Extrude changes, or native xTool project formats as part of this capability.**
+**Do not implement new depth-map processing, depth parameters, unrelated physical Extrude features, or native xTool project formats as part of this capability.**
 
 No implementation work is authorized merely by adopting this plan.

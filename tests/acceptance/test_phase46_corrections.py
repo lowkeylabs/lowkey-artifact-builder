@@ -1,4 +1,5 @@
 """Manufacturing acceptance regressions discovered during Phase 4.6."""
+
 # Copyright 2026 LowKeyLabs LLC
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
@@ -61,7 +62,8 @@ def test_raster_3mf_cli_diagnostic(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, consumer: str
 ) -> None:
     configure(
-        tmp_path, raster_source(tmp_path),
+        tmp_path,
+        raster_source(tmp_path),
         {"producer": raster_config(), "consumer": _shape_config("raster")},
     )
     monkeypatch.chdir(tmp_path)
@@ -111,15 +113,26 @@ def test_canonical_svg_default_presentation_size(tmp_path: Path, representation:
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("width,style", [(0.0, "integrated"), (0.0, "separate"), (2.0, "integrated")])
+@pytest.mark.parametrize(
+    "width,style", [(0.0, "integrated"), (0.0, "separate"), (2.0, "integrated")]
+)
 def test_circle_base_respects_shape_envelope(tmp_path: Path, width: float, style: str) -> None:
     config = _shape_config("vector")
-    config.update(shape_outer_ridge_width=width, shape_outer_ridge_style=style,
-                  shape_outer_ridge_raise=0.0, shape_top_border_label_text="TOP",
-                  shape_bottom_border_label_text="BOTTOM")
-    configure(tmp_path, vector_source(tmp_path), {
-        "producer": {"variant": "artwork.vector"}, "consumer": config,
-    })
+    config.update(
+        shape_outer_ridge_width=width,
+        shape_outer_ridge_style=style,
+        shape_outer_ridge_raise=0.0,
+        shape_top_border_label_text="TOP",
+        shape_bottom_border_label_text="BOTTOM",
+    )
+    configure(
+        tmp_path,
+        vector_source(tmp_path),
+        {
+            "producer": {"variant": "artwork.vector"},
+            "consumer": config,
+        },
+    )
     plans = create_artifact_build_plans(
         ARTIFACT, realization="consumer", product="3mf", project_root=tmp_path
     )
@@ -140,9 +153,7 @@ def test_circle_base_respects_shape_envelope(tmp_path: Path, width: float, style
     meshes = [objects[item.attrib["objectid"]] for item in items]
     assert all(obj.find(f"{ns}mesh") is not None for obj in meshes)
     base = next(obj for obj in meshes if obj.get("name", "").split(" - ")[0] == "base")
-    border = next(
-        obj for obj in meshes if obj.get("name", "").split(" - ")[0] == "border-fill"
-    )
+    border = next(obj for obj in meshes if obj.get("name", "").split(" - ")[0] == "border-fill")
     vertices = [vertex for obj in meshes for vertex in obj.iter(f"{ns}vertex")]
     assert vertices
     for axis in ("x", "y"):

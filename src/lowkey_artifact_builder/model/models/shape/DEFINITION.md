@@ -1518,9 +1518,22 @@ Border Labels, QR geometry, and other participating foreground components
 retain their existing Z placement above that surface. The assembled Base envelope remains complete, but its material is
 partitioned rather than duplicated wherever Surface Regions have distinct
 colors. The exposed perimeter outside an inset Outer Ridge remains Base
-material. When the Artwork Region Fill occupies the complete Shape boundary,
-no residual Base component is manufactured; the full-depth region provides
-the structural material and retains its independent packaging color.
+material wherever it is not occupied by another structural partition.
+
+Base participation is determined by the residual structural material after
+all applicable full-depth material partitions and subtractive features have
+been accounted for, not by the presence or absence of any individual Feature.
+If the residual Base is empty, omit its mesh and manifest entry; the remaining
+structural components retain their independent packaging colors. If residual
+material exists, manufacture it within the registered boundary. This applies
+to combined Artwork Region Fill and Border Fill as well as either region alone,
+and to raised and inlaid styles and all supported Shape geometries. Raised
+foreground alone does not remove underlying material. Preserve the intended
+assembled structural footprint, including intentional Hole subtraction, with
+no overlapping full-depth partitions or unintended gaps. Empty residual Base
+is a valid geometric outcome, not permission to ignore unrelated rendering
+errors. Packaging must accept valid structural partitions without a component
+named Base.
 
 In the inlaid style, region material occupies `Z = 0` through
 `Z = shape_base_raise`, partitioned from the Base and other inlaid components.

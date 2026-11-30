@@ -602,9 +602,23 @@ ordinary configuration precedence and a documented migration path for legacy
 
 default-vector configurations. Do not require manual copying of generated files.
 
-The canonical standalone ARTWORK SVG contracts and expanded blank catalog are
+For opt-in exterior raster background removal, the ARTWORK configuration
+contract is:
 
-planned in CHANGEPLAN.md; discovery must reflect actual available Products,
+```toml
+[realizations.artwork-clean]
+variant = "artwork.raster"
+artwork_processing = "remove-background"
+```
+
+Build the selected Realization with `artifact build baird-lilo --realization
+artwork-clean --product svg`. A SHAPE raster dependency can select this
+Realization using the ordinary producer binding. The original source and
+other Realizations remain unchanged. The default raster strategy remains
+`none`. This processing strategy is planned in CHANGEPLAN slice 4.8 until
+implemented and verified; do not advertise it as available prematurely.
+
+The expanded blank catalog is planned in CHANGEPLAN.md; discovery must reflect actual available Products,
 
 not advertise unimplemented offerings. Manufacturing application settings and
 
