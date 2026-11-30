@@ -201,7 +201,9 @@ CHANGEPLAN phase.
 
 ## SHAPE Physical Realization — Optional Base and Independent Components
 
-**Status:** Deferred — design decisions established; implementation not scheduled.
+**Status:** Deferred — broader design decisions established; implementation not scheduled.
+
+**Implemented foundation:** Generalized residual Base participation is implemented and verified. A separate Base component is omitted when other participating full-depth structural regions completely consume its residual geometry. The remaining deferred work concerns explicitly configurable absence of Base, broader component participation, revised Z-raise semantics, and additional independent physical realization behavior.
 
 ### Purpose
 
@@ -315,8 +317,8 @@ When this work resumes:
 1. Establish acceptance tests for optional Base and independent components.
 2. Introduce and validate fill raise parameters.
 3. Implement uniform raised and inlaid Z semantics.
-4. Correct separate Outer Ridge/Base partitioning.
-5. Permit zero-volume components to be omitted.
+4. Evaluate remaining separate Outer Ridge/Base partitioning gaps, preserving implemented residual Base behavior.
+5. Generalize zero-volume component omission beyond existing supported residual Base behavior where required.
 6. Register and implement Perimeter Fill.
 7. Verify circle, square, and polygon geometry.
 8. Preserve existing manufacturing behavior through regression tests.

@@ -615,8 +615,10 @@ Build the selected Realization with `artifact build baird-lilo --realization
 artwork-clean --product svg`. A SHAPE raster dependency can select this
 Realization using the ordinary producer binding. The original source and
 other Realizations remain unchanged. The default raster strategy remains
-`none`. This processing strategy is planned in CHANGEPLAN slice 4.8 until
-implemented and verified; do not advertise it as available prematurely.
+`none`. Background removal conservatively removes distinguishable exterior
+backgrounds while preserving enclosed matching-color regions and image
+registration. If removal is uncertain, the image is preserved with a
+diagnostic. This is not general photographic subject extraction.
 
 The expanded blank catalog is planned in CHANGEPLAN.md; discovery must reflect actual available Products,
 
