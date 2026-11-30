@@ -138,7 +138,8 @@ def test_artwork_vector_is_independent_of_physical_size() -> None:
 
     stages = {stage.name: stage for stage in MODEL.stages}
 
-    assert stages["vector"].parameters == ()
+    assert "artwork_size" not in stages["vector"].parameters
+    assert "artwork_svg_size" in stages["vector"].parameters
 
 
 def test_artwork_extrude_introduces_physical_dimensions() -> None:

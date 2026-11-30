@@ -1,6 +1,7 @@
 [parameters]
 
 artwork_size = 100
+artwork_svg_size = 100.0
 artwork_pixels = 1024
 artwork_raise = 1.0
 

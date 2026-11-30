@@ -18,6 +18,7 @@ import shutil
 from PIL import Image, UnidentifiedImageError
 
 from lowkey_artifact_builder.engine import StageContext
+from lowkey_artifact_builder.tools.svg import presentation_dimensions
 
 
 class RasterSourceError(RuntimeError):
@@ -96,10 +97,13 @@ def execute(context: StageContext) -> None:
     )
 
     if "svg" in context.outputs:
+        physical_width, physical_height = presentation_dimensions(
+            width, height, float(context.resolver("artwork_svg_size"))
+        )
         encoded = base64.b64encode(artifact.read_bytes()).decode("ascii")
         context.output("svg").write_text(
             f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-            f'width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
+            f'width="{physical_width}" height="{physical_height}" viewBox="0 0 {width} {height}">'
             f'<image width="{width}" height="{height}" xlink:href="data:image/png;base64,{encoded}"/></svg>\n',
             encoding="utf-8",
         )

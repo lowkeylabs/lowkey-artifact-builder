@@ -481,9 +481,13 @@ def execute(
             base_planar_geometries,
         )
 
-        if ridge is None:
+        if ridge is None and artwork_region_fill == _boundary_manifest(boundary):
+            # The full-depth interior owns the entire structural footprint.
+            # There is no residual Base material to extrude.
+            components = ()
+        elif ridge is None:
             components = _render_no_ridge_components(
-                composition,
+                boundary,
                 manifest.parent,
                 shape_size=shape_size,
                 shape_base_raise=shape_base_raise,
@@ -1301,8 +1305,28 @@ def _render_artwork_components(
     )
 
 
+def _boundary_manifest(
+    boundary: RegisteredCircle | RegisteredRectangle | RegisteredPolygon,
+) -> dict[str, object]:
+    """Represent the outer boundary in the registered fill coordinate contract."""
+    if isinstance(boundary, RegisteredCircle):
+        return {"type": "circle", "cx": boundary.cx, "cy": boundary.cy, "r": boundary.radius}
+    if isinstance(boundary, RegisteredRectangle):
+        return {
+            "type": "rect",
+            "x": boundary.x,
+            "y": boundary.y,
+            "width": boundary.width,
+            "height": boundary.height,
+        }
+    return {
+        "type": "polygon",
+        "points": [{"x": x, "y": y} for x, y in boundary.vertices],
+    }
+
+
 def _render_no_ridge_components(
-    composition: Path,
+    boundary: RegisteredCircle | RegisteredRectangle | RegisteredPolygon,
     output_directory: Path,
     *,
     shape_size: float,
@@ -1322,15 +1346,30 @@ def _render_no_ridge_components(
 
     base = output_directory / BASE_COMPONENT_PATH
 
-    source = _build_base_scad(
-        _scad_path(
-            composition,
-        ),
-        shape_size=shape_size,
-        shape_base_raise=shape_base_raise,
-        hole=hole,
-        planar_subtraction=planar_subtraction,
-    )
+    if isinstance(boundary, RegisteredCircle):
+        source = _build_circle_base_scad(
+            boundary,
+            shape_size=shape_size,
+            shape_base_raise=shape_base_raise,
+            hole=hole,
+            planar_subtraction=planar_subtraction,
+        )
+    elif isinstance(boundary, RegisteredRectangle):
+        source = _build_rectangle_base_scad(
+            boundary,
+            shape_size=shape_size,
+            shape_base_raise=shape_base_raise,
+            hole=hole,
+            planar_subtraction=planar_subtraction,
+        )
+    else:
+        source = _build_polygon_base_scad(
+            boundary,
+            shape_size=shape_size,
+            shape_base_raise=shape_base_raise,
+            hole=hole,
+            planar_subtraction=planar_subtraction,
+        )
 
     render_stl_source(
         source,
@@ -1347,30 +1386,6 @@ def _render_no_ridge_components(
             BASE_COMPONENT_NAME,
             BASE_COMPONENT_PATH,
         ),
-    )
-
-
-def _render_baseline_components(
-    composition: Path,
-    output_directory: Path,
-    *,
-    shape_size: float,
-    shape_base_raise: float,
-    hole: HoleGeometry | None,
-) -> tuple[
-    tuple[str, str],
-    ...,
-]:
-    """
-    Render the baseline physical base component.
-    """
-
-    return _render_no_ridge_components(
-        composition,
-        output_directory,
-        shape_size=shape_size,
-        shape_base_raise=shape_base_raise,
-        hole=hole,
     )
 
 

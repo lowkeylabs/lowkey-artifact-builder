@@ -135,7 +135,12 @@ def test_extrude_partitions_full_depth_region_from_base(
     raise_style: str,
 ) -> None:
     """The central region is independently printable and is removed from Base."""
-    composition, composition_manifest, _ = _compose(tmp_path)
+    composition, composition_manifest, _ = _compose(
+        tmp_path,
+        outer_width=5.0,
+        inner_width=2.0,
+    )
+
     output = tmp_path / "extrude" / "products.json"
 
     inputs = {
@@ -291,3 +296,63 @@ def test_artwork_region_fill_does_not_create_artwork_fill(
 
     assert "artwork-region-fill" in identifiers
     assert "artwork-fill" not in identifiers
+
+
+@pytest.mark.parametrize("raise_style", ["raised", "inlaid"])
+def test_extrude_omits_base_when_region_fill_covers_shape(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    raise_style: str,
+) -> None:
+    """A full-depth region covering the Shape leaves no residual Base."""
+    composition, composition_manifest, _ = _compose(
+        tmp_path,
+        outer_width=0.0,
+        inner_width=0.0,
+    )
+    output = tmp_path / "extrude" / "products.json"
+
+    inputs = {
+        "compose.composition": composition,
+        "compose.manifest": composition_manifest,
+    }
+
+    context = Mock(spec=StageContext)
+    context.input.side_effect = inputs.__getitem__
+    context.has_input.side_effect = inputs.__contains__
+    context.output.return_value = output
+
+    resolver = model_test_resolver(
+        "shape",
+        overrides={
+            "shape_raise_style": raise_style,
+            "shape_outer_ridge_width": 0.0,
+            "shape_inner_ridge_width": 0.0,
+        },
+        project_root=tmp_path,
+    )
+
+    configure_mock_resolver(context, resolver)
+
+    sources: dict[str, str] = {}
+
+    def fake_render(source: str, target: Path) -> None:
+        sources[target.name] = source
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"test-stl")
+
+    monkeypatch.setattr(extrude, "render_stl_source", fake_render)
+
+    extrude.execute(context)
+
+    data = json.loads(output.read_text(encoding="utf-8"))
+    components = {item["name"]: item["path"] for item in data["components"]}
+
+    assert components["artwork-region-fill"] == "artwork-region-fill.stl"
+    assert "base" not in components
+
+    assert "artwork-region-fill.stl" in sources
+    assert "base.stl" not in sources
+
+    assert (output.parent / "artwork-region-fill.stl").is_file()
+    assert not (output.parent / "base.stl").exists()

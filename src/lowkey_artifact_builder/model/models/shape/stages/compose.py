@@ -1043,6 +1043,10 @@ def _append_registered_svg(
     if not len(source_root):
         raise ValueError(f"Registered SVG component contains no geometry: {source}")
 
+    from lowkey_artifact_builder.tools.svg import namespace_fragment
+
+    prefix = destination.get("id", "fragment")
+    namespace_fragment(source_root, prefix)
     for element in source_root:
         copied = ET.fromstring(ET.tostring(element, encoding="unicode"))
 

@@ -293,6 +293,7 @@ class ProductSpec:
     manufacturing_format: str | None = None
     manufacturing_representation: str | None = None
     manufacturing_variants: tuple[str, ...] = ()
+    incompatible_dependency_representations: tuple[str, ...] = ()
 
 
 @dataclass(

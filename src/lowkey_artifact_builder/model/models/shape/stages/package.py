@@ -273,7 +273,7 @@ def _resolve_shape_component_colors(
             f"component(s): {unsupported}."
         )
 
-    if "base" not in component_names:
+    if not component_names.intersection({"base", "artwork-region-fill"}):
         raise PackageError(
             "Shape extrusion manifest contains Shape-owned components without a structural base."
         )

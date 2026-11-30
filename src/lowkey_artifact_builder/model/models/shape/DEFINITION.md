@@ -1518,7 +1518,9 @@ Border Labels, QR geometry, and other participating foreground components
 retain their existing Z placement above that surface. The assembled Base envelope remains complete, but its material is
 partitioned rather than duplicated wherever Surface Regions have distinct
 colors. The exposed perimeter outside an inset Outer Ridge remains Base
-material.
+material. When the Artwork Region Fill occupies the complete Shape boundary,
+no residual Base component is manufactured; the full-depth region provides
+the structural material and retains its independent packaging color.
 
 In the inlaid style, region material occupies `Z = 0` through
 `Z = shape_base_raise`, partitioned from the Base and other inlaid components.

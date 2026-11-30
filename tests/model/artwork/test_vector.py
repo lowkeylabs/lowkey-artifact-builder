@@ -38,7 +38,7 @@ class StubResolver:
         self,
         values: dict[str, Any],
     ) -> None:
-        self._values = values
+        self._values = {"artwork_svg_size": 100.0, **values}
 
     def __call__(
         self,

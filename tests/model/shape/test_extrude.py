@@ -1821,7 +1821,8 @@ def test_extrude_stage_materializes_declared_component_manifest(
     ]
 
     assert len(rendered_sources) == 1
-    assert str(composition.resolve()) in rendered_sources[0]
+    assert str(composition.resolve()) not in rendered_sources[0]
+    assert "circle(r = 50, $fn = 256)" in rendered_sources[0]
 
 
 def test_no_ridge_component_manifest_contains_only_base(

@@ -1525,7 +1525,11 @@ def execute(context: StageContext) -> None:
     _execute_registered(context)
     from .planar_svg import write_vector_svg
 
-    write_vector_svg(context.output("manifest"), context.output("svg"))
+    write_vector_svg(
+        context.output("manifest"),
+        context.output("svg"),
+        presentation_size=float(context.resolver("artwork_svg_size")),
+    )
 
 
 __all__ = [

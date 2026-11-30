@@ -641,7 +641,10 @@ Canonical raster and vector SVGs contain only the registered Artwork, with
 its intrinsic proportions, coordinate registration and transparency. They
 contain no added base, ridge, fill, label, perimeter or attachment geometry.
 Internal envelope metadata is retained where required, not rendered as a
-manufacturing element. Canonical SVGs do not impose standalone physical size.
+manufacturing element. Canonical SVGs use `artwork_svg_size` (default 100 mm) for the longest
+physical presentation dimension, preserving the registered viewBox and
+intrinsic aspect ratio. This parameter does not control SHAPE fitting or
+standalone charm and earring physical geometry.
 
 Raster SVG embeds the registered PNG without resampling or tracing. PNG input
 is preserved; JPEG is decoded to PNG as specified above. Vector SVG assembles

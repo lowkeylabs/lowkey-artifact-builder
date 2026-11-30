@@ -315,10 +315,30 @@ def create_artifact_build_plans(
         candidates = specific or candidates
         if len(candidates) != 1:
             raise BuildPlanError(
-                f"No unique applicable {product} manufacturing Product for {selected_plan.realization_name!r}."
+                f"No unique applicable {product} manufacturing Product for "
+                f"{selected_plan.realization_name!r} (representation: {representation}). "
+                "Select a compatible representation or manufacturing format."
             )
         stage, spec = candidates[0]
         stage_name = stage.name
+        registry = build_model_registry()
+        for dependency in selected_plan.planned_product_dependencies:
+            ref = dependency.product_ref
+            producer = registry.get_model(ref.model)
+            for producer_stage in producer.stages:
+                if producer_stage.name != ref.stage:
+                    continue
+                for producer_product in producer_stage.products:
+                    if (
+                        producer_product.name == ref.product
+                        and producer_product.manufacturing_representation
+                        in spec.incompatible_dependency_representations
+                    ):
+                        raise BuildPlanError(
+                            f"Realization {selected_plan.realization_name!r} cannot produce "
+                            f"{product} using {producer_product.manufacturing_representation} "
+                            "Artwork. Select a compatible representation or request SVG."
+                        )
 
         target = ProductRef(
             artifact=selected_plan.artifact_id,

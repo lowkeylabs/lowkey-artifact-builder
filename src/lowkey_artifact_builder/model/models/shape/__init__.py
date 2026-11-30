@@ -219,6 +219,7 @@ MODEL = ModelSpec(
                     name="artifact",
                     path="artifact.3mf",
                     manufacturing_format="3mf",
+                    incompatible_dependency_representations=("raster",),
                     description=("Complete reusable packaged Shape Product."),
                 ),
             ),

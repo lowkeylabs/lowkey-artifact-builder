@@ -94,6 +94,7 @@ STAGES = (
         parameters=(
             "artwork_representation",
             "artwork_processing",
+            "artwork_svg_size",
         ),
         products=(
             ProductSpec(
@@ -131,11 +132,13 @@ STAGES = (
                 name="artifact",
                 path="artifact.png",
                 description="Raster-preserving PNG Artwork.",
+                manufacturing_representation="raster",
             ),
             ProductSpec(
                 name="metadata",
                 path="metadata.json",
                 description="Raster format, dimensions, and provenance.",
+                manufacturing_representation="raster",
             ),
             ProductSpec(
                 name="svg",
@@ -211,7 +214,7 @@ STAGES = (
             "prepare",
             "raster",
         ),
-        parameters=(),
+        parameters=("artwork_svg_size",),
         products=(
             ProductSpec(
                 name="manifest",
