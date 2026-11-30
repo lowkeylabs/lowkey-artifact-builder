@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from lowkey_artifact_builder.engine import StageContext
@@ -34,6 +34,7 @@ from lowkey_artifact_builder.model.models.shape.loop import (
     create_loop_geometry,
 )
 from lowkey_artifact_builder.tools.openscad import (
+    OpenSCADEmptyGeometryError,
     render_stl_source,
 )
 
@@ -42,6 +43,7 @@ from lowkey_artifact_builder.tools.openscad import (
 # =========================================================
 
 SHAPE_BOUNDARY_ID = "shape-boundary"
+RIDGE_OUTER_BOUNDARY_ID = "ridge-outer-boundary"
 RIDGE_INNER_BOUNDARY_ID = "ridge-inner-boundary"
 INNER_RIDGE_OUTER_BOUNDARY_ID = "inner-ridge-outer-boundary"
 INNER_RIDGE_INNER_BOUNDARY_ID = "inner-ridge-inner-boundary"
@@ -97,6 +99,7 @@ class RegisteredCircleRidge:
 
     outer: RegisteredCircle
     inner: RegisteredCircle
+    shape_boundary: RegisteredCircle | None = None
 
 
 @dataclass(frozen=True)
@@ -119,6 +122,7 @@ class RegisteredSquareRidge:
 
     outer: RegisteredRectangle
     inner: RegisteredRectangle
+    shape_boundary: RegisteredRectangle | None = None
 
 
 @dataclass(frozen=True)
@@ -141,6 +145,7 @@ class RegisteredPolygonRidge:
 
     outer: RegisteredPolygon
     inner: RegisteredPolygon
+    shape_boundary: RegisteredPolygon | None = None
 
 
 @dataclass(frozen=True)
@@ -330,6 +335,9 @@ def execute(
 
         ridge = _load_ridge(
             composition,
+            use_inset_boundary=(
+                shape_outer_ridge_style == "separate" or shape_raise_style == "inlaid"
+            ),
         )
 
         if ridge is not None:
@@ -1325,6 +1333,19 @@ def _boundary_manifest(
     }
 
 
+def _render_residual_base(source: str, base: Path) -> tuple[tuple[str, str], ...]:
+    """Materialize the residual solid, omitting only a confirmed empty Base."""
+    base.unlink(missing_ok=True)
+    try:
+        render_stl_source(source, base)
+    except OpenSCADEmptyGeometryError:
+        base.unlink(missing_ok=True)
+        return ()
+
+    _require_component(base, component_name=BASE_COMPONENT_NAME)
+    return ((BASE_COMPONENT_NAME, BASE_COMPONENT_PATH),)
+
+
 def _render_no_ridge_components(
     boundary: RegisteredCircle | RegisteredRectangle | RegisteredPolygon,
     output_directory: Path,
@@ -1371,22 +1392,9 @@ def _render_no_ridge_components(
             planar_subtraction=planar_subtraction,
         )
 
-    render_stl_source(
-        source,
-        base,
-    )
+    base_components = _render_residual_base(source, base)
 
-    _require_component(
-        base,
-        component_name=BASE_COMPONENT_NAME,
-    )
-
-    return (
-        (
-            BASE_COMPONENT_NAME,
-            BASE_COMPONENT_PATH,
-        ),
-    )
+    return base_components
 
 
 def _surface_component_interval(
@@ -1831,23 +1839,10 @@ def _render_integrated_polygon_ridge_components(
         planar_subtraction=planar_subtraction,
     )
 
-    render_stl_source(
-        base_source,
-        base,
-    )
-
-    _require_component(
-        base,
-        component_name=BASE_COMPONENT_NAME,
-    )
+    base_components = _render_residual_base(base_source, base)
 
     if shape_outer_ridge_raise <= 0.0:
-        return (
-            (
-                BASE_COMPONENT_NAME,
-                BASE_COMPONENT_PATH,
-            ),
-        )
+        return base_components
 
     ridge_output = output_directory / RIDGE_COMPONENT_PATH
 
@@ -1869,11 +1864,7 @@ def _render_integrated_polygon_ridge_components(
         component_name=RIDGE_COMPONENT_NAME,
     )
 
-    return (
-        (
-            BASE_COMPONENT_NAME,
-            BASE_COMPONENT_PATH,
-        ),
+    return base_components + (
         (
             RIDGE_COMPONENT_NAME,
             RIDGE_COMPONENT_PATH,
@@ -1913,23 +1904,27 @@ def _render_separate_polygon_ridge_components(
 
     base = output_directory / BASE_COMPONENT_PATH
 
+    base_boundary = ridge.inner
+    if ridge.shape_boundary is not None:
+        base_boundary = ridge.shape_boundary
+        ridge_partition = _build_inner_ridge_planar_geometry_scad(
+            ridge,
+            shape_size=shape_size,
+        )
+        subtractions = [ridge_partition]
+        if planar_subtraction is not None:
+            subtractions.append(planar_subtraction)
+        planar_subtraction = _build_planar_union_scad(subtractions)
+
     base_source = _build_polygon_base_scad(
-        ridge.inner,
+        base_boundary,
         shape_size=shape_size,
         shape_base_raise=shape_base_raise,
         hole=hole,
         planar_subtraction=planar_subtraction,
     )
 
-    render_stl_source(
-        base_source,
-        base,
-    )
-
-    _require_component(
-        base,
-        component_name=BASE_COMPONENT_NAME,
-    )
+    base_components = _render_residual_base(base_source, base)
 
     ridge_height = _surface_component_height(
         shape_raise_style=shape_raise_style,
@@ -1938,12 +1933,7 @@ def _render_separate_polygon_ridge_components(
     )
 
     if ridge_height <= 0.0:
-        return (
-            (
-                BASE_COMPONENT_NAME,
-                BASE_COMPONENT_PATH,
-            ),
-        )
+        return base_components
 
     ridge_output = output_directory / RIDGE_COMPONENT_PATH
 
@@ -1979,11 +1969,7 @@ def _render_separate_polygon_ridge_components(
         component_name=RIDGE_COMPONENT_NAME,
     )
 
-    return (
-        (
-            BASE_COMPONENT_NAME,
-            BASE_COMPONENT_PATH,
-        ),
+    return base_components + (
         (
             RIDGE_COMPONENT_NAME,
             RIDGE_COMPONENT_PATH,
@@ -2022,23 +2008,10 @@ def _render_integrated_circle_ridge_components(
         planar_subtraction=planar_subtraction,
     )
 
-    render_stl_source(
-        base_source,
-        base,
-    )
-
-    _require_component(
-        base,
-        component_name=BASE_COMPONENT_NAME,
-    )
+    base_components = _render_residual_base(base_source, base)
 
     if shape_outer_ridge_raise <= 0.0:
-        return (
-            (
-                BASE_COMPONENT_NAME,
-                BASE_COMPONENT_PATH,
-            ),
-        )
+        return base_components
 
     ridge_output = output_directory / RIDGE_COMPONENT_PATH
 
@@ -2060,11 +2033,7 @@ def _render_integrated_circle_ridge_components(
         component_name=RIDGE_COMPONENT_NAME,
     )
 
-    return (
-        (
-            BASE_COMPONENT_NAME,
-            BASE_COMPONENT_PATH,
-        ),
+    return base_components + (
         (
             RIDGE_COMPONENT_NAME,
             RIDGE_COMPONENT_PATH,
@@ -2104,23 +2073,27 @@ def _render_separate_circle_ridge_components(
 
     base = output_directory / BASE_COMPONENT_PATH
 
+    base_boundary = ridge.inner
+    if ridge.shape_boundary is not None:
+        base_boundary = ridge.shape_boundary
+        ridge_partition = _build_inner_ridge_planar_geometry_scad(
+            ridge,
+            shape_size=shape_size,
+        )
+        subtractions = [ridge_partition]
+        if planar_subtraction is not None:
+            subtractions.append(planar_subtraction)
+        planar_subtraction = _build_planar_union_scad(subtractions)
+
     base_source = _build_circle_base_scad(
-        ridge.inner,
+        base_boundary,
         shape_size=shape_size,
         shape_base_raise=shape_base_raise,
         hole=hole,
         planar_subtraction=planar_subtraction,
     )
 
-    render_stl_source(
-        base_source,
-        base,
-    )
-
-    _require_component(
-        base,
-        component_name=BASE_COMPONENT_NAME,
-    )
+    base_components = _render_residual_base(base_source, base)
 
     ridge_height = _surface_component_height(
         shape_raise_style=shape_raise_style,
@@ -2129,12 +2102,7 @@ def _render_separate_circle_ridge_components(
     )
 
     if ridge_height <= 0.0:
-        return (
-            (
-                BASE_COMPONENT_NAME,
-                BASE_COMPONENT_PATH,
-            ),
-        )
+        return base_components
 
     ridge_output = output_directory / RIDGE_COMPONENT_PATH
 
@@ -2170,11 +2138,7 @@ def _render_separate_circle_ridge_components(
         component_name=RIDGE_COMPONENT_NAME,
     )
 
-    return (
-        (
-            BASE_COMPONENT_NAME,
-            BASE_COMPONENT_PATH,
-        ),
+    return base_components + (
         (
             RIDGE_COMPONENT_NAME,
             RIDGE_COMPONENT_PATH,
@@ -2217,23 +2181,10 @@ def _render_integrated_square_ridge_components(
         planar_subtraction=planar_subtraction,
     )
 
-    render_stl_source(
-        base_source,
-        base,
-    )
-
-    _require_component(
-        base,
-        component_name=BASE_COMPONENT_NAME,
-    )
+    base_components = _render_residual_base(base_source, base)
 
     if shape_outer_ridge_raise <= 0.0:
-        return (
-            (
-                BASE_COMPONENT_NAME,
-                BASE_COMPONENT_PATH,
-            ),
-        )
+        return base_components
 
     ridge_output = output_directory / RIDGE_COMPONENT_PATH
 
@@ -2255,11 +2206,7 @@ def _render_integrated_square_ridge_components(
         component_name=RIDGE_COMPONENT_NAME,
     )
 
-    return (
-        (
-            BASE_COMPONENT_NAME,
-            BASE_COMPONENT_PATH,
-        ),
+    return base_components + (
         (
             RIDGE_COMPONENT_NAME,
             RIDGE_COMPONENT_PATH,
@@ -2299,23 +2246,27 @@ def _render_separate_square_ridge_components(
 
     base = output_directory / BASE_COMPONENT_PATH
 
+    base_boundary = ridge.inner
+    if ridge.shape_boundary is not None:
+        base_boundary = ridge.shape_boundary
+        ridge_partition = _build_inner_ridge_planar_geometry_scad(
+            ridge,
+            shape_size=shape_size,
+        )
+        subtractions = [ridge_partition]
+        if planar_subtraction is not None:
+            subtractions.append(planar_subtraction)
+        planar_subtraction = _build_planar_union_scad(subtractions)
+
     base_source = _build_rectangle_base_scad(
-        ridge.inner,
+        base_boundary,
         shape_size=shape_size,
         shape_base_raise=shape_base_raise,
         hole=hole,
         planar_subtraction=planar_subtraction,
     )
 
-    render_stl_source(
-        base_source,
-        base,
-    )
-
-    _require_component(
-        base,
-        component_name=BASE_COMPONENT_NAME,
-    )
+    base_components = _render_residual_base(base_source, base)
 
     ridge_height = _surface_component_height(
         shape_raise_style=shape_raise_style,
@@ -2324,12 +2275,7 @@ def _render_separate_square_ridge_components(
     )
 
     if ridge_height <= 0.0:
-        return (
-            (
-                BASE_COMPONENT_NAME,
-                BASE_COMPONENT_PATH,
-            ),
-        )
+        return base_components
 
     ridge_output = output_directory / RIDGE_COMPONENT_PATH
 
@@ -2365,11 +2311,7 @@ def _render_separate_square_ridge_components(
         component_name=RIDGE_COMPONENT_NAME,
     )
 
-    return (
-        (
-            BASE_COMPONENT_NAME,
-            BASE_COMPONENT_PATH,
-        ),
+    return base_components + (
         (
             RIDGE_COMPONENT_NAME,
             RIDGE_COMPONENT_PATH,
@@ -5254,6 +5196,8 @@ def _load_shape_boundary(
 
 def _load_ridge(
     composition: Path,
+    *,
+    use_inset_boundary: bool = False,
 ) -> RegisteredRidge | None:
     """
     Load a registered ridge partition from Shape composition.
@@ -5275,6 +5219,7 @@ def _load_ridge(
 
     outer_element: ET.Element | None = None
     inner_element: ET.Element | None = None
+    inset_element: ET.Element | None = None
 
     for element in root.iter():
         element_id = element.get(
@@ -5283,6 +5228,9 @@ def _load_ridge(
 
         if element_id == SHAPE_BOUNDARY_ID:
             outer_element = element
+
+        elif element_id == RIDGE_OUTER_BOUNDARY_ID:
+            inset_element = element
 
         elif element_id == RIDGE_INNER_BOUNDARY_ID:
             inner_element = element
@@ -5312,22 +5260,34 @@ def _load_ridge(
         )
 
     if outer_kind == "circle":
-        return _load_circle_ridge_elements(
+        circle_ridge = _load_circle_ridge_elements(
             outer_element,
             inner_element,
         )
+        if use_inset_boundary and inset_element is not None:
+            circle_inset_ridge = _load_circle_ridge_elements(inset_element, inner_element)
+            return replace(circle_inset_ridge, shape_boundary=circle_ridge.outer)
+        return circle_ridge
 
     if outer_kind == "rect":
-        return _load_square_ridge_elements(
+        square_ridge = _load_square_ridge_elements(
             outer_element,
             inner_element,
         )
+        if use_inset_boundary and inset_element is not None:
+            square_inset_ridge = _load_square_ridge_elements(inset_element, inner_element)
+            return replace(square_inset_ridge, shape_boundary=square_ridge.outer)
+        return square_ridge
 
     if outer_kind == "polygon":
-        return _load_polygon_ridge_elements(
+        polygon_ridge = _load_polygon_ridge_elements(
             outer_element,
             inner_element,
         )
+        if use_inset_boundary and inset_element is not None:
+            polygon_inset_ridge = _load_polygon_ridge_elements(inset_element, inner_element)
+            return replace(polygon_inset_ridge, shape_boundary=polygon_ridge.outer)
+        return polygon_ridge
 
     raise ValueError(f"Unsupported registered ridge boundary geometry: {outer_kind!r}.")
 

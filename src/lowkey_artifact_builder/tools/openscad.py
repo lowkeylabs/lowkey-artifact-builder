@@ -15,6 +15,7 @@ filesystem products such as STL files.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -35,6 +36,24 @@ class OpenSCADError(RuntimeError):
     """
     Raised when an OpenSCAD operation cannot be completed.
     """
+
+
+class OpenSCADEmptyGeometryError(OpenSCADError):
+    """OpenSCAD reported an empty top-level object without other errors."""
+
+
+def _is_empty_geometry_diagnostic(stdout: str, stderr: str) -> bool:
+    """Recognize only the renderer's empty-object report and timing statistics."""
+    lines = [line.strip() for line in (stdout + "\n" + stderr).splitlines() if line.strip()]
+    empty = "Current top level object is empty."
+    statistics = (
+        r"(?:Geometries in cache|Geometry cache size in bytes|"
+        r"CGAL Polyhedrons in cache|CGAL cache size in bytes):\s*\d+"
+        r"|Total rendering time:\s*\d+:\d+:\d+(?:\.\d+)?"
+    )
+    return lines.count(empty) == 1 and all(
+        line == empty or re.fullmatch(statistics, line) is not None for line in lines
+    )
 
 
 # =========================================================
@@ -255,7 +274,12 @@ def run(
     )
 
     if result.returncode != 0:
-        raise OpenSCADError(
+        error_type = (
+            OpenSCADEmptyGeometryError
+            if _is_empty_geometry_diagnostic(result.stdout, result.stderr)
+            else OpenSCADError
+        )
+        raise error_type(
             "OpenSCAD failed.\n"
             f"Command: {' '.join(command)}\n"
             f"stdout:\n{result.stdout}\n"
