@@ -127,50 +127,7 @@ The requested Product and its transitive dependencies determine the minimum work
 | 11 | Artwork Scaling and Boundary Policies | Artwork enlargement | Explicit enlargement with fixed outer SHAPE boundary |
 | 12 | Hierarchical SVG Manufacturing Project Assembly | Manufacturing project assembly | Grouped SVG containing independently manufacturable Products |
 
-**Dependency policy:**  Completed Phases 1–4 establish canonical ARTWORK SVGs, explicit SHAPE consumption, independent Product selection, and residual Base participation; Phase 5 verifies the combined end-to-end manufacturing contract. Phases 6–11 extend supported source and planar composition features; Phase 12 assembles existing Products. Independent defect fixes may move earlier when required for manufacturing correctness, but must not undermine the dependency and Product contracts.
-
----
-
-## Phase 5 — Multi-Realization Manufacturing Product Acceptance
-
-**Status:** PARTIALLY COMPLETE — Phases 1–4 are complete. Credit existing automated coverage and Phase 4.9 manufacturing acceptance before adding tests or implementation. Remaining integrated acceptance requirements and compatible 3MF importer investigations must be evaluated.
-
-### Purpose
-
-Demonstrate the primary value chain: **one customer source, multiple ARTWORK Realizations, multiple SHAPE Realizations, multiple independent manufacturing-ready SVG Products**, with independent standalone ARTWORK SVGs and compatible ARTWORK/SHAPE 3MF paths when requested.
-
-### Required Scenario
-
-One Artifact declares at least:
-
-- A full-color raster ARTWORK Realization consumed by a printable SHAPE Realization.
-- A second independently configured raster ARTWORK Realization consumed by a raster-engraving SHAPE Realization (for example, opt-in exterior background removal; grayscale only if supported by the selected processing strategy).
-- A vector or color-limited ARTWORK Realization consumed by a vector SHAPE Realization and/or existing Prusa path.
-
-Each SHAPE Realization independently selects its ARTWORK Realization, retains the same relevant Shape geometry and label customization, and produces a separately addressable SVG. These names and product configurations are examples; prefer reusable Model Variants for repeated setups.
-
-### Acceptance Contract
-
-1. `artifact create` registers the customer source once. No manual copying of artwork or manufactured SVGs is required.
-2. Each SHAPE SVG is requested, built, inspected, and rebuilt independently through ordinary application/CLI operations.
-3. The planner executes only selected dependencies and required stages. Unrelated Realizations and Extrude/Package are skipped for SVG-only builds.
-4. Each output has stable Realization-qualified identity, correct physical dimensions, deterministic SVG, and independent Product state.
-5. Changes to one ARTWORK Realization affect only dependent SHAPE Products; changes to common source content affect the appropriate dependent paths.
-6. xTool Studio imports the individual SVGs with usable raster/vector content and SHAPE component grouping. Confirm observed operation assignment behavior rather than assuming colors/groups automatically map to operations.
-7. Existing default-ARTWORK and 3MF builds remain compatible through the documented migration policy.
-8. Inspect representative existing ARTWORK and SHAPE 3MF Products in PrusaSlicer and, where compatible hardware/software is available, xTool Studio Inner Engraving mode. Record import, dimensions, orientation, component handling, color interpretation and preview. Document limitations or unavailable hardware; do not introduce new extrusion or crystal-specific geometry in this phase.
-
-### TDD Work
-
-**RED (only for established coverage gaps):** High-level application/CLI acceptance tests covering three ARTWORK Realizations across raster and vector representations, three SHAPE consumers, independent SVG Products, dependency isolation, targeted invalidation, and compatibility. Avoid duplicating every lower-level case already covered by prior phases.
-
-**GREEN:** Fix integration gaps in the layer that owns them; do not introduce a new manufacturing-project abstraction simply to make the acceptance scenario pass.
-
-**VERIFY:** Credit Phase 4.9 xTool Studio and PrusaSlicer acceptance where it establishes the contract. Perform additional imports only for remaining gaps; record dimensions, hierarchy, and raster/vector handling. Perform the outstanding 3MF importer investigation above. Run the complete required quality suite.
-
-### Completion
-
-The normal workflow reliably produces independent ARTWORK and SHAPE manufacturing Products from one customer source, with correct Realization dependencies and without unnecessary preparation. Record 3MF importer compatibility and any blocked investigations separately.
+**Dependency policy:**  Completed Phases 1–5 establish canonical ARTWORK SVGs, explicit SHAPE consumption, independent Product selection, residual Base participation, and combined end-to-end manufacturing contract. Phases 6–11 extend supported source and planar composition features; Phase 12 assembles existing Products. Independent defect fixes may move earlier when required for manufacturing correctness, but must not undermine the dependency and Product contracts.
 
 ---
 

@@ -369,3 +369,26 @@ Grayscale raster output remains an intended manufacturing capability, particular
 It is not required for completion of the initial `none` and `auto` processing implementation.
 
 Individual capabilities should move from this document into `CHANGEPLAN.md` when selected for active implementation.
+
+
+### Subsurface Crystal Engraving — Manufacturing Compatibility
+
+**Status:** Deferred — manufacturing investigation required.
+
+Investigate whether existing ARTWORK and SHAPE 3MF Products can be consumed by compatible subsurface crystal engraving applications.
+
+Initial investigation belongs in the lowkeylabs manufacturing studies repository and should establish:
+
+- Supported equipment, materials, software, and input formats.
+- Interpretation of solid meshes, surfaces, and independent components.
+- Coordinate systems, physical dimensions, and orientation.
+- Conversion of geometry into engraving points.
+- Relationships between geometry, point density, engraving depth, and manufacturing quality.
+- Applicability of existing ARTWORK and SHAPE manufacturing Products.
+
+Do not assume that additive manufacturing geometry is directly suitable for subsurface engraving.
+
+Introduce Artifact Builder changes only when demonstrated manufacturing requirements justify them. Prefer existing neutral manufacturing Products where suitable.
+
+This investigation is not a prerequisite for existing SVG or 3MF manufacturing acceptance.
+
