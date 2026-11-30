@@ -104,11 +104,12 @@ class RegisteredArtwork:
 
 @dataclass(frozen=True)
 class RegisteredRasterArtwork:
-    """Source-preserving raster Artwork supplied by its producer."""
+    """Registered raster Artwork supplied by its producer."""
 
     path: Path
     width: int
     height: int
+    processing: str = "none"
 
 
 @dataclass(frozen=True)
@@ -1206,7 +1207,7 @@ def _write_composition_manifest(
 
         artwork_manifest = {
             "representation": "raster",
-            "processing": "none",
+            "processing": raster_artwork.processing,
             "format": "png",
             "source": destination.name,
             "width": raster_artwork.width,
@@ -3089,8 +3090,9 @@ def load_registered_raster_artwork(
     if data.get("representation") != "raster":
         raise ValueError("Raster Artwork requires raster representation.")
 
-    if data.get("processing") != "none":
-        raise ValueError("Raster Artwork must be source-preserving.")
+    processing = data.get("processing")
+    if not isinstance(processing, str) or processing not in ("none", "remove-background"):
+        raise ValueError("Raster Artwork requires a supported raster processing strategy.")
 
     if data.get("format") != "png":
         raise ValueError("Raster Artwork requires PNG format.")
@@ -3108,6 +3110,7 @@ def load_registered_raster_artwork(
         path=artifact,
         width=width,
         height=height,
+        processing=processing,
     )
 
 

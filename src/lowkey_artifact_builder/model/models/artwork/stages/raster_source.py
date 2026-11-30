@@ -15,14 +15,77 @@ import hashlib
 import json
 import shutil
 
+import numpy as np
 from PIL import Image, UnidentifiedImageError
+from scipy import ndimage
 
 from lowkey_artifact_builder.engine import StageContext
+from lowkey_artifact_builder.logging_config import get_logger
 from lowkey_artifact_builder.tools.svg import presentation_dimensions
+
+logger = get_logger(__name__)
 
 
 class RasterSourceError(RuntimeError):
     """Raised when raster-preserving registration fails."""
+
+
+def _remove_background(image: Image.Image) -> Image.Image:
+    """Remove a dominant, connected exterior without altering foreground interiors."""
+    rgba = np.array(image.convert("RGBA"))
+    rgb = rgba[:, :, :3].astype(np.float64)
+    alpha = rgba[:, :, 3]
+    boundary = np.zeros(alpha.shape, dtype=bool)
+    boundary[[0, -1], :] = True
+    boundary[:, [0, -1]] = True
+    visible = boundary & (alpha > 0)
+    if np.count_nonzero(visible) < 0.75 * np.count_nonzero(boundary):
+        return Image.fromarray(rgba)
+
+    background = np.median(rgb[visible], axis=0)
+    distance = np.linalg.norm(rgb - background, axis=2)
+    candidate = (distance <= 12.0) | (alpha == 0)
+    if np.count_nonzero(candidate & visible) < 0.75 * np.count_nonzero(visible):
+        logger.warning("Raster background is ambiguous; preserving the source image.")
+        return Image.fromarray(rgba)
+
+    exterior = np.asarray(
+        ndimage.binary_propagation(boundary & candidate, mask=candidate), dtype=bool
+    )
+    foreground = (~exterior) & (alpha > 0) & (distance > 12.0)
+    if not np.any(foreground):
+        logger.warning("No distinguishable raster foreground; preserving the source image.")
+        return Image.fromarray(rgba)
+
+    # Only modify a narrow exterior-facing transition when a contrasting
+    # nearby foreground color explains the pixel as a blend with background.
+    # Already translucent pixels retain their authored RGB and alpha.
+    core = foreground & (distance > 60.0) & (alpha == 255)
+    fringe = foreground & (alpha == 255) & ndimage.binary_dilation(exterior)
+    fringe &= distance <= 60.0
+    if np.any(core) and np.any(fringe):
+        result = ndimage.distance_transform_edt(
+            ~core,
+            return_indices=True,
+        )
+        assert isinstance(result, tuple)
+        _, indices = result
+
+        ys, xs = np.nonzero(fringe)
+        cy, cx = indices[:, ys, xs]
+        nearby = (ys - cy) ** 2 + (xs - cx) ** 2 <= 9
+        colors = rgb[cy, cx]
+        direction = colors - background
+        fraction = np.sum((rgb[ys, xs] - background) * direction, axis=1) / np.sum(
+            direction * direction, axis=1
+        )
+        predicted = background + fraction[:, None] * direction
+        valid = nearby & (fraction > 0) & (fraction < 1)
+        valid &= np.linalg.norm(predicted - rgb[ys, xs], axis=1) <= 3.0
+        rgba[ys[valid], xs[valid], :3] = colors[valid].astype(np.uint8)
+        rgba[ys[valid], xs[valid], 3] = np.rint(255 * fraction[valid]).astype(np.uint8)
+    rgba[exterior, 3] = 0
+    return Image.fromarray(rgba)
 
 
 def execute(context: StageContext) -> None:
@@ -31,11 +94,11 @@ def execute(context: StageContext) -> None:
     representation = context.resolver("artwork_representation")
     processing = context.resolver("artwork_processing")
 
-    if (representation, processing) != ("raster", "none"):
+    if representation != "raster" or processing not in ("none", "remove-background"):
         raise RasterSourceError(
             "Artwork raster_source Stage requires "
             "artwork_representation='raster' and "
-            "artwork_processing='none'."
+            "artwork_processing='none' or 'remove-background'."
         )
 
     source = context.input("source")
@@ -68,7 +131,11 @@ def execute(context: StageContext) -> None:
 
             artifact.parent.mkdir(parents=True, exist_ok=True)
 
-            if image.format == "PNG":
+            if processing == "remove-background":
+                with _remove_background(image) as processed:
+                    mode = processed.mode
+                    processed.save(artifact, format="PNG")
+            elif image.format == "PNG":
                 shutil.copyfile(source, artifact)
             else:
                 image.save(artifact, format="PNG")
@@ -80,7 +147,7 @@ def execute(context: StageContext) -> None:
 
     provenance = {
         "representation": "raster",
-        "processing": "none",
+        "processing": processing,
         "format": "png",
         "source_format": source_format,
         "source_name": source.name,

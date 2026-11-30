@@ -58,10 +58,12 @@ def test_outer_ridge_retains_exposed_base_perimeter(
     elif geometry == "square":
         expected = box(-radius, -radius, radius, radius)
     else:
-        expected = Polygon([
-            (radius * math.cos(i * math.pi / 4), radius * math.sin(i * math.pi / 4))
-            for i in range(8)
-        ])
+        expected = Polygon(
+            [
+                (radius * math.cos(i * math.pi / 4), radius * math.sin(i * math.pi / 4))
+                for i in range(8)
+            ]
+        )
     footprint = unary_union(faces)
     assert footprint.symmetric_difference(expected).area <= expected.area * 0.003
     perimeter = expected.difference(expected.buffer(-inset))

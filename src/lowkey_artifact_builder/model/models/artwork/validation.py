@@ -529,14 +529,16 @@ def _validate_artwork_representation_processing(
     ) or processing not in (
         "none",
         "auto",
+        "remove-background",
     ):
         raise ConfigError(
-            "artwork_processing must be 'none' or 'auto'.",
+            "artwork_processing must be 'none', 'auto', or 'remove-background'.",
         )
 
     supported = {
         ("source", "none"),
         ("raster", "none"),
+        ("raster", "remove-background"),
         ("vector", "auto"),
     }
 
@@ -545,7 +547,7 @@ def _validate_artwork_representation_processing(
             "Unsupported artwork_representation and artwork_processing "
             f"combination: {representation!r} + {processing!r}. "
             "Supported combinations are source + none, "
-            "raster + none, and vector + auto.",
+            "raster + none, raster + remove-background, and vector + auto.",
         )
 
 

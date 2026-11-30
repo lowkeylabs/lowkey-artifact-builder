@@ -788,7 +788,7 @@ def _select_artwork_product_dependencies(
 
         processing = producer_resolver("artwork_processing")
 
-        is_raster = representation == "raster" and processing == "none"
+        is_raster = representation == "raster" and processing in ("none", "remove-background")
 
         if is_raster:
             if dependency_identity in raster_identities:
@@ -820,10 +820,9 @@ def _select_artwork_product_dependencies(
             project_root=project_root,
         )
 
-        is_raster = (
-            producer_resolver("artwork_representation") == "raster"
-            and producer_resolver("artwork_processing") == "none"
-        )
+        is_raster = producer_resolver("artwork_representation") == "raster" and producer_resolver(
+            "artwork_processing"
+        ) in ("none", "remove-background")
 
         if is_raster:
             missing = raster_identities - selected_identities

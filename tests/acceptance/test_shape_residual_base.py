@@ -91,8 +91,7 @@ def _meshes(path: Path) -> dict[str, ET.Element]:
 def _section(mesh: ET.Element) -> list[LineString]:
     """Intersect triangles with a plane strictly inside the structural layer."""
     vertices = [
-        tuple(float(v.attrib[axis]) for axis in ("x", "y", "z"))
-        for v in mesh.iter(f"{NS}vertex")
+        tuple(float(v.attrib[axis]) for axis in ("x", "y", "z")) for v in mesh.iter(f"{NS}vertex")
     ]
     segments = []
     z = 0.731
