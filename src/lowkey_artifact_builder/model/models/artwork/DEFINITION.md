@@ -1570,7 +1570,9 @@ A conforming Artwork implementation satisfies the following:
 72. `artwork_representation` defines the required output representation independently of the source format.
 73. `artwork_processing` defines the processing strategy independently of the Artwork Realization name.
 74. Supported initial representations are `source`, `vector`, and `raster`.
-75. Supported initial processing strategies are `none` and `auto`.
+75. Supported processing strategies are `none`, `auto`, and
+    `remove-background`, subject to the supported representation and
+    processing combinations defined above.
 76. The existing registered vector workflow remains the default until explicitly migrated.
 77. Source-preserving Artwork retains PNG and SVG content and format unchanged. JPEG input is normalized to a registered PNG Product without intentional image-processing transformation. The original materialized source is never overwritten.
 78. Raster-preserving Artwork produces PNG content without requiring vector tracing or Artifact-color quantization.

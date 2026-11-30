@@ -2598,8 +2598,8 @@ def test_qr_only_shape_builds_packaged_3mf(
 
     names = {component["name"] for component in data["components"]}
 
+    assert "base" not in names
     assert {
-        "base",
         "artwork-region-fill",
         "qr-dark",
         "qr-light",

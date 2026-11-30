@@ -1,4 +1,5 @@
 """Presentation-only SVG sizing must not invalidate physical manufacturing."""
+
 # Copyright 2026 LowKeyLabs LLC
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
@@ -32,7 +33,9 @@ def test_presentation_size_preserves_current_3mf(tmp_path: Path) -> None:
         assert len(plans) == 1
         plan = plans[0]
         execute_dependency_build(plan)
-        return next(p.path for stage in plan.stages for p in stage.products if p.path.suffix == ".3mf")
+        return next(
+            p.path for stage in plan.stages for p in stage.products if p.path.suffix == ".3mf"
+        )
 
     def presentation() -> Path:
         plan = svg_plan(tmp_path, "output")

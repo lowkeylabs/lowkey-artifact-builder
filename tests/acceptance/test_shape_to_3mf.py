@@ -105,8 +105,8 @@ def test_shape_builds_complete_3mf_without_artwork(
     """
     A Shape without source Artwork produces a complete 3MF.
 
-    Base and Artwork Region Fill are distinct Shape-owned components.
-    Neither requires an Artwork dependency.
+    Artwork Region Fill occupies the structural region without a residual
+    Base or an Artwork dependency.
     """
     project_root = tmp_path
     monkeypatch.chdir(project_root)
@@ -181,12 +181,6 @@ def test_shape_builds_complete_3mf_without_artwork(
 
     materials_by_id = {material.get("id"): material for material in materials}
 
-    base_name = component_name(
-        "testshape",
-        "base",
-        "white",
-    )
-
     region_name = component_name(
         "testshape",
         "artwork-region-fill",
@@ -194,13 +188,12 @@ def test_shape_builds_complete_3mf_without_artwork(
     )
 
     assert set(objects_by_name) == {
-        base_name,
         region_name,
     }
 
     assert materials_by_id
 
-    for name in (base_name, region_name):
+    for name in (region_name,):
         object_ = objects_by_name[name]
 
         material_id = object_.get("pid")
@@ -216,8 +209,6 @@ def test_shape_builds_complete_3mf_without_artwork(
 
         assert object_.findall(f".//{{{CORE_NS}}}vertex")
         assert object_.findall(f".//{{{CORE_NS}}}triangle")
-
-    assert objects_by_name[base_name].get("id") != objects_by_name[region_name].get("id")
 
 
 @pytest.mark.slow
@@ -950,7 +941,7 @@ def test_shape_builds_complete_3mf_with_registered_artwork(
         "test-white",
     )
 
-    assert base_name in objects_by_name
+    assert base_name not in objects_by_name
 
     region_name = component_name(
         "artwork-shape",
@@ -1801,11 +1792,11 @@ def test_shape_size_change_rebuilds_physical_products(
 
     shape_root = project_root / "artifacts" / "resized-shape" / "shape" / "shape_default"
 
-    base = shape_root / "30-extrude" / "base.stl"
+    region = shape_root / "30-extrude" / "artwork-region-fill.stl"
     artifact = shape_root / "40-package" / "artifact.3mf"
 
-    assert base.is_file()
-    assert base.stat().st_size > 0
+    assert region.is_file()
+    assert region.stat().st_size > 0
 
     assert artifact.is_file()
     assert artifact.stat().st_size > 0
@@ -1813,7 +1804,7 @@ def test_shape_size_change_rebuilds_physical_products(
         artifact,
     )
 
-    initial_base_bytes = base.read_bytes()
+    initial_region_bytes = region.read_bytes()
     initial_artifact_bytes = artifact.read_bytes()
 
     # -----------------------------------------------------
@@ -1851,12 +1842,12 @@ def test_shape_size_change_rebuilds_physical_products(
     # Physical extrusion changed
     # -----------------------------------------------------
 
-    assert base.is_file()
-    assert base.stat().st_size > 0
+    assert region.is_file()
+    assert region.stat().st_size > 0
 
-    resized_base_bytes = base.read_bytes()
+    resized_region_bytes = region.read_bytes()
 
-    assert resized_base_bytes != initial_base_bytes
+    assert resized_region_bytes != initial_region_bytes
 
     # -----------------------------------------------------
     # Final package was rebuilt successfully
@@ -1986,9 +1977,13 @@ def test_shape_registered_artwork_defaults_to_no_artwork_fill(
 
     component_names = {component["name"] for component in extrusion_data["components"]}
 
-    assert "base" in component_names
+    assert "base" not in component_names
+    assert "artwork-region-fill" in component_names
     assert "artwork-fill" not in component_names
-    assert any(str(name).startswith("artwork-") for name in component_names)
+    assert any(
+        str(name).startswith("artwork-") and name != "artwork-region-fill"
+        for name in component_names
+    )
 
     with zipfile.ZipFile(
         artifact,
@@ -2015,7 +2010,7 @@ def test_shape_registered_artwork_defaults_to_no_artwork_fill(
     assert (
         component_name(
             "shape-no-fill",
-            "base",
+            "artwork-region-fill",
             "test-white",
         )
         in packaged_names
@@ -2034,6 +2029,7 @@ def test_shape_registered_artwork_defaults_to_no_artwork_fill(
         and name.startswith(
             "artwork-",
         )
+        and not name.startswith("artwork-region-fill")
         for name in packaged_names
     )
 
@@ -2148,7 +2144,8 @@ def test_shape_registered_artwork_builds_artwork_fill_into_final_3mf(
         component["name"]: component for component in extrusion_data["components"]
     }
 
-    assert "base" in components_by_name
+    assert "base" not in components_by_name
+    assert "artwork-region-fill" in components_by_name
     assert "artwork-fill" in components_by_name
 
     artwork_component_names = {
@@ -2201,7 +2198,7 @@ def test_shape_registered_artwork_builds_artwork_fill_into_final_3mf(
     objects_by_name = {object_.get("name"): object_ for object_ in objects}
     materials_by_id = {material.get("id"): material for material in materials}
 
-    assert component_name("shape-with-fill", "base", "test-white") in objects_by_name
+    assert component_name("shape-with-fill", "artwork-region-fill", "test-white") in objects_by_name
     assert component_name("shape-with-fill", "artwork-fill", "test-blue") in objects_by_name
 
     artwork_object_names = {
@@ -2241,15 +2238,15 @@ def test_shape_registered_artwork_builds_artwork_fill_into_final_3mf(
     assert fill_color.get("displaycolor") == "#0000FF"
     assert fill_object.get("pindex") == "0"
 
-    base_object = objects_by_name[
+    region_object = objects_by_name[
         component_name(
             "shape-with-fill",
-            "base",
+            "artwork-region-fill",
             "test-white",
         )
     ]
 
-    assert fill_object.get("id") != base_object.get("id")
+    assert fill_object.get("id") != region_object.get("id")
 
     for artwork_name in artwork_object_names:
         assert fill_object.get("id") != objects_by_name[artwork_name].get("id")
@@ -2306,6 +2303,10 @@ def test_shape_artwork_fill_remains_distinct_when_base_uses_same_color(
                     "shape_geometry": "circle",
                     "shape_size": 100.0,
                     "shape_base_color": "test-blue",
+                    "shape_raise_style": "raised",
+                    "shape_inner_ridge_width": 2.0,
+                    "shape_top_border_label_text": "TOP",
+                    "shape_bottom_border_label_text": "BOTTOM",
                     "shape_artwork_fill_raise": 0.6,
                     "shape_artwork_fill_color": "test-blue",
                 },
@@ -2995,7 +2996,7 @@ def test_shape_builds_complete_3mf_with_native_svg_artwork(
             "base",
             "test-white",
         )
-        in objects
+        not in objects
     )
 
     assert (

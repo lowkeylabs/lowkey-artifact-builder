@@ -34,7 +34,7 @@ def test_coin_builds_from_packaged_shape_dependencies(
     Faces, and packages the resulting two-sided physical object without
     requiring Coin-specific orchestration.
 
-    Each Shape contributes its Base and Artwork Region Fill components.
+    Each Shape contributes its participating structural components.
     Coin preserves their identities, colors, and physical placement.
     """
 
@@ -181,24 +181,21 @@ def test_coin_builds_from_packaged_shape_dependencies(
 
     by_name = {component.name: component for component in components}
 
-    expected_names = {
-        "faceA-base - test-white",
-        "faceA-artwork-region-fill - test-white",
-        "faceB-base - test-red",
-        "faceB-artwork-region-fill - test-red",
+    face_a_components = read(face_a_artifact)
+    face_b_components = read(face_b_artifact)
+    assert {component.name for component in face_a_components} == {
+        "artwork-region-fill - test-white",
     }
-
-    assert set(by_name) == expected_names
-
-    # -----------------------------------------------------
-    # Component colors are preserved
-    # -----------------------------------------------------
+    assert {component.name for component in face_b_components} == {
+        "artwork-region-fill - test-red",
+    }
+    face_a_names = tuple(f"faceA-{component.name}" for component in face_a_components)
+    face_b_names = tuple(f"faceB-{component.name}" for component in face_b_components)
+    assert set(by_name) == set(face_a_names) | set(face_b_names)
 
     expected_colors = {
-        "faceA-base - test-white": "test-white",
-        "faceA-artwork-region-fill - test-white": "test-white",
-        "faceB-base - test-red": "test-red",
-        "faceB-artwork-region-fill - test-red": "test-red",
+        **dict.fromkeys(face_a_names, "test-white"),
+        **dict.fromkeys(face_b_names, "test-red"),
     }
 
     for name, expected_color in expected_colors.items():
@@ -210,16 +207,6 @@ def test_coin_builds_from_packaged_shape_dependencies(
     # -----------------------------------------------------
     # Both Faces occupy opposite sides of the mating plane
     # -----------------------------------------------------
-
-    face_a_names = (
-        "faceA-base - test-white",
-        "faceA-artwork-region-fill - test-white",
-    )
-
-    face_b_names = (
-        "faceB-base - test-red",
-        "faceB-artwork-region-fill - test-red",
-    )
 
     for name in face_a_names:
         vertices = by_name[name].mesh.vertices

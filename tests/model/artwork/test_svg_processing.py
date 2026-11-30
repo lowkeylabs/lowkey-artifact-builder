@@ -1776,7 +1776,10 @@ def _native_svg_pipeline(
                 "raster.manifest": raster_manifest,
                 "prepare.envelope": envelope,
             },
-            outputs={"manifest": vector_manifest},
+            outputs={
+                "manifest": vector_manifest,
+                "svg": vector_dir / "artifact.svg",
+            },
             resolver=resolver,
         )  # type: ignore[arg-type]
     )

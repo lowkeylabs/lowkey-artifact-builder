@@ -1,4 +1,5 @@
 """Verify conservative raster processing and manufacturing applicability."""
+
 # Copyright 2026 LowKeyLabs LLC
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
