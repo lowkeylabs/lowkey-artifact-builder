@@ -62,14 +62,14 @@ Active work may change ARTWORK representation, Realization dependency binding, S
 
 `ARCHITECTURE.md` and applicable Model `DEFINITION.md` files are normative. HEAD defines implemented behavior; the CLI README defines the intended operator-facing command model. This plan does not silently override permanent specifications.
 
-Before each implementation slice:
+Before each implementation capability (which may consolidate related slices):
 
 1. Reload and follow `prompts/NEW_THREAD.md` and `prompts/TEST_DRIVEN_DEVELOPMENT.md`.
 2. Compare HEAD, `ARCHITECTURE.md`, applicable Model definitions, relevant code and tests, and this plan.
 3. Credit completed behavior and identify the next unmet behavioral boundary.
 4. Resolve normative or architectural conflicts before encoding new requirements in RED tests.
-5. Use one test or a small coherent test set to establish a meaningful behavioral seam.
-6. Implement the smallest correct change in the layer that owns the behavior.
+5. Develop coordinated tests for the capability; observe and evaluate RED against unchanged production code, refining ownership, specifications and tests where justified before GREEN.
+6. Deliver the smallest coordinated correct changes in the layers that own the behavior.
 7. Run focused tests, applicable non-slow tests, Ruff, and Pyright; perform xTool Studio acceptance when required.
 8. Reevaluate the plan, update specifications and documentation, and commit only verified scoped changes.
 
@@ -91,7 +91,7 @@ Product paths should be concise and useful from project root. Avoid exposing int
 
 ### TDD cycles
 
-TDD is test-first: RED establishes a behavioral boundary, GREEN implements the coherent behavior, VERIFY protects the manufacturing workflow. Do not force one test per helper or parameter. Add narrower tests only for independently meaningful contracts, uncertain algorithms, or regressions. Every phase must leave the application production-capable. Incorrect manufacturing Products, corrupt persistent state, and material value-chain inefficiency take priority over presentation polish.
+TDD is test-first: RED establishes and helps refine behavioral boundaries and separation of concerns, GREEN implements the coherent behavior, VERIFY protects the manufacturing workflow. Prefer capability-oriented execution of related slices with one coordinated RED delivery and one coordinated GREEN delivery, subject to evidence-driven refinement and smaller exploratory cycles when needed. Slice numbering does not mandate separate deliveries or commits. Do not force one test per helper or parameter. Add narrower tests only for independently meaningful contracts, uncertain algorithms, or regressions. Every phase must leave the application production-capable. Incorrect manufacturing Products, corrupt persistent state, and material value-chain inefficiency take priority over presentation polish.
 
 ### Primary optimization objective — Minimize time to manufacture
 
@@ -143,6 +143,10 @@ Establish independently buildable, self-contained SVG Products for raster and ve
 Make these registered ARTWORK Products directly consumable by SHAPE and independently importable into xTool Studio.
 
 Preserve existing standalone ARTWORK 3MF manufacturing and independent Realization semantics.
+
+### Execution Strategy
+
+Treat Phase 4 as one coherent development capability. Retain slices 4.1–4.6 as behavioral and acceptance checkpoints, not mandatory separate TDD cycles. Deliver coordinated tests for 4.1–4.5 first, run them against unchanged production code, and evaluate RED collectively to refine ownership, dependency boundaries and specifications before GREEN. Deliver coordinated production changes with justified test and specification refinements; register new Products with their executable behavior rather than advertising unimplemented offerings. Use smaller exploratory cycles if uncertainty warrants them. Run the complete applicable quality suite and perform actual xTool Studio acceptance in 4.6 before declaring Phase 4 complete.
 
 ### Target Products
 
@@ -781,13 +785,14 @@ These are not additional active phases. Revisit them only when a real manufactur
 
 ## Phase Execution Checklist
 
-For each phase or independently testable slice:
+For each coherent capability, including consolidated related slices:
 
 - [ ] Reload HEAD and inspect relevant permanent specifications, implementation, and tests.
 - [ ] Confirm reproductions and existing capabilities before editing.
 - [ ] Resolve open semantic decisions; revise normative documentation first.
-- [ ] Define one coherent RED test boundary and verify expected failure.
-- [ ] Implement the smallest GREEN change.
+- [ ] Define meaningful behavioral test boundaries, observe RED against unchanged production code, and evaluate ownership and separation of concerns before GREEN.
+- [ ] Reconcile justified specification and test refinements.
+- [ ] Implement the smallest coordinated GREEN change.
 - [ ] Run focused tests, applicable non-slow tests, Ruff, and Pyright.
 - [ ] Perform manufacturing acceptance when the contract requires it.
 - [ ] Update documentation, record completion evidence, and identify the next slice.
@@ -795,8 +800,8 @@ For each phase or independently testable slice:
 
 ## Next Action
 
-Begin with Phase 4.1 after reconciling the permanent specifications and confirming the existing implementation.
+Begin with the consolidated Phase 4 RED delivery covering slices 4.1–4.5 after reconciling the permanent specifications and confirming the existing implementation. Evaluate RED before delivering production changes; complete verification with slice 4.6.
 
-**Do not implement new depth-map processing, depth parameters, physical Extrude changes, or native xTool project formats as part of this first slice.**
+**Do not implement new depth-map processing, depth parameters, physical Extrude changes, or native xTool project formats as part of this capability.**
 
 No implementation work is authorized merely by adopting this plan.

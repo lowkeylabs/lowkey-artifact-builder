@@ -50,7 +50,8 @@ prompts/TEST_DRIVEN_DEVELOPMENT.md
 
 for the project's test-driven development practices.
 
-Development is test-driven and incremental. Tests should define and protect
+Development is specification-led and test-driven, preferably at the level of
+a coherent capability encompassing related implementation slices. Tests should define and protect
 intended behavior without unnecessarily freezing incidental implementation
 details, mutable repository configuration, or independently extensible model
 capabilities.
@@ -62,7 +63,7 @@ workflow changes, and refactoring.
 Resolve meaningful specification or design questions before allowing tests or
 production implementation to decide them implicitly.
 
-Select the **next coherent TDD slice** based on the current repository state
+Select the **next coherent TDD capability** based on the current repository state
 and the practices defined in `prompts/TEST_DRIVEN_DEVELOPMENT.md`.
 
 ## Change Plan
@@ -92,7 +93,7 @@ identify that explicitly.
 If FUTURE.md exists, review it when reevaluating the roadmap or considering new capabilities. Treat it as non-normative design intent, not as an implementation plan or a source of requirements for the current TDD slice.
 
 
-## Selecting the Next Slice
+## Selecting the Next Capability
 
 Before proposing work:
 
@@ -105,9 +106,11 @@ Before proposing work:
 7. Determine which planned behaviors HEAD already satisfies.
 8. Identify the next meaningful unmet architectural or model requirement.
 9. Group closely related requirements when they naturally form one coherent
-   implementation slice.
+   capability, potentially spanning multiple CHANGEPLAN slices.
 
-Do not select a slice solely because it appears next in `CHANGEPLAN.md`.
+Do not select or separate work solely because of slice numbering in
+`CHANGEPLAN.md`. Prefer consolidated delivery where behavioral boundaries
+remain understandable.
 
 Repository HEAD and the permanent specifications determine what work is
 actually required.
@@ -125,18 +128,19 @@ First provide a concise assessment of:
 * the current phase and subsection, if `CHANGEPLAN.md` exists;
 * which nearby planned work is already satisfied;
 * meaningful discrepancies between HEAD and the permanent specifications;
-* the next coherent TDD slice you recommend.
+* the next coherent TDD capability you recommend.
 
-For the recommended slice, explain briefly:
+For the recommended capability, explain briefly:
 
 * which architectural or model requirements it advances;
-* why the selected behaviors belong in one slice;
+* why the selected behaviors belong in one capability;
 * what behavior HEAD already provides;
 * what behavior is currently missing;
 * which existing test files should be modified;
 * which new test files, if any, are justified.
 
-Then provide the **complete drop-in test changes** for that slice.
+Then provide the **complete drop-in test changes** for that capability,
+preferably as one repository-relative ZIP when multiple files are involved.
 
 Do not provide production implementation yet.
 
@@ -145,7 +149,7 @@ The intended workflow is:
 ```text
 review specifications + TDD practices + HEAD
         ↓
-select coherent slice
+select coherent capability
         ↓
 write tests
         ↓
@@ -153,9 +157,11 @@ run tests
         ↓
 observe RED failures
         ↓
-evaluate those failures
+evaluate failures, ownership and separation of concerns
         ↓
-implement production change
+refine specifications and tests where justified
+        ↓
+deliver coordinated production changes
         ↓
 run focused tests
         ↓
@@ -166,7 +172,8 @@ commit
 reevaluate HEAD
 ```
 
-The RED failures are part of the design process. Use the actual failures to
+The RED failures are part of the design process and must be evaluated before
+production changes. Preserve this checkpoint even for consolidated deliveries. Use the actual failures to
 guide production changes rather than predicting implementation changes more
 precisely than the specifications, tests, and observed failures justify.
 

@@ -250,6 +250,26 @@ specifications, tests, and observed failures justify.
 
 ## Coherent Behavioral Slices
 
+Capability-oriented TDD is the preferred execution approach. A coherent
+capability may encompass multiple related CHANGEPLAN slices, test files and
+production files. Retain distinct behavioral test boundaries without requiring
+a separate operator interaction, delivery, full regression run or commit for
+each subordinate slice.
+
+Deliver the coordinated tests first and observe meaningful RED against the
+unchanged production implementation. Evaluate failures collectively to refine
+behavioral ownership, separation of concerns, and assumptions before GREEN.
+Revise permanent specifications and tests explicitly when evidence justifies
+a better contract; never weaken a contract merely to obtain passing tests.
+Then deliver the smallest coherent production change, potentially across
+multiple files, together with justified test and documentation refinements.
+
+Use smaller exploratory cycles when architectural uncertainty, algorithmic
+complexity or manufacturing risk makes failures difficult to interpret. Run
+focused tests during development and the full applicable quality suite at
+capability-level verification. Subordinate slices remain useful checkpoints,
+not mandatory separate delivery cycles.
+
 TDD does not require one test or one assertion per RED/GREEN cycle.
 
 Prefer the smallest useful group of related behaviors that establishes one
@@ -969,7 +989,7 @@ is material to the behavior being protected.
 
 ## Focused Validation
 
-After implementing a coherent behavioral slice, run the focused tests
+After implementing a coherent behavioral slice or capability, run the focused tests
 that establish its contract.
 
 Confirm that failures are resolved for the intended reasons.
@@ -1001,7 +1021,7 @@ it explicitly rather than claiming the entire suite is GREEN.
 
 ## Production Capability
 
-Every completed implementation slice must leave the application
+Every completed implementation capability must leave the application
 production-capable.
 
 A focused test suite passing is insufficient if relevant manufacturing
@@ -1037,7 +1057,7 @@ Do not rewrite existing history solely to conform to this convention.
 
 # Completion
 
-A TDD slice is complete when:
+A TDD capability (including any consolidated slices) is complete when:
 
 1. The intended behavior is sufficiently specified.
 2. The behavioral ownership and testing boundary are understood.
