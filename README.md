@@ -1,8 +1,7 @@
 # lowkey-artifact-builder
 
 `lowkey-artifact-builder` is a dependency-driven build system for
-turning source artwork into reproducible, multicolor 2.5D manufacturing
-geometry.
+turning source artwork into reproducible planar and multicolor 2.5D manufacturing geometry.
 
 A customer image can be interpreted once as registered Artwork and
 reused in multiple printable objects such as ornaments, coasters,
@@ -27,6 +26,12 @@ packaged Shape Products
     │            ├──> Coin ──> printable 3MF
     └── Face B ──┘
 ```
+
+ARTWORK and SHAPE manufacturing Products are independently useful: SVG for
+compatible planar workflows and 3MF for additive manufacturing or compatible
+subsurface engraving. Standalone ARTWORK SVG expansion and explicit SHAPE
+dependencies are planned in CHANGEPLAN.md. External manufacturing applications
+own machine and material settings.
 
 The system is designed so that reusable upstream work does not need to
 be repeated merely because the same Artwork is used in another

@@ -39,7 +39,9 @@ The Artwork model supports:
 - registered raster and vector color layers;
 - optional physical dimensionalization;
 - physical printer-color assignment during standalone packaging;
-- printable multicomponent 3MF manufacturing.
+- independently buildable canonical raster and vector SVG Products;
+- physically dimensioned standalone charm and earring SVG Products;
+- multicomponent 3MF manufacturing.
 
 Representation and processing are independent of Realization identity. A named Realization defines a particular effective configuration, and its registered Products remain independently owned and reusable.
 
@@ -614,6 +616,50 @@ Packaging preserves independently printable component identity while applying th
 Changes to physical printer-color assignment therefore require packaging to be reconsidered but do not, by themselves, change registered Artwork geometry or standalone extrusion geometry.
 
 
+## SVG Manufacturing Products
+
+ARTWORK publishes self-contained SVG Products independently of extrusion,
+packaging and printer-color assignment. The following names describe the
+operator-facing Products for the corresponding Realizations; logical Product
+identity and Stage-owned paths remain governed by the architecture.
+
+| Variant | SVG Product | 3MF Product |
+|---|---|---|
+| `artwork.raster` | `artwork-raster.svg` | Inapplicable |
+| `artwork.vector` | `artwork-vector.svg` | Where existing vector physical manufacturing is applicable |
+| `artwork.charm` | `artwork-charm.svg` | `artwork-charm.3mf` |
+| `artwork.earrings` | `artwork-earring.svg` | `artwork-earring.3mf` |
+
+Raster and vector Variants select `raster + none` and `vector + auto`,
+respectively. Existing charm and earrings Variant identities and physical
+configuration remain unchanged. Product selection, not a format-specific
+Variant name, determines the required execution. Existing default vector
+manufacturing remains available. Publication names must not replace logical
+Product references or cause collisions between Realizations.
+
+Canonical raster and vector SVGs contain only the registered Artwork, with
+its intrinsic proportions, coordinate registration and transparency. They
+contain no added base, ridge, fill, label, perimeter or attachment geometry.
+Internal envelope metadata is retained where required, not rendered as a
+manufacturing element. Canonical SVGs do not impose standalone physical size.
+
+Raster SVG embeds the registered PNG without resampling or tracing. PNG input
+is preserved; JPEG is decoded to PNG as specified above. Vector SVG assembles
+the registered color layers in their common coordinate system, preserving
+Artifact-color identities and RGB values. The existing manifest, envelope and
+color-layer Products remain available for consumers requiring them. Neither
+SVG requires external images, unresolved fonts or printer-color assignment.
+Explicit color reduction must not silently change another Realization's
+canonical geometry.
+
+Charm and earring SVGs derive from registered vector Artwork and reuse the
+applicable standalone physical geometry and attachment policies, including
+physical X/Y dimensions and distinguishable manufacturing contours. They do
+not reconstruct geometry from STL or require physical Z dimensionalization.
+Existing 3MF geometry, component partitioning and packaging color policy are
+unchanged. SVG and 3MF may be consumed by compatible external manufacturing
+applications; no machine settings or native project generation are implied.
+
 ## Reuse
 
 Registered Artwork may be consumed by another Realization, including a Realization belonging to another Model or Artifact, without requiring standalone Artwork extrusion or packaging.
@@ -648,7 +694,7 @@ Features are optional capabilities of the Artwork model.
 
 An Artwork realization may participate in zero or more Features according to the effective parameter values defined by each Feature.
 
-Features are distinct from intrinsic Artwork properties. In particular, every Artwork has an envelope; `artwork_envelope_mode` controls how that required envelope is derived and does not make the envelope optional.
+Features are distinct from intrinsic Artwork properties. Registered vector Artwork has an envelope; `artwork_envelope_mode` controls its derivation. Raster Artwork retains its registered image extent without requiring vector envelope derivation. Neither canonical SVG renders an added envelope outline.
 
 Each Feature subsection is the authoritative semantic definition of that Feature. Feature-specific parameters, participation conditions, validation, geometry, physical dimensions, color and material behavior, interactions with other Features, and product participation are defined within that Feature subsection.
 
@@ -1359,7 +1405,7 @@ package
 
 Feature physical-color overrides such as `loop_color`, `artwork_base_color`, and `artwork_outer_ridge_color` are likewise packaging concerns. Feature geometry produced during extrusion retains the logical Artifact-color attachment required to apply inherited physical color during packaging.
 
-The principal declared Products include:
+The principal existing declared Products include:
 
 ```text
 source/artifact
@@ -1377,6 +1423,8 @@ extrude/products.json
 
 package/artifact.3mf
 ```
+
+The SVG manufacturing Products defined above are additional registered outputs of the appropriate representation or planar physical geometry path. Their precise Stage ownership follows the dependency contract; no new extrusion prerequisite is introduced.
 
 Source-preserving and raster-preserving metadata records the selected representation, processing strategy, source provenance, and applicable format and image information.
 

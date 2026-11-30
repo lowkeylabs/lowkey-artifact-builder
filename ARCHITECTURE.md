@@ -206,6 +206,14 @@ Reusable upstream work should not be repeated merely because a downstream Varian
 Current manufacturing Products should be discoverable and retrievable for
 downstream use without requiring their producing Stages to execute again.
 
+SVG and 3MF are first-class manufacturing Product formats, not assignments to
+particular manufacturing technologies. ARTWORK and SHAPE may each publish
+applicable standalone Products. External applications own machine, material,
+operation and processing settings. Preserve physical dimensions where applicable,
+registration and semantic component identity without assuming that importers
+preserve identifiers or infer operations. Future native manufacturing-project
+assembly may consume these Products; it is not a dependency of their generation.
+
 ## 3.4 Dependencies determine execution
 
 Stages and Products form a dependency graph.
@@ -1319,7 +1327,7 @@ realization = "artwork_vector"
 
 Both consuming Realizations retain their originating `shape.coaster` Variant. Their selected ARTWORK Realizations are Artifact-specific producer identities, not reusable Variant configurations.
 
-When no explicit binding is supplied, ordinary canonical dependency resolution remains in effect. For example, a SHAPE Realization consuming the default ARTWORK vector Product may select `artwork_default` without requiring an explicit binding.
+When no explicit binding is supplied, ordinary canonical dependency resolution remains in effect where the consuming Model permits it. Representation-specific dependencies must identify the required Product contract independently of producer identity. SHAPE Artwork incorporation requires explicit selection of the raster or vector SVG contract and its producer binding; legacy default-vector configurations may be migrated through a documented compatibility path, not silent fallback after an invalid selection.
 
 ## 32.2 Dependency planning and freshness
 

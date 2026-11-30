@@ -1,7 +1,7 @@
 # Shape Model Definition
 
-The `shape` model constructs a physical object from parameterized
-two-dimensional geometry.
+The `shape` model constructs manufacturing geometry from parameterized
+two-dimensional geometry, for planar manufacturing or physical realization.
 
 A Shape may optionally incorporate registered Artwork produced by
 another artifact.
@@ -205,6 +205,30 @@ explicitly define otherwise.
 
 `shape_size` does not determine the coordinate extent of the registered
 structural representation.
+
+### Commercial blank geometry (planned extension)
+
+The commercial blank catalog extends the existing geometry contract without
+changing existing circle, square or regular polygon configurations. The target
+SHAPE Variants are `coin`, `business_card`, `pendant_military`, `necklace_bar`,
+`necklace_heart`, `keychain` and `pendant_bone`. A SHAPE coin describes one
+circular design or blank, not the separate two-sided COIN Model.
+
+Reuse circle geometry for coins, shared rectangular geometry with independent
+physical width and height and optional rounded corners for cards and bar or
+military pendants, and reusable closed vector outlines for other planar blanks.
+Preserve aspect ratio and authoritative physical dimensions. Existing
+`shape_size` semantics remain unchanged for existing geometries. Exact new
+parameter names, measured blank dimensions, outline validation and fitting
+rules must be specified before the corresponding implementation slice.
+
+A pre-existing blank boundary or attachment hole is reference/exclusion
+geometry, not automatically an engraving or cutting element. Decoration-only
+SVG Products omit reference-only geometry from actionable manufacturing
+content while retaining the registration needed for placement. Manufacturing
+from stock may explicitly include applicable cut contours. This distinction
+must not assign machine operations or change existing physical Base semantics.
+Curved ring surfaces and new extrusion behavior are outside this extension.
 
 ## Registered Shape Coordinate Space
 
@@ -545,9 +569,15 @@ directories or assuming a particular Artwork Realization name.
 Shape depends on the Artwork Product it consumes, not on completion
 of the producer's entire Artwork Realization.
 
-Vector Artwork consumes the declared registered vector Product and
-its manifest. Raster Artwork consumes the declared source-preserving
-raster Product and its metadata.
+SHAPE explicitly selects the canonical ARTWORK raster or vector SVG Product
+contract and the producer Artifact and Realization through registered dependency
+bindings. The vector contract retains the registered manifest, envelope and
+color-layer information required for fitting and extrusion; the raster contract
+retains registered image metadata. These supporting Products are declared
+dependencies where needed, not inferred from paths. No silent fallback or
+representation conversion is permitted. Existing implicit default-vector
+configurations require a documented compatibility or migration path. SHAPE
+without Artwork requires neither dependency.
 
 The required upstream stages are determined by the selected Artwork
 representation and its Product dependencies. Consuming source-preserving
@@ -4205,7 +4235,10 @@ SVG Export provides a direct planar representation of SHAPE.
 
 ## Final Product
 
-Shape supports SVG and 3MF manufacturing Products.
+Shape supports independently buildable SVG and 3MF manufacturing Products.
+Neither format uniquely determines the manufacturing process. Compatible 3MF
+Products may be imported for additive manufacturing or subsurface engraving;
+actual importer behavior must be verified.
 
 The SVG manufacturing Product is defined by the SVG Export Feature
 and may incorporate registered vector or source-preserving raster
@@ -4265,9 +4298,9 @@ A conforming initial Shape implementation satisfies the following:
 19. Shape Compose can incorporate registered vector Artwork or
     source-preserving raster Artwork.
 20. Consuming registered Artwork does not require standalone Artwork extrusion or packaging.
-21. Dynamic vector Artwork component membership is obtained from its
-    declared manifest rather than filesystem scanning. Raster Artwork
-    uses its declared source-preserving Product and metadata.
+21. Incorporated Artwork uses the explicitly selected canonical SVG Product
+    and required registered supporting Products. Dynamic vector membership
+    is obtained from its manifest, not filesystem scanning.
 22. Registered Artwork and registered structural Shape geometry are composed before final physical X/Y dimensionalization.
 23. Shape determines the physical size and placement of incorporated Artwork.
 24. Shape uses one geometry-independent Artwork placement computation for circle, square, and regular polygon geometry. The Artwork placement region is the largest circle centered at the registered Shape origin that is wholly contained within the available registered Shape interior region, and incorporated Artwork is centered and uniformly scaled to the largest size at which its authoritative envelope remains contained within that placement region.

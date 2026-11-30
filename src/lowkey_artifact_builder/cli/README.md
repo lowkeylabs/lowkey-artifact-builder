@@ -316,7 +316,7 @@ SHOW presents the Artifact's effective built-in and custom Realizations,
 
 their manufacturing state, and accessible manufacturing outputs.
 
-The operator should be able to determine whether a desired 3MF can be
+The operator should be able to determine whether a desired manufacturing Product can be
 
 used immediately or whether additional work is required.
 
@@ -579,9 +579,36 @@ manufacturing work.
 
 From the operator's perspective, the important BUILD result is a current
 
-manufacturing Product in the format required by the selected Model,
+manufacturing Product in the requested applicable format. ARTWORK and SHAPE
 
-normally a 3MF for standalone Artwork, Shape, or Coin.
+support independent SVG and 3MF Product contracts; COIN retains its 3MF contract.
+
+Select an applicable Product explicitly, for example:
+
+```text
+artifact build baird-lilo --realization shape_ornament --product svg
+artifact build baird-lilo --realization shape_ornament --product 3mf
+```
+
+An SVG-only request must not execute unrelated extrusion or packaging. An
+
+explicitly requested inapplicable Product produces an actionable diagnostic.
+
+For SHAPE incorporating Artwork, configuration identifies the required raster
+
+or vector SVG dependency and its producer Artifact and Realization. Preserve
+
+ordinary configuration precedence and a documented migration path for legacy
+
+default-vector configurations. Do not require manual copying of generated files.
+
+The canonical standalone ARTWORK SVG contracts and expanded blank catalog are
+
+planned in CHANGEPLAN.md; discovery must reflect actual available Products,
+
+not advertise unimplemented offerings. Manufacturing application settings and
+
+native XS generation are outside the CLI contract.
 
 #### Independent Stage execution
 
@@ -631,7 +658,7 @@ This capability is intended for development, diagnostics, and
 
 exceptional low-level execution. It is not part of the ordinary
 
-source-to-3MF workflow.
+source-to-manufacturing-Product workflow.
 
 ### `artifact clean`
 
@@ -683,7 +710,7 @@ artifact clean --force
 
 Cleaning is a maintenance operation rather than part of the normal path
 
-from source image to printable 3MF.
+from source image to a manufacturing Product.
 
 ## Scope
 
@@ -1009,7 +1036,7 @@ artifact build baird-lilo --realization shape_ornament
 
 BUILD regenerates the required dependency-driven work and produces the
 
-current final 3MF.
+current requested manufacturing Product.
 
 ## Guiding principle
 

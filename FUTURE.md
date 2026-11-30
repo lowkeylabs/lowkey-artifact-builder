@@ -62,9 +62,9 @@ embedded raster images, but compatibility with a particular importer must be
 verified. Do not silently convert a requested raster representation into a
 limited-color vector approximation.
 
-****Unresolved:**** Where representation selection belongs, which Artwork Products
-are required, mixed-content SVG import behavior in xTool Studio, and explicit
-policies for outputs that cannot consume raster content.
+Canonical raster/vector SVG contracts and explicit SHAPE consumption are active
+in CHANGEPLAN.md. Further raster processing strategies and importer-specific
+behavior remain subject to separate investigation.
 
 ### Device-independent design colors
 
@@ -85,7 +85,7 @@ an explicit change is justified.
 
 ### xTool Studio XS packaging
 
-****Goal:**** Produce an xTool Studio `.xs` project from LAB-composed geometry, with
+****Goal:**** Produce an xTool Studio `.xs` project from registered ARTWORK or SHAPE SVG or 3MF Products, with
 independently configurable objects for printing, engraving, scoring, and
 cutting as supported by the target software and machine.
 
@@ -101,6 +101,21 @@ sufficient or separate embedded objects/documents are needed, machine-operation
 metadata, and xTool Studio import behavior. Inspect real `.xs` projects
 containing independently configured PRINT and CUT objects before designing
 packaging. Do not assume the XS format or its capabilities.
+
+The `lowkeylabs/studies` repository contains the read-only `lowkey_xs`
+investigation. Future work may evaluate template-based XS modification before
+independent project generation. Neither integration with that package nor XS
+writing, processing profiles or machine settings is an active requirement.
+SVG and 3MF remain independently useful Products.
+
+### Curved blanks and subsurface manufacturing
+
+Investigate ring surface geometry, rotary or curved-surface placement, and
+compatible manufacturing workflows before defining a ring Variant. Existing
+3MF Products may be imported into compatible xTool Studio inner engraving
+workflows; verify actual component and geometry handling before proposing
+crystal-specific geometry or additional 3D formats. Do not infer engraving
+behavior from printer color assignments.
 
 ### Print-and-cut and decal products
 

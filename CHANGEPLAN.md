@@ -15,18 +15,18 @@ managed Artifact
       ↓
 artifact build (requested Realization Products and dependencies)
       ↓
-independent manufacturing-ready SHAPE SVG Products
+independent manufacturing-ready ARTWORK and SHAPE Products (SVG / 3MF)
       ↓
-xTool Studio / share / manufacture
+xTool Studio / PrusaSlicer / share / manufacture
 ```
 
 `create` and `build` define the ordinary value chain. `show`, `config`, `colors`, and `clean` support discovery, inspection, customization, correction, and maintenance; they must not become mandatory ceremony. A single customer Artwork can support multiple independently configured ARTWORK Realizations and multiple SHAPE Realizations. The operator should not have to manually duplicate Artwork or transfer intermediate files between Realizations.
 
 This CHANGEPLAN contains actionable remaining work, not completed implementation history or speculative capabilities. Credit existing HEAD behavior and remove completed phases. Longer-term ideas belong in `FUTURE.md`, which is not normative. Phase numbers are local to this plan and may change as work is completed.
 
-## Current Implementation Scope — First-Class SHAPE SVG Manufacturing
+## Current Implementation Scope — First-Class ARTWORK and SHAPE Manufacturing Products
 
-**The primary first-class manufacturing outputs are independently buildable SVG Products for each requested SHAPE Realization, intended for xTool Studio.** SVG is not merely a side effect of a 3D-printing pipeline. A SHAPE SVG must be useful without executing Extrude or Package when those stages are unnecessary for the requested Product.
+**ARTWORK and SHAPE independently publish applicable SVG and 3MF manufacturing Products.** SVG supports planar manufacturing; 3MF supports volumetric manufacturing, including additive manufacturing and compatible subsurface crystal engraving. SVG-only builds must not execute Extrude or Package unnecessarily. External manufacturing applications own equipment, material, operation assignment and fine-tuning. Preserve dimensions, registration and semantic component identity for future assembly, without introducing native XS generation, XS-specific dependencies or machine settings.
 
 A single Artifact may have several ARTWORK Realizations, such as full-color raster, grayscale raster, traced vector, or color-limited vector, and several SHAPE Realizations, such as printable coaster, raster-engraved coaster, vector-engraved coaster, or Prusa coaster. Each SHAPE Realization must select the upstream ARTWORK Realization whose registered Product it consumes. Reusable configurations belong to Model-scoped Variants; Realizations are Artifact-specific applications of Variants, with supported customizations. Illustrative Realization names are not declarations of existing catalog Variants.
 
@@ -52,7 +52,7 @@ A single Artifact may have several ARTWORK Realizations, such as full-color rast
                                                        3MF
 ```
 
-The diagram illustrates distinct Realizations, not new Models or mandatory Stage names. Verify actual Stage and Product declarations in HEAD before changing them. The dependency planner, not the CLI or Compose implementation alone, must know which upstream Realization is selected.
+The diagram illustrates distinct Realizations, not new Models or mandatory Stage names. ARTWORK raster/vector SVGs are also independently usable, and standalone physical ARTWORK Realizations may publish SVG and 3MF without SHAPE. Verify actual Stage and Product declarations in HEAD before changing them. The dependency planner, not the CLI or Compose implementation alone, must know which upstream Realization is selected.
 
 Active work may change ARTWORK representation, Realization dependency binding, SHAPE planar geometry, SVG composition, and manufacturing-project assembly. Existing 3MF behavior must remain compatible, but new physical extrusion behavior, optional Base, revised Z-raise semantics, and 3MF component partitioning remain deferred to `FUTURE.md` under **SHAPE Physical Realization — Optional Base and Independent Components**. Do not expand an SVG phase into physical Extrude work merely to support planar features.
 
@@ -95,7 +95,7 @@ TDD is test-first: RED establishes a behavioral boundary, GREEN implements the c
 
 ### Primary optimization objective — Minimize time to manufacture
 
-The primary commercial use case is economical one-off and small-batch manufacturing for lowkeylabs LLC: coasters, keychains, ornaments, stickers, engraved glassware, stamps, and coordinated collections. Optimize preparation, not machine execution speed. Product-specific defaults should minimize repeated decisions; operator customization should focus on artwork, labels, messages, dimensions, and product selection.
+The primary commercial use case is economical one-off and small-batch manufacturing for lowkeylabs LLC: coasters, keychains, ornaments, stickers, engraved glassware, stamps, coins, business cards, pendants, necklaces, and coordinated collections. Optimize preparation, not machine execution speed. Product-specific defaults should minimize repeated decisions; operator customization should focus on artwork, labels, messages, dimensions, and product selection.
 
 The requested Product and its transitive dependencies determine the minimum work. One customer Artwork may be reused across products, product faces, sizes, and manufacturing methods without unnecessary recomputation. Manufacturing-project assembly may later group independently completed SVG Products for convenient xTool Studio import.
 
@@ -108,8 +108,8 @@ The requested Product and its transitive dependencies determine the minimum work
 3. **Follow RED/GREEN/VERIFY.** Prefer coherent behavioral slices over mechanical change-by-change cycles.
 4. **Preserve ownership.** ARTWORK interprets source content and registers representations; SHAPE selects upstream Products and owns geometry, placement, composition, and physical manufacturing; the engine owns generic dependency planning and Product state.
 5. **Reuse existing mechanisms.** Prefer existing Variants, Realizations, Product dependencies, Stage outputs, registered geometry, and SVG composition.
-6. **Keep representation separate from manufacturing.** Transparency is not a color; printer colors do not define source colors; visual SVG groups or grayscale fills do not automatically assign xTool operations or calibrated depths.
-7. **Preserve compatibility.** Existing `artwork_default` dependencies, SVG Products, and 3MF workflows must continue to work unless a reviewed specification explicitly changes them.
+6. **Keep representation separate from manufacturing.** Transparency is not a color; printer colors do not define source colors; file formats do not prescribe manufacturing technologies; visual SVG groups or grayscale fills do not automatically assign xTool operations or calibrated depths.
+7. **Preserve compatibility.** Existing SVG and 3MF workflows must remain compatible. Migrate legacy implicit `artwork_default` dependencies through a documented compatibility path to explicit representation and producer selection; do not silently fall back.
 8. **Avoid speculative scope.** Do not introduce a new Model, generic framework, native `.xs` generation, or physical extrusion behavior without a demonstrated need.
 9. **Verify manufacturing behavior.** Test physical dimensions, SVG self-containment, component registration, and actual xTool Studio import where relevant.
 10. **Record outcomes.** Remove completed or superseded work from the active plan.
@@ -118,16 +118,17 @@ The requested Product and its transitive dependencies determine the minimum work
 
 | Order | Phase | Consolidates | Primary result |
 | --- | --- | --- | --- |
-| 4 | Raster-Preserving SVG Manufacturing | BUG-005 | Embedded raster from a selected ARTWORK Realization in terminal SHAPE SVG |
-| 5 | Multi-Realization SVG Manufacturing Acceptance | End-to-end selection, isolation, and xTool acceptance | One source yields independently manufacturable raster/vector SVGs and compatible 3MF |
+| 4 | Canonical ARTWORK SVG Products and SHAPE Integration | BUG-005 and standalone SVG | Explicit reusable raster/vector SVGs and standalone physical Products |
+| 5 | Multi-Realization Manufacturing Product Acceptance | End-to-end selection, isolation, and xTool acceptance | One source yields independently manufacturable raster/vector SVGs and compatible 3MF |
 | 6 | Broader SVG Source Interpretation | BUG-001 + BUG-003 | Embedded PNG SVG inputs and visible stroke geometry |
-| 7 | SHAPE Perimeter Region and SVG Fill | First-class planar Perimeter | Independently dimensioned and colored perimeter region |
-| 8 | SHAPE Placement and Reusable SVG Decorations | Former SHAPE placement/decorations | Multiple independently transformed motif instances |
-| 9 | SHAPE Clipping and Deterministic Planar Composition | Clipping and overlap | Manufacturing-correct planar clipping and precedence |
-| 10 | Artwork Scaling and Boundary Policies | Artwork enlargement | Explicit enlargement with fixed outer SHAPE boundary |
-| 11 | Hierarchical SVG Manufacturing Project Assembly | Manufacturing project assembly | Grouped SVG containing independently manufacturable Products |
+| 7 | Commercial Blank Geometry and SHAPE Variants | Commercial product catalog | Reusable planar blank geometry and decoration-only SVGs |
+| 8 | SHAPE Perimeter Region and SVG Fill | First-class planar Perimeter | Independently dimensioned and colored perimeter region |
+| 9 | SHAPE Placement and Reusable SVG Decorations | Former SHAPE placement/decorations | Multiple independently transformed motif instances |
+| 10 | SHAPE Clipping and Deterministic Planar Composition | Clipping and overlap | Manufacturing-correct planar clipping and precedence |
+| 11 | Artwork Scaling and Boundary Policies | Artwork enlargement | Explicit enlargement with fixed outer SHAPE boundary |
+| 12 | Hierarchical SVG Manufacturing Project Assembly | Manufacturing project assembly | Grouped SVG containing independently manufacturable Products |
 
-**Dependency policy:**  Phase 4 makes raster representation composable; Phase 5 verifies the combined end-to-end manufacturing contract. Phases 6–10 extend supported source and planar composition features; Phase 11 assembles existing Products. Independent defect fixes may move earlier when required for manufacturing correctness, but must not undermine the dependency and Product contracts.
+**Dependency policy:**  Phase 4 establishes canonical ARTWORK SVGs and explicit SHAPE consumption; Phase 5 verifies the combined end-to-end manufacturing contract. Phases 6–11 extend supported source and planar composition features; Phase 12 assembles existing Products. Independent defect fixes may move earlier when required for manufacturing correctness, but must not undermine the dependency and Product contracts.
 
 ---
 
@@ -151,8 +152,8 @@ Preserve existing standalone ARTWORK 3MF manufacturing and independent Realizati
 | `artwork-vector.svg` | Registered vector geometry | Vector engraving, cutting where geometry permits |
 | `artwork-charm.svg` | Physically dimensioned vector geometry | Laser-manufactured charm |
 | `artwork-earring.svg` | Physically dimensioned vector geometry | Laser-manufactured earring |
-| `artwork-charm.3mf` | Extruded vector geometry | 3D-printed charm |
-| `artwork-earring.3mf` | Extruded vector geometry | 3D-printed earring |
+| `artwork-charm.3mf` | Extruded vector geometry | Standalone volumetric charm |
+| `artwork-earring.3mf` | Extruded vector geometry | Standalone volumetric earring |
 
 Product identity remains distinct from filename and Realization identity. Products remain registered, independently addressable, and subject to ordinary dependency and freshness semantics.
 
@@ -172,9 +173,9 @@ Product identity remains distinct from filename and Realization identity. Produc
 
 ### Slice 4.1 — ARTWORK Variant and Product Contracts
 
-**RED:** Verify representation-specific Variant defaults, Product declarations, independent Realizations, stable logical Product addressing, and backward compatibility decisions for existing charm/earrings references.
+**RED:** Verify representation-specific Variant defaults, Product declarations, independent Realizations, stable logical Product addressing, and backward compatibility for existing charm/earrings references and collision-free publication names.
 
-**GREEN:** Add raster/vector Variant configurations, rename or alias standalone 3MF Variants, and register the required Product contracts.
+**GREEN:** Add raster/vector Variant configurations, retain existing charm/earrings Variants for both applicable formats, and register the required Product contracts.
 
 **VERIFY:** Run model registration, configuration resolution, and Product planning tests. Confirm that no unrelated manufacturing stages are scheduled.
 
@@ -210,7 +211,7 @@ Verify that missing, incompatible, or ambiguous dependencies produce actionable 
 
 **GREEN:** Update SHAPE Product dependency declarations and Compose input handling. Reuse existing registered placement, raster embedding, and vector composition behavior.
 
-**VERIFY:** Build raster and vector SHAPE SVGs from separate ARTWORK Realizations. Confirm independent freshness, correct dependencies, and no unnecessary processing.
+**VERIFY:** Build raster and vector SHAPE SVGs from separate ARTWORK Realizations. Confirm independent freshness, correct dependencies, and no unnecessary processing. Verify the documented migration path for legacy default-vector dependencies.
 
 ### Slice 4.6 — xTool Studio Manufacturing Acceptance
 
@@ -256,20 +257,20 @@ Do not expand Phase 4 into generalized manufacturing-project assembly, depth-map
 
 ---
 
-## Phase 5 — Multi-Realization SVG Manufacturing Acceptance
+## Phase 5 — Multi-Realization Manufacturing Product Acceptance
 
 **Status:** OPEN — Integration and xTool Studio acceptance pending; depends on Phases 1–4.
 
 ### Purpose
 
-Demonstrate the primary value chain: **one customer source, multiple ARTWORK Realizations, multiple SHAPE Realizations, multiple independent manufacturing-ready SVG Products**, with a compatible 3MF path when requested.
+Demonstrate the primary value chain: **one customer source, multiple ARTWORK Realizations, multiple SHAPE Realizations, multiple independent manufacturing-ready SVG Products**, with independent standalone ARTWORK SVGs and compatible ARTWORK/SHAPE 3MF paths when requested.
 
 ### Required Scenario
 
 One Artifact declares at least:
 
 - A full-color raster ARTWORK Realization consumed by a printable SHAPE Realization.
-- A grayscale raster ARTWORK Realization consumed by a raster-engraving SHAPE Realization.
+- A second independently configured raster ARTWORK Realization consumed by a raster-engraving SHAPE Realization (grayscale only if supported by the selected processing strategy; otherwise use a grayscale source in a separate acceptance case).
 - A vector or color-limited ARTWORK Realization consumed by a vector SHAPE Realization and/or existing Prusa path.
 
 Each SHAPE Realization independently selects its ARTWORK Realization, retains the same relevant Shape geometry and label customization, and produces a separately addressable SVG. These names and product configurations are examples; prefer reusable Model Variants for repeated setups.
@@ -282,19 +283,20 @@ Each SHAPE Realization independently selects its ARTWORK Realization, retains th
 4. Each output has stable Realization-qualified identity, correct physical dimensions, deterministic SVG, and independent Product state.
 5. Changes to one ARTWORK Realization affect only dependent SHAPE Products; changes to common source content affect the appropriate dependent paths.
 6. xTool Studio imports the individual SVGs with usable raster/vector content and SHAPE component grouping. Confirm observed operation assignment behavior rather than assuming colors/groups automatically map to operations.
-7. Existing default-ARTWORK and 3MF builds remain compatible.
+7. Existing default-ARTWORK and 3MF builds remain compatible through the documented migration policy.
+8. Inspect representative existing ARTWORK and SHAPE 3MF Products in PrusaSlicer and, where compatible hardware/software is available, xTool Studio Inner Engraving mode. Record import, dimensions, orientation, component handling, color interpretation and preview. Document limitations or unavailable hardware; do not introduce new extrusion or crystal-specific geometry in this phase.
 
 ### TDD Work
 
-**RED:** High-level application/CLI acceptance tests covering three ARTWORK representations, three SHAPE consumers, independent SVG Products, dependency isolation, targeted invalidation, and compatibility. Avoid duplicating every lower-level case already covered by prior phases.
+**RED:** High-level application/CLI acceptance tests covering three ARTWORK Realizations across raster and vector representations, three SHAPE consumers, independent SVG Products, dependency isolation, targeted invalidation, and compatibility. Avoid duplicating every lower-level case already covered by prior phases.
 
 **GREEN:** Fix integration gaps in the layer that owns them; do not introduce a new manufacturing-project abstraction simply to make the acceptance scenario pass.
 
-**VERIFY:** Perform real xTool Studio imports of the individual SVG Products; record dimensions, hierarchy, and raster/vector handling. Run the complete required quality suite.
+**VERIFY:** Perform real xTool Studio imports of the individual SVG Products; record dimensions, hierarchy, and raster/vector handling. Perform the 3MF acceptance investigation above. Run the complete required quality suite.
 
 ### Completion
 
-The normal workflow reliably produces multiple distinct xTool-ready SHAPE SVGs from one customer source, with correct Realization dependencies and without unnecessary manufacturing preparation.
+The normal workflow reliably produces independent ARTWORK and SHAPE manufacturing Products from one customer source, with correct Realization dependencies and without unnecessary preparation. Record 3MF importer compatibility and any blocked investigations separately.
 
 ---
 
@@ -362,7 +364,54 @@ The supported embedded-image and stroke-only SVG cases build correctly, produce 
 
 **---**
 
-## Phase 7 — SHAPE Perimeter Region and SVG Fill
+## Phase 7 — Commercial Blank Geometry and SHAPE Variants
+
+**Status:** OPEN — Specification and implementation pending.
+
+### Purpose
+
+Support readily available planar commercial blanks using reusable SHAPE geometry
+and sparse Variant configuration. Distinguish decorating existing blanks from
+manufacturing objects from stock. Do not introduce material-specific Models,
+new physical extrusion semantics or machine operation assignment.
+
+### Work and TDD slices
+
+1. Specify authoritative measured blank dimensions, reference boundaries,
+   attachment exclusions and decoration-only SVG behavior. Preserve existing
+   geometry and cut-contour defaults. Reference-only elements must not become
+   actionable manufacturing content.
+2. Add `shape.coin` using existing circular geometry; this is a single blank
+   or face, not the two-sided COIN Model.
+3. Specify and implement reusable rectangular geometry with independent width
+   and height and optional rounded corners, preserving existing `shape_size`
+   semantics and registration.
+4. Add sparse `shape.business_card`, `shape.pendant_military` and
+   `shape.necklace_bar` Variants using shared geometry and applicable exclusions.
+5. Specify reusable closed vector outlines, including validation, normalization,
+   physical dimensions, placement and attachment exclusions. Reuse ARTWORK
+   interpretation and existing SHAPE geometry mechanisms where applicable.
+6. Add `shape.necklace_heart`, `shape.pendant_bone` and `shape.keychain` Variants
+   using supported outlines or existing geometry as appropriate.
+7. Verify representative measured blanks in xTool Studio: dimensions,
+   registration, artwork placement, reference-only geometry exclusion and
+   independently assignable manufacturing content. Preserve existing 3MF
+   workflows; new geometry need not support 3MF until separately specified.
+
+For each slice establish the normative contract before RED, implement only the
+missing reusable behavior in GREEN, and VERIFY focused and applicable non-slow
+tests, Ruff, Pyright and manufacturing acceptance. Avoid duplicating geometry
+implementation or feature tests for configuration-only Variants.
+
+### Completion
+
+The planar blank catalog is independently buildable using registered SVG
+Products, with measured geometry and explicit decoration versus stock-cutting
+semantics. Ring and curved-surface manufacturing remain deferred to FUTURE.md.
+
+---
+
+## Phase 8 — SHAPE Perimeter Region and SVG Fill
 
 **\*\*Status:\*\*** OPEN — Normative specification review, migration contract, and SVG implementation pending. Physical extrusion is deferred.
 
@@ -404,7 +453,7 @@ Perimeter is a first-class, independently registered SHAPE planar region control
 
 **---**
 
-## Phase 8 — SHAPE Placement and Reusable SVG Decorations
+## Phase 9 — SHAPE Placement and Reusable SVG Decorations
 
 **\*\*Status:\*\*** OPEN — Specification and implementation pending.
 
@@ -460,7 +509,7 @@ Reusable SVG decorations participate in SHAPE manufacturing with independent tra
 
 **---**
 
-## Phase 9 — SHAPE Clipping and Deterministic Planar Composition
+## Phase 10 — SHAPE Clipping and Deterministic Planar Composition
 
 **\*\*Status:\*\*** OPEN — Specification and implementation pending.
 
@@ -520,7 +569,7 @@ Supported clipping and overlap cases have documented, deterministic planar manuf
 
 **---**
 
-## Phase 10 — Artwork Scaling and Boundary Policies
+## Phase 11 — Artwork Scaling and Boundary Policies
 
 **\*\*Status:\*\*** OPEN — Specification and implementation pending.
 
@@ -540,7 +589,7 @@ The initial policy is **\*\*clip\*\***. More expansive boundary behavior is defe
 
 - Do not automatically enlarge the authoritative Shape envelope, alter `shape_size`, or change the outer cut contour when Artwork grows.
 
-- Reuse the placement, clipping, and composition contracts from Phases 8 and 9.
+- Reuse the placement, clipping, and composition contracts from Phases 9 and 10.
 
 - Do not implement `extend` or `expand` without a separate manufacturing specification.
 
@@ -578,7 +627,7 @@ Explicit Artwork enlargement is manufacturing-correct under the `clip` policy, a
 
 **---**
 
-## Phase 11 — Hierarchical SVG Manufacturing Project Assembly
+## Phase 12 — Hierarchical SVG Manufacturing Project Assembly
 
 **\*\*Status:\*\*** OPEN — Architectural review, specification, and implementation pending.
 
@@ -644,7 +693,7 @@ Each product or product face has an independent position within the project work
 
 ### Required Behavior
 
-1. Accept multiple existing manufacturing Products.
+1. Accept multiple existing compatible SVG Products from ARTWORK, SHAPE or other registered producers.
 
 2. Produce one outer project group with each product as an immediate named child group.
 
@@ -718,7 +767,8 @@ These are not additional active phases. Revisit them only when a real manufactur
 - **Depth-map grayscale compatibility validation:** compare an ARTWORK depth map's actual minimum/maximum grayscale values with existing SHAPE component fills (for example `shape_outer_ridge_color`, `shape_border_fill_color`, and `shape_label_color`), warn about or reject specifically defined incompatible depth relationships, and preserve intended component heights. Do not add depth-specific SHAPE parameters by default.
 - **Depth-map xTool manufacturing calibration:** verify whether xTool Studio treats vector SVG grayscale fills and embedded grayscale rasters consistently, including the relationship between luminance, power, passes, and physical material removal. A grayscale value does not itself guarantee a particular removal depth.
 - Native height-field-to-mesh or 3MF relief generation, if future manufacturing needs it. Ordinary raster-preserving SHAPE SVG composition must not depend on it.
-- Native `.xs` multi-canvas project generation or reverse-engineering.
+- Native `.xs` generation, template modification, archive writing, processing-profile assignment, or integration dependency on `lowkey_xs`.
+- Ring and curved-surface manufacturing; additional 3D formats or crystal-specific geometry unless a demonstrated requirement justifies them.
 - A generalized component-instance framework or new BANNER Model.
 - Multiple embedded raster images, mixed image/vector SVG input, external image links, or arbitrary SVG rendering beyond Phase 6's initial contract.
 - Artwork boundary `extend` or `expand` policies.
@@ -727,7 +777,7 @@ These are not additional active phases. Revisit them only when a real manufactur
 - Broader project management, nesting optimization, or machine-specific manufacturing orchestration.
 - SHAPE physical realization changes, including optional Base, zero-volume component omission, uniform Z-raise semantics, revised raised/inlaid component partitioning, and independent 3MF objects. Preserve agreed design considerations in `FUTURE.md`.
 - Physical extrusion of new reusable decorations, clipping behaviors, and enlarged Artwork beyond existing supported 3MF capabilities.
-- Perimeter physical realization, including `shape_perimeter_fill_raise`, physical Base partitioning, and independent 3MF geometry. First-class planar Perimeter registration, `shape_perimeter_width`, and `shape_perimeter_fill_color` remain active in Phase 7.
+- Perimeter physical realization, including `shape_perimeter_fill_raise`, physical Base partitioning, and independent 3MF geometry. First-class planar Perimeter registration, `shape_perimeter_width`, and `shape_perimeter_fill_color` remain active in Phase 8.
 
 ## Phase Execution Checklist
 
@@ -745,7 +795,7 @@ For each phase or independently testable slice:
 
 ## Next Action
 
-Begin with the next appropriate phase and slice.
+Begin with Phase 4.1 after reconciling the permanent specifications and confirming the existing implementation.
 
 **Do not implement new depth-map processing, depth parameters, physical Extrude changes, or native xTool project formats as part of this first slice.**
 
