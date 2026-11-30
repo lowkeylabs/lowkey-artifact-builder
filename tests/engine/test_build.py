@@ -1191,6 +1191,7 @@ def test_execute_build_context_contains_declared_outputs(
     }
 
     assert observed["vector"] == {
+        "svg": (plan.artifact_dir / "artwork" / "artwork_default" / "30-vector" / "artwork.svg"),
         "manifest": (
             plan.artifact_dir / "artwork" / "artwork_default" / "30-vector" / "products.json"
         ),

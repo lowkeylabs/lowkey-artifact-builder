@@ -78,6 +78,7 @@ MODEL = ModelSpec(
                 ProductSpec(
                     name="artifact",
                     path="artifact.3mf",
+                    manufacturing_format="3mf",
                     description=("Final packaged Coin artifact."),
                 ),
             ),

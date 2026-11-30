@@ -137,6 +137,12 @@ STAGES = (
                 path="metadata.json",
                 description="Raster format, dimensions, and provenance.",
             ),
+            ProductSpec(
+                name="svg",
+                path="artwork.svg",
+                manufacturing_format="svg",
+                manufacturing_representation="raster",
+            ),
         ),
     ),
     StageSpec(
@@ -212,6 +218,27 @@ STAGES = (
                 path="products.json",
                 description="Manifest describing the generated registered vector color layers.",
             ),
+            ProductSpec(
+                name="svg",
+                path="artwork.svg",
+                manufacturing_format="svg",
+                manufacturing_representation="vector",
+            ),
+        ),
+    ),
+    StageSpec(
+        id=35,
+        name="physical_svg",
+        dependencies=("vector",),
+        parameters=("artwork_size", "loop_inner_diameter", "loop_width", "loop_position"),
+        products=(
+            ProductSpec(
+                name="artifact",
+                path="artifact.svg",
+                manufacturing_format="svg",
+                manufacturing_representation="vector",
+                manufacturing_variants=("charm", "earrings"),
+            ),
         ),
     ),
     StageSpec(
@@ -268,6 +295,8 @@ STAGES = (
             ProductSpec(
                 name="artifact",
                 path="artifact.3mf",
+                manufacturing_format="3mf",
+                manufacturing_representation="vector",
                 description="Final printable multicomponent 3MF artifact.",
             ),
         ),
@@ -288,6 +317,16 @@ MODEL = ModelSpec(
         "color components with no underlying base."
     ),
     variants=(
+        VariantSpec(
+            name="raster",
+            description="Source-preserving raster Artwork.",
+            parameters={"artwork_representation": "raster", "artwork_processing": "none"},
+        ),
+        VariantSpec(
+            name="vector",
+            description="Registered vector Artwork.",
+            parameters={"artwork_representation": "vector", "artwork_processing": "auto"},
+        ),
         VariantSpec(
             name="charm",
             description=("Durable looped Artwork suitable for use as a charm."),

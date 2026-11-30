@@ -101,6 +101,8 @@ def test_shape_compose_declares_registered_artwork_dependency() -> None:
 
     assert dependencies == {
         ("artwork", "vector", "manifest", None),
+        ("artwork", "vector", "svg", "vector_svg"),
+        ("artwork", "raster_source", "svg", "raster_svg"),
         ("artwork", "raster_source", "artifact", "raster_artwork"),
         ("artwork", "raster_source", "metadata", "raster_metadata"),
     }
@@ -135,6 +137,8 @@ def test_shape_artwork_dependency_belongs_only_to_compose() -> None:
         for dependency in compose_dependencies
     } == {
         ("artwork", "vector", "manifest"),
+        ("artwork", "vector", "svg"),
+        ("artwork", "raster_source", "svg"),
         ("artwork", "raster_source", "artifact"),
         ("artwork", "raster_source", "metadata"),
     }

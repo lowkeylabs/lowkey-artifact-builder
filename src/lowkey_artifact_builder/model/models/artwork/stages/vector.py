@@ -178,7 +178,7 @@ class RasterCrop:
 # =========================================================
 
 
-def execute(
+def _execute_registered(
     context: StageContext,
 ) -> None:
     """
@@ -1519,6 +1519,13 @@ def _write_manifest(
         + "\n",
         encoding="utf-8",
     )
+
+
+def execute(context: StageContext) -> None:
+    _execute_registered(context)
+    from .planar_svg import write_vector_svg
+
+    write_vector_svg(context.output("manifest"), context.output("svg"))
 
 
 __all__ = [

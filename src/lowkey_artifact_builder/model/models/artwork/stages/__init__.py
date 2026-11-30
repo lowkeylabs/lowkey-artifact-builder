@@ -26,6 +26,7 @@ from typing import Protocol
 
 from .extrude import execute as execute_extrude
 from .package import execute as execute_package
+from .planar_svg import execute as execute_physical_svg
 from .prepare import execute as execute_prepare
 from .raster import execute as execute_raster
 from .raster_source import execute as execute_raster_source
@@ -102,6 +103,8 @@ def register_stage_implementations(
         "vector",
         execute_vector,
     )
+
+    registry.register("artwork", "physical_svg", execute_physical_svg)
 
     registry.register(
         "artwork",

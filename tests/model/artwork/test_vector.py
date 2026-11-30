@@ -60,7 +60,10 @@ class StubContext:
         resolver: StubResolver,
     ) -> None:
         self._inputs = inputs
-        self._outputs = outputs
+        self._outputs = {
+            **outputs,
+            "svg": outputs["manifest"].with_name("artwork.svg"),
+        }
         self.resolver = resolver
 
     def input(

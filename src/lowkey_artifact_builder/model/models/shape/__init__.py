@@ -85,6 +85,12 @@ MODEL = ModelSpec(
             dependencies=("structure",),
             product_dependencies=(
                 ProductDependencySpec(
+                    name="raster_svg", model="artwork", stage="raster_source", product="svg"
+                ),
+                ProductDependencySpec(
+                    name="vector_svg", model="artwork", stage="vector", product="svg"
+                ),
+                ProductDependencySpec(
                     model="artwork",
                     stage="vector",
                     product="manifest",
@@ -141,6 +147,7 @@ MODEL = ModelSpec(
                 ProductSpec(
                     name="artifact",
                     path="artifact.svg",
+                    manufacturing_format="svg",
                     description=(
                         "Canonical physically dimensioned SVG representation "
                         "of the composed Shape, excluding the solid base."
@@ -211,6 +218,7 @@ MODEL = ModelSpec(
                 ProductSpec(
                     name="artifact",
                     path="artifact.3mf",
+                    manufacturing_format="3mf",
                     description=("Complete reusable packaged Shape Product."),
                 ),
             ),

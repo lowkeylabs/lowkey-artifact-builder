@@ -315,6 +315,15 @@ def test_create_stage_context_resolves_declared_outputs(
     )
 
     assert context.outputs == {
+        "svg": (
+            tmp_path
+            / "artifacts"
+            / "example"
+            / "artwork"
+            / "artwork_default"
+            / "30-vector"
+            / "artwork.svg"
+        ),
         "manifest": (
             tmp_path
             / "artifacts"

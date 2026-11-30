@@ -57,7 +57,10 @@ class StubContext:
         resolver: StubResolver,
     ) -> None:
         self._inputs = inputs
-        self._outputs = outputs
+        self._outputs = {
+            **outputs,
+            "svg": outputs["manifest"].with_name("artwork.svg"),
+        }
         self.resolver = resolver
 
     def input(
@@ -2247,8 +2250,10 @@ def test_vector_stage_registers_envelope_through_raster_registration(
             self,
             name: str,
         ) -> Path:
-            assert name == "manifest"
-            return vector_manifest
+            return {
+                "manifest": vector_manifest,
+                "svg": vector_manifest.with_name("artwork.svg"),
+            }[name]
 
     def fake_trace_mask(
         source: Path,

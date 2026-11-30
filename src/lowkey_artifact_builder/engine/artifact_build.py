@@ -40,6 +40,7 @@ from .execution import (
 )
 from .plan import (
     BuildPlan,
+    BuildPlanError,
     create_build_plans,
 )
 from .product_resolver import (
@@ -78,6 +79,18 @@ def _publish_manufacturing_product(
         raise ValueError(
             f"Unsupported manufacturing product: {product!r}. Expected 'svg' or '3mf'."
         )
+
+    if product == "svg" and plan.targets:
+        target = plan.targets[0]
+        selected = next(
+            p
+            for stage in plan.stages
+            if stage.name == target.stage
+            for p in stage.products
+            if p.spec.name == target.product
+        )
+        shutil.copy2(selected.path, plan.artifact_dir / f"{plan.realization_name}.svg")
+        return
 
     if product == "3mf":
         package_stage = next(
@@ -278,22 +291,41 @@ def create_artifact_build_plans(
     manufacturing_plans: list[BuildPlan] = []
 
     for selected_plan in selected_plans:
-        if product == "svg":
-            if selected_plan.model_name != "shape":
-                raise ValueError(
-                    "SVG manufacturing is currently supported only for SHAPE Realizations."
-                )
-
-            stage_name = "compose"
-        else:
-            stage_name = "package"
+        model = build_model_registry().get_model(selected_plan.model_name)
+        representation = (
+            selected_plan.resolver("artwork_representation") if model.name == "artwork" else None
+        )
+        variant = selected_plan.resolver("variant")
+        candidates = [
+            (stage, spec)
+            for stage in model.stages
+            for spec in stage.products
+            if spec.manufacturing_format == product
+            and (
+                spec.manufacturing_representation is None
+                or spec.manufacturing_representation == representation
+            )
+            and (
+                not spec.manufacturing_variants
+                or variant in spec.manufacturing_variants
+                or variant in tuple(f"{model.name}.{v}" for v in spec.manufacturing_variants)
+            )
+        ]
+        specific = [(stage, spec) for stage, spec in candidates if spec.manufacturing_variants]
+        candidates = specific or candidates
+        if len(candidates) != 1:
+            raise BuildPlanError(
+                f"No unique applicable {product} manufacturing Product for {selected_plan.realization_name!r}."
+            )
+        stage, spec = candidates[0]
+        stage_name = stage.name
 
         target = ProductRef(
             artifact=selected_plan.artifact_id,
             model=selected_plan.model_name,
             realization=selected_plan.realization_name,
             stage=stage_name,
-            product="artifact",
+            product=spec.name,
         )
 
         manufacturing_plans.extend(

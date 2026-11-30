@@ -10,6 +10,7 @@ JPEG sources are decoded and normalized to PNG.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import shutil
@@ -93,3 +94,12 @@ def execute(context: StageContext) -> None:
         json.dumps(provenance, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
+
+    if "svg" in context.outputs:
+        encoded = base64.b64encode(artifact.read_bytes()).decode("ascii")
+        context.output("svg").write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+            f'width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
+            f'<image width="{width}" height="{height}" xlink:href="data:image/png;base64,{encoded}"/></svg>\n',
+            encoding="utf-8",
+        )

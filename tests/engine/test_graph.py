@@ -140,7 +140,7 @@ def test_defined_graph_contains_artwork_products() -> None:
 
     assert tuple(product.name for product in artwork.stage("raster").products) == ("manifest",)
 
-    assert tuple(product.name for product in artwork.stage("vector").products) == ("manifest",)
+    assert {product.name for product in artwork.stage("vector").products} >= {"manifest", "svg"}
 
     assert tuple(product.name for product in artwork.stage("extrude").products) == ("manifest",)
 

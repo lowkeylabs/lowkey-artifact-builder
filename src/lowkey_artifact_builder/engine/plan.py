@@ -563,7 +563,40 @@ def _resolve_product_dependency_bindings(
 
         has_artifact_source = "source" in artifact_config
 
+        svg_dependencies = tuple(
+            d for d in product_dependencies if d.model == "artwork" and d.product == "svg"
+        )
+        explicit_svg = tuple(
+            d
+            for d in svg_dependencies
+            if has_product_dependency_binding(
+                artifact_id, d, realization=realization_name, project_root=project_root
+            )
+        )
+        if len(explicit_svg) > 1:
+            raise BuildPlanError("Ambiguous Artwork SVG dependency selection.")
         for dependency in product_dependencies:
+            if dependency in svg_dependencies and dependency not in explicit_svg:
+                continue
+            if (
+                explicit_svg
+                and dependency.model == "artwork"
+                and dependency not in svg_dependencies
+            ):
+                selected = explicit_svg[0]
+                if dependency.stage != selected.stage:
+                    continue
+                binding = get_product_dependency_binding(
+                    artifact_id, selected, realization=realization_name, project_root=project_root
+                )
+                bindings.append(
+                    ProductDependencyBinding(
+                        dependency=dependency,
+                        artifact=binding.artifact,
+                        realization=binding.realization,
+                    )
+                )
+                continue
             if has_product_dependency_binding(
                 artifact_id,
                 dependency,
@@ -611,6 +644,10 @@ def _resolve_product_dependency_bindings(
                         f"{dependency.model!r}."
                     )
 
+                if dependency in explicit_svg:
+                    expected = "raster" if dependency.stage == "raster_source" else "vector"
+                    if producer_resolver("artwork_representation") != expected:
+                        raise BuildPlanError("Incompatible Artwork SVG producer representation.")
                 bindings.append(binding)
                 continue
 
@@ -815,7 +852,13 @@ def _select_artwork_product_dependencies(
     selected_product_dependencies = tuple(
         dependency
         for dependency in product_dependencies
-        if (identity(dependency) not in alternatives or dependency in selected_dependencies)
+        if (
+            (
+                identity(dependency) not in alternatives
+                and not (dependency.model == "artwork" and dependency.product == "svg")
+            )
+            or dependency in selected_dependencies
+        )
     )
 
     # Preserve the original binding order.

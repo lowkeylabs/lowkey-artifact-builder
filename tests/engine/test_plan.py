@@ -384,9 +384,11 @@ def test_create_build_plan_targets_artwork_registered_vector_geometry(
 
     assert vector.name == "vector"
 
-    assert tuple(product.spec.name for product in vector.products) == ("manifest",)
-
-    assert vector.products[0].path == (
+    products = {product.spec.name: product.path for product in vector.products}
+    assert products["svg"] == (
+        plan.artifact_dir / "artwork" / "artwork_default" / "30-vector" / "artwork.svg"
+    )
+    assert products["manifest"] == (
         plan.artifact_dir / "artwork" / "artwork_default" / "30-vector" / "products.json"
     )
 
