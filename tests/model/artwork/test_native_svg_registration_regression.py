@@ -44,9 +44,7 @@ def _prepared_regions(
 
     monkeypatch.setattr(prepare, "_derive_svg_envelope", fake_envelope)
     trace = tmp_path / "trace.svg"
-    prepare._prepare_svg_source(
-        source, trace, tmp_path / "envelope.svg", envelope_mode="alpha"
-    )
+    prepare._prepare_svg_source(source, trace, tmp_path / "envelope.svg", envelope_mode="alpha")
 
     tree = ET.parse(trace)
     validate_nonoverlapping_colors(tree, raster._native_svg_objects(tree))
@@ -164,8 +162,7 @@ def test_native_envelope_registers_in_authored_coordinates(
     """Viewport resolution and origin must not change physical placement."""
     source = tmp_path / "source.svg"
     source.write_text(
-        f'<svg xmlns="{NS}" viewBox="{view_box}" '
-        f'width="{size[0]}" height="{size[1]}"{aspect}/>',
+        f'<svg xmlns="{NS}" viewBox="{view_box}" width="{size[0]}" height="{size[1]}"{aspect}/>',
         encoding="utf-8",
     )
 

@@ -1,4 +1,5 @@
 """Native SVG painting order at the Prepare/Raster boundary."""
+
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
@@ -48,32 +49,40 @@ def _areas(trace: Path) -> dict[str, float]:
 
 @pytest.mark.parametrize("reverse", [False, True])
 def test_painting_order(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reverse: bool) -> None:
-    paths = ['<path id="red" fill="#f00" d="M0 0H80V80H0Z"/>',
-             '<path id="blue" fill="#00f" d="M40 40H100V100H40Z"/>']
+    paths = [
+        '<path id="red" fill="#f00" d="M0 0H80V80H0Z"/>',
+        '<path id="blue" fill="#00f" d="M40 40H100V100H40Z"/>',
+    ]
     if reverse:
         paths.reverse()
     source = _source(tmp_path, "".join(paths))
     before = source.read_bytes()
     trace = _prepare(source, tmp_path, monkeypatch)
-    assert _areas(trace) == ({"red": 6400, "blue": 2000} if reverse else {"red": 4800, "blue": 3600})
+    assert _areas(trace) == (
+        {"red": 6400, "blue": 2000} if reverse else {"red": 4800, "blue": 3600}
+    )
     first = trace.read_bytes()
     assert _prepare(source, tmp_path, monkeypatch).read_bytes() == first
     assert source.read_bytes() == before
 
 
 def test_holes_transforms_and_occlusion(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    source = _source(tmp_path,
+    source = _source(
+        tmp_path,
         '<path id="hidden" fill="#0f0" d="M0 0H100V100H0Z"/>'
         '<path id="red" fill="#f00" d="M0 0H100V100H0Z"/>'
         '<g transform="translate(20 20)"><path id="blue" fill="#00f" fill-rule="evenodd" '
-        'd="M0 0H60V60H0Z M10 10H50V50H10Z"/></g>')
+        'd="M0 0H60V60H0Z M10 10H50V50H10Z"/></g>',
+    )
     assert _areas(_prepare(source, tmp_path, monkeypatch)) == {"red": 8000, "blue": 2000}
 
 
 def test_unsupported_opacity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    source = _source(tmp_path,
+    source = _source(
+        tmp_path,
         '<path id="red" fill="#f00" d="M0 0H80V80H0Z"/>'
-        '<g opacity="0.5"><path id="blue" fill="#00f" d="M40 40H100V100H40Z"/></g>')
+        '<g opacity="0.5"><path id="blue" fill="#00f" d="M40 40H100V100H40Z"/></g>',
+    )
     with pytest.raises(prepare.PrepareError, match="opacity"):
         _prepare(source, tmp_path, monkeypatch)
 

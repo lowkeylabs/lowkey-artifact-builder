@@ -122,6 +122,8 @@ Initially exclude multiple images, mixed image/vector content, external image re
 
 ### Slice B — Stroke-Only and Mixed SVG Geometry (BUG-003)
 
+**Status:** ACTIVE — combined implementation and regression delivery; operator verification pending.
+
 **\*\*Reproduction:\*\*** `tests/assets/bug02.svg`, a transparent 600 × 600 SVG with a black, unfilled circle stroke touching the canvas boundary. Confirm fixture availability at current HEAD.
 
 **\*\*Required behavior\*\***
@@ -142,7 +144,7 @@ Initially exclude multiple images, mixed image/vector content, external image re
 
 ### Slice C — Native SVG Visible Color Partitioning
 
-**Status:** ACTIVE — implementation and verification pending.
+**Status:** IMPLEMENTED — operator reports 2667 non-slow tests, Ruff and Pyright GREEN at the Phase 6C.1 commit; manufacturing acceptance and applicable slow tests remain to be confirmed.
 
 The revised ARTWORK contract requires visible-region partitioning for supported
 opaque filled geometry. Use `leonard-surfer.svg` and the Trivia Kings reproduction
@@ -601,11 +603,13 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Begin Phase 6C — Native SVG Visible Color Partitioning, followed by 6B and 6A.
-Use the revised ARTWORK definition and the original `leonard-surfer.svg` as a
-regression fixture alongside synthetic cases. Verify painting order, holes,
-registration, visible colors, unsupported compositing, deterministic output,
-and standalone ARTWORK and dependent SHAPE manufacturing Products.
+Verify Phase 6B — Stroke-Only and Mixed SVG Geometry — using the
+`tests/assets/bug02.svg` reproduction and focused native stroke regressions.
+Confirm standalone ARTWORK and dependent SHAPE manufacturing Products, including
+the transparent interior of the boundary-touching stroked circle, and retain
+Phase 6C visible partition and registration coverage. Complete outstanding
+Phase 6C manufacturing acceptance if not already confirmed. Proceed to Phase
+6A — Embedded PNG in SVG — only after Phase 6B verification.
 
 Follow the operator-managed development prompts. The assistant delivers source
 and tests; the operator executes RED, GREEN and VERIFY locally. No new Model,

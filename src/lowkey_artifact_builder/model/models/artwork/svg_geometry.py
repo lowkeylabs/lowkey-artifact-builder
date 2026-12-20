@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import polygonize, unary_union
+from svgpathtools import Path as SVGPath
 from svgpathtools import parse_path
 
 from lowkey_artifact_builder.formats.svg import SVG_NS
@@ -234,6 +235,53 @@ def _collect_paths(
     return found
 
 
+def _sample_subpath(
+    subpath: SVGPath,
+    matrix: Matrix,
+) -> list[tuple[float, float]]:
+    """Sample a native subpath without inventing a closing segment."""
+    points: list[tuple[float, float]] = []
+
+    for segment in subpath:
+        # Straight edges remain exact. Curves are subdivided
+        # for geometric interpretation.
+        start = _apply(matrix, segment.start)
+        end = _apply(matrix, segment.end)
+        chord = math.dist(start, end)
+
+        try:
+            length = segment.length(error=1e-5)
+        except (
+            ValueError,
+            ZeroDivisionError,
+            OverflowError,
+        ) as exc:
+            raise SVGGeometryError("Could not measure SVG curve.") from exc
+
+        steps = (
+            1
+            if segment.__class__.__name__ == "Line"
+            else max(
+                16,
+                min(
+                    4096,
+                    math.ceil(max(length, chord) / 0.1),
+                ),
+            )
+        )
+
+        if not points:
+            points.append(start)
+
+        # Evaluating a curve at t=1 can differ from its authored
+        # endpoint by a few ulps. Polygonization requires exact
+        # topological closure, not merely a small endpoint distance.
+        points.extend(_apply(matrix, segment.point(i / steps)) for i in range(1, steps))
+        points.append(end)
+
+    return points
+
+
 def _rings(
     element: ET.Element[str],
     matrix: Matrix,
@@ -252,44 +300,7 @@ def _rings(
         if not subpath:
             continue
 
-        points: list[tuple[float, float]] = []
-
-        for segment in subpath:
-            # Straight edges remain exact. Curves are subdivided
-            # for geometric intersection validation only.
-            start = _apply(matrix, segment.start)
-            end = _apply(matrix, segment.end)
-            chord = math.dist(start, end)
-
-            try:
-                length = segment.length(error=1e-5)
-            except (
-                ValueError,
-                ZeroDivisionError,
-                OverflowError,
-            ) as exc:
-                raise SVGGeometryError("Could not measure SVG curve.") from exc
-
-            steps = (
-                1
-                if segment.__class__.__name__ == "Line"
-                else max(
-                    16,
-                    min(
-                        4096,
-                        math.ceil(max(length, chord) / 0.1),
-                    ),
-                )
-            )
-
-            if not points:
-                points.append(start)
-
-            # Evaluating a curve at t=1 can differ from its authored
-            # endpoint by a few ulps. Polygonization requires exact
-            # topological closure, not merely a small endpoint distance.
-            points.extend(_apply(matrix, segment.point(i / steps)) for i in range(1, steps))
-            points.append(end)
+        points = _sample_subpath(subpath, matrix)
 
         if len(points) < 3:
             continue

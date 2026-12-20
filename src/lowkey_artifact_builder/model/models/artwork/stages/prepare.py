@@ -60,6 +60,10 @@ from lowkey_artifact_builder.model.models.artwork.svg_geometry import (
     SVGGeometryError,
     partition_visible_colors,
 )
+from lowkey_artifact_builder.model.models.artwork.svg_strokes import (
+    normalize_native_primitives,
+    normalize_native_strokes,
+)
 from lowkey_artifact_builder.tools.inkscape import (
     InkscapeError,
     run,
@@ -1205,11 +1209,12 @@ def _prepare_svg_source(
     """
     Prepare native SVG artwork without retracing its geometry.
 
-    Validate the SVG source, normalize circles into paths, assign
-    deterministic IDs, and derive the physical envelope independently.
+    Validate the SVG source, normalize primitives and solid strokes
+    into filled paths, assign deterministic IDs, and derive the physical
+    envelope independently.
 
-    Preserve authored geometry, groups, transforms, colors, and
-    fill rules in the normalized trace product.
+    Preserve authored visible geometry, groups, transforms, colors, and
+    fill semantics in the normalized trace product.
     """
 
     try:
@@ -1234,9 +1239,10 @@ def _prepare_svg_source(
 
     _normalize_native_svg_circles(root)
 
-    _assign_native_svg_path_ids(root)
-
     try:
+        normalize_native_primitives(root)
+        _assign_native_svg_path_ids(root)
+        normalize_native_strokes(root)
         partition_visible_colors(tree)
     except SVGGeometryError as exc:
         raise PrepareError(f"Invalid native SVG geometry: {exc}") from exc

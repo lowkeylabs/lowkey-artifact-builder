@@ -429,8 +429,29 @@ For SVG sources, envelope derivation operates on the supported interpreted vecto
 
 SVG interpretation supports document dimensions, `viewBox`, transforms, paths, fills, and transparency where these can be normalized into the registered Artwork contract.
 
-For supported opaque filled SVG geometry, interpretation uses document painting
-order. Later painted occupied regions subtract covered portions of earlier
+Supported native vector geometry includes paths, circles, ellipses, rectangles
+(including rounded corners), lines, polylines, and polygons. Supported opaque
+solid strokes are interpreted as occupied filled regions before registered
+color separation. Stroke width is interpreted in local SVG user coordinates
+before applying the authored transforms. Numeric user-unit and px lengths,
+butt/round/square caps, miter/round/bevel joins and the SVG miter-limit bevel
+fallback are supported. The default fill-then-stroke order and explicit
+fill/stroke paint order participate in the same document painting-order
+contract as other filled geometry. Unfilled shapes retain their transparent
+interiors. The interpreted stroke outline remains vector geometry rather than
+a raster trace.
+
+Inherited presentation attributes and inline stroke styles are supported
+within this opaque geometry contract. Dashed strokes, non-scaling strokes,
+markers, percentage or other unsupported stroke-length units, stylesheet
+classes, and non-opaque or otherwise unsupported compositing must fail with
+actionable diagnostics rather than be silently omitted. Normalize these
+constructs into supported solid filled paths before using the native vector
+representation. Source-preserving and raster-preserving Realizations remain
+governed by their respective representation contracts.
+
+For supported opaque filled SVG geometry (including normalized strokes),
+interpretation uses document painting order. Later painted occupied regions subtract covered portions of earlier
 regions. Holes and unpainted areas do not occlude earlier geometry. Registered
 regions of different Artifact colors must have disjoint interiors; shared
 boundaries and same-color overlaps are permitted. Fully occluded regions do

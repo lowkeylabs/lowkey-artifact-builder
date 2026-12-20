@@ -252,7 +252,7 @@ def test_circle_normalization_preserves_attributes_and_order(
         '<g fill="#123456" transform="translate(5 10)">'
         '<path id="before" d="M 0 0 H 10 V 10 Z"/>'
         '<circle id="round" cx="40" cy="50" r="12" '
-        'style="opacity:0.5" stroke="#abcdef"/>'
+        'style="fill-rule:evenodd" fill="#abcdef"/>'
         '<path id="after" d="M 70 70 H 80 V 80 Z"/>'
         "</g></svg>",
         encoding="utf-8",
@@ -281,8 +281,8 @@ def test_circle_normalization_preserves_attributes_and_order(
     ]
 
     converted = children[1]
-    assert converted.get("style") == "opacity:0.5"
-    assert converted.get("stroke") == "#abcdef"
+    assert converted.get("style") == "fill-rule:evenodd"
+    assert converted.get("fill") == "#abcdef"
     assert converted.get("d") == ("M 52 50 A 12 12 0 1 0 28 50 A 12 12 0 1 0 52 50 Z")
 
     assert source.read_bytes() == before
