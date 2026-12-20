@@ -47,9 +47,7 @@ def _regions(trace: Path) -> dict[RGB, BaseGeometry]:
     return {color: unary_union(parts) for color, parts in regions.items()}
 
 
-def _prepare(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: str
-) -> tuple[Path, Path]:
+def _prepare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: str) -> tuple[Path, Path]:
     source = tmp_path / "source.svg"
     source.write_text(f'<svg xmlns="{NS}" viewBox="0 0 100 100">{content}</svg>', encoding="utf-8")
 
@@ -86,7 +84,9 @@ def test_stroke_only_shapes_preserve_holes_and_bounds(
     bounds: tuple[float, float, float, float],
     interior: tuple[float, float],
 ) -> None:
-    _, trace = _prepare(tmp_path, monkeypatch, f'<g fill="none" stroke="#00f" stroke-width="2">{shape}</g>')
+    _, trace = _prepare(
+        tmp_path, monkeypatch, f'<g fill="none" stroke="#00f" stroke-width="2">{shape}</g>'
+    )
     regions = _regions(trace)
     assert set(regions) == {BLUE}
     assert regions[BLUE].bounds == pytest.approx(bounds, abs=0.01)
@@ -102,11 +102,15 @@ def test_stroke_only_shapes_preserve_holes_and_bounds(
     ],
 )
 def test_stroke_caps(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-    cap: str, bounds: tuple[float, float, float, float], corner: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    cap: str,
+    bounds: tuple[float, float, float, float],
+    corner: bool,
 ) -> None:
     _, trace = _prepare(
-        tmp_path, monkeypatch,
+        tmp_path,
+        monkeypatch,
         f'<path fill="none" stroke="black" stroke-width="4" stroke-linecap="{cap}" d="M10 10 H30"/>',
     )
     region = _regions(trace)[BLACK]
@@ -124,11 +128,16 @@ def test_stroke_caps(
     ],
 )
 def test_stroke_joins_and_miter_fallback(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-    join: str, limit: str, outer_corner: bool, round_corner: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    join: str,
+    limit: str,
+    outer_corner: bool,
+    round_corner: bool,
 ) -> None:
     _, trace = _prepare(
-        tmp_path, monkeypatch,
+        tmp_path,
+        monkeypatch,
         f'<path fill="none" stroke="#00f" stroke-width="4" stroke-linejoin="{join}" '
         f'stroke-miterlimit="{limit}" d="M10 10 H30 V30"/>',
     )
@@ -138,10 +147,12 @@ def test_stroke_joins_and_miter_fallback(
 
 
 def test_inherited_style_and_nonuniform_transform(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     source, trace = _prepare(
-        tmp_path, monkeypatch,
+        tmp_path,
+        monkeypatch,
         '<g fill="none" transform="translate(10 20) scale(2 3)" '
         'style="stroke:#00f;stroke-width:2;stroke-linecap:square">'
         '<path id="first" style="stroke:#f00;stroke-linecap:butt" d="M5 5 H15"/>'
@@ -157,12 +168,19 @@ def test_inherited_style_and_nonuniform_transform(
     assert trace.read_bytes() == first
 
 
-@pytest.mark.parametrize(("order", "red_area", "blue_area"), [("normal", 256, 320), ("stroke fill", 400, 176)])
+@pytest.mark.parametrize(
+    ("order", "red_area", "blue_area"), [("normal", 256, 320), ("stroke fill", 400, 176)]
+)
 def test_stroke_and_fill_participate_in_visible_color_partition(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, order: str, red_area: float, blue_area: float,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    order: str,
+    red_area: float,
+    blue_area: float,
 ) -> None:
     _, trace = _prepare(
-        tmp_path, monkeypatch,
+        tmp_path,
+        monkeypatch,
         '<path id="base" fill="#0f0" d="M0 0H50V50H0Z"/>'
         '<path id="mixed" fill="#f00" stroke="#00f" stroke-width="4" '
         f'paint-order="{order}" d="M10 10H30V30H10Z"/>',
@@ -177,12 +195,13 @@ def test_stroke_and_fill_participate_in_visible_color_partition(
 
 
 def test_relative_move_and_open_subpaths_do_not_acquire_closing_strokes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _, trace = _prepare(
-        tmp_path, monkeypatch,
-        '<path fill="none" stroke="#00f" stroke-width="2" '
-        'd="M10 10 H20 V20 m10 0 h10 v10"/>',
+        tmp_path,
+        monkeypatch,
+        '<path fill="none" stroke="#00f" stroke-width="2" d="M10 10 H20 V20 m10 0 h10 v10"/>',
     )
     region = _regions(trace)[BLUE]
     assert region.covers(Point(15, 10))
@@ -201,10 +220,15 @@ def test_relative_move_and_open_subpaths_do_not_acquire_closing_strokes(
     ],
 )
 def test_unsupported_stroke_policies_fail_explicitly(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, attribute: str, diagnostic: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    attribute: str,
+    diagnostic: str,
 ) -> None:
     with pytest.raises(prepare.PrepareError, match=diagnostic):
-        _prepare(tmp_path, monkeypatch, f'<path stroke="#00f" fill="none" {attribute} d="M10 10 H20"/>')
+        _prepare(
+            tmp_path, monkeypatch, f'<path stroke="#00f" fill="none" {attribute} d="M10 10 H20"/>'
+        )
 
 
 @pytest.mark.slow
@@ -219,7 +243,9 @@ def test_bug02_registers_the_boundary_touching_stroked_circle(tmp_path: Path) ->
     vector_manifest = tmp_path / "vector" / "products.json"
     vector_manifest.parent.mkdir()
     vector._execute_native_svg(
-        raster_manifest, envelope, vector_manifest,
+        raster_manifest,
+        envelope,
+        vector_manifest,
         json.loads(raster_manifest.read_text(encoding="utf-8")),
     )
 

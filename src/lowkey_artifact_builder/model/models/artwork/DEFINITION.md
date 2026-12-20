@@ -72,15 +72,48 @@ The supported combinations are:
 | Representation | Processing | Registered Product behavior |
 |---|---|---|
 | `source` | `none` | Preserve PNG or SVG unchanged; normalize JPEG to PNG |
-| `raster` | `none` | Register PNG artwork, preserving PNG content or decoding JPEG without intentional image-processing effects |
+| `raster` | `none` | Register PNG artwork from PNG, JPEG or supported SVG-wrapped PNG without intentional image-processing effects |
 | `raster` | `remove-background` | Register PNG artwork with conservatively removed exterior background |
 | `vector` | `auto` | Produce registered SVG vector geometry using the established source-dependent workflow |
 
 For `source + none`, preservation means retaining the source artwork without intentional image-processing transformations. PNG and SVG content remains byte-identical. JPEG is decoded and registered as PNG; its original file remains preserved by the Artifact.
 
-For `raster + none`, PNG content is preserved without unnecessary transformation. JPEG is decoded into PNG without intentional color reduction, tracing, or other image-processing effects. General-purpose SVG-to-PNG rasterization is not supported.
+For `raster + none`, PNG content is preserved without unnecessary transformation. JPEG is decoded into PNG without intentional color reduction, tracing, or other image-processing effects. A supported SVG-wrapped PNG is registered as described below. General-purpose SVG-to-PNG rasterization is not supported.
 
-For `raster + remove-background`, PNG and JPEG are supported. The original
+### Embedded PNG in SVG
+
+A supported raster SVG contains exactly one Base64-encoded PNG `image`
+element, using either SVG `href` or XLink `href`. The image may be nested
+in ordinary SVG groups. Document dimensions, viewBox, image viewport,
+preserveAspectRatio, and image/group affine transforms define the registered
+page, including transparent margins, image placement and page clipping.
+Absolute lengths and numeric user units are supported. Source physical
+dimensions establish the page aspect ratio; downstream physical
+dimensionalization remains controlled by the selected Realization.
+
+If the embedded PNG fills the page without changing its pixel aspect,
+orientation or placement, the raster `none` Product preserves its decoded
+PNG bytes exactly. Numeric exporter rounding below a small pixel tolerance
+does not cause resampling. Integral pixel placement, clipping and orthogonal
+rotation/reflection preserve pixel samples on the registered page. Where
+other affine placement requires resampling, render only the validated
+single-image document at a page resolution derived from the embedded
+image's transformed pixel spacing. Transparent margins and alpha are
+preserved; an excessively large derived page is rejected with a diagnostic.
+
+The normalized page is interpreted by existing raster background removal
+or vector preparation according to the chosen representation and processing
+strategy. Source-preserving Realizations retain the original SVG wrapper
+unchanged. The Artifact source and provenance remain the original SVG,
+not the extracted PNG.
+
+External image references, multiple images, mixed image/vector content,
+animated or non-PNG image encodings, root transforms, nontrivial CSS
+styling, masks, filters, explicit alternate compositing policies and
+unsupported relative lengths are outside this initial contract and
+must be rejected rather than silently ignored.
+
+For `raster + remove-background`, PNG, JPEG and supported SVG-wrapped PNG are supported. The original
 source remains unchanged. This is an explicit opt-in processing strategy,
 not a change to `raster + none` or the default `artwork.raster` Variant.
 
@@ -115,7 +148,7 @@ the selected registered raster without repeating background removal. Processing
 changes invalidate affected Products and dependent Realizations, not unrelated
 Realizations. No vector pipeline or physical manufacturing stages are required.
 
-For `vector + auto`, PNG and JPEG sources use the established tracing workflow. Supported native SVG geometry is interpreted without raster retracing. The existing registered vector Artwork contract remains unchanged.
+For `vector + auto`, PNG, JPEG and supported SVG-wrapped PNG sources use the established raster tracing workflow. Supported native SVG geometry is interpreted without raster retracing. The existing registered vector Artwork contract remains unchanged.
 
 Unsupported representation and processing combinations, source formats, and SVG constructs must fail with actionable errors rather than silently selecting another strategy.
 
@@ -127,7 +160,7 @@ Source-preserving and raster-preserving Products do not require Artifact-color d
 ## Artifact Colors
 
 
-For PNG sources, Artwork automatically discovers the number of meaningful foreground colors from the interpreted source. Automatic discovery is the default when `artifact_color_count` is not explicitly configured.
+For raster-interpreted sources (PNG, JPEG and supported SVG-wrapped PNG), Artwork automatically discovers the number of meaningful foreground colors from the interpreted source. Automatic discovery is the default when `artifact_color_count` is not explicitly configured.
 
 Transparent background pixels and incidental antialiasing variations do not introduce additional Artifact colors. Discovery operates on source Artwork within the derived envelope, independently of `printer_colors`, `library_colors`, and the physical color catalog.
 
@@ -135,7 +168,7 @@ An explicitly configured positive integer `artifact_color_count` overrides the a
 
 For PNG sources, one effective Artifact color uses single-color tracing. Two or more effective Artifact colors use multicolor tracing. Preparation preserves source color information without first quantizing it to physical printer, library, or catalog colors.
 
-For SVG sources, registered Artwork processing depends on supported authored geometry and colors, independently of `artifact_color_count`.
+For native vector SVG sources, registered Artwork processing depends on supported authored geometry and colors, independently of `artifact_color_count`.
 
 Changing physical printer-color selection without changing the effective PNG tracing count therefore does not change registered Artwork geometry. SVG registered geometry is likewise independent of physical printer-color selection.
 
@@ -174,7 +207,7 @@ An Artifact color has:
 - a stable color-region identity within the prepared Artwork; and
 - an RGB representation derived from the interpreted source artwork.
 
-For PNG sources, RGB representations are measured from the multicolor trace. For SVG sources, they are derived from supported authored colors.
+For raster-interpreted sources, RGB representations are measured from the trace. For native vector SVG sources, they are derived from supported authored colors.
 
 Artifact colors are not required to equal the RGB representation of any printer, library, or catalog color.
 
@@ -381,7 +414,7 @@ trace.svg envelope.svg
 ```
 
 
-The trace represents the prepared color-separated Artwork. For PNG sources, it is produced through single-color or multicolor tracing according to the effective Artifact color count. For SVG sources, it is produced through native vector interpretation without raster retracing.
+The trace represents the prepared color-separated Artwork. For raster-interpreted sources, it is produced through single-color or multicolor tracing according to the effective Artifact color count. For native vector SVG sources, it is produced through native vector interpretation without raster retracing.
 
 The envelope represents the outer occupied region belonging to the Artwork.
 
@@ -425,7 +458,7 @@ be reliably distinguished from Artwork, preparation warns that the
 derived envelope may be inaccurate and recommends removing the
 background or replacing it with transparency or a uniform color.
 
-For SVG sources, envelope derivation operates on the supported interpreted vector geometry, including its occupied regions, holes, and transparency. It must preserve the distinction between enclosed Artwork regions and exterior background.
+For native vector SVG sources, envelope derivation operates on the supported interpreted vector geometry, including its occupied regions, holes, and transparency. It must preserve the distinction between enclosed Artwork regions and exterior background.
 
 SVG interpretation supports document dimensions, `viewBox`, transforms, paths, fills, and transparency where these can be normalized into the registered Artwork contract.
 
@@ -468,9 +501,9 @@ Unsupported SVG constructs must be rejected with actionable errors rather than s
 
 Preparation preserves source color information belonging to the Artwork rather than quantizing it to configured physical filament colors.
 
-For PNG sources, preparation resolves the effective Artifact color count through automatic source-color discovery or an explicit `artifact_color_count` override. Tracing produces the corresponding Artifact-color regions and assigns an RGB representation to each region.
+For raster-interpreted sources, preparation resolves the effective Artifact color count through automatic source-color discovery or an explicit `artifact_color_count` override. Tracing produces the corresponding Artifact-color regions and assigns an RGB representation to each region.
 
-For SVG sources, preparation preserves supported authored color regions and derives `artifact_colors` from their interpreted colors without multicolor retracing.
+For native vector SVG sources, preparation preserves supported authored color regions and derives `artifact_colors` from their interpreted colors without multicolor retracing.
 
 The prepared color regions collectively represent the Artwork within the derived envelope.
 
@@ -480,7 +513,7 @@ Physical printer, library, or catalog color assignments do not determine the Art
 
 Rasterization converts prepared Artwork into registered, color-separated raster products.
 
-For PNG sources, Raster consumes the prepared color-separated trace. For SVG sources, Raster derives its registered raster products from the prepared vector-native color regions without retracing the source.
+For raster-interpreted sources, Raster consumes the prepared color-separated trace. For native vector SVG sources, Raster derives its registered raster products from the prepared vector-native color regions without retracing the source.
 
 Raster consumes the Artifact colors established during preparation.
 
@@ -518,7 +551,7 @@ Raster processing also does not depend on physical printer-color assignment. Cha
 
 Vector produces registered vector color layers from the prepared Artwork.
 
-For PNG sources, vector geometry is derived from registered raster color layers. For SVG sources, vector geometry preserves the prepared native vector regions without raster retracing.
+For raster-interpreted sources, vector geometry is derived from registered raster color layers. For native vector SVG sources, vector geometry preserves the prepared native vector regions without raster retracing.
 
 Both paths produce the same registered vector manifest, color-region identities, envelope registration, and `registered_extent` contract.
 
@@ -1439,7 +1472,7 @@ The `source` Stage preserves PNG and SVG content unchanged. JPEG input is normal
 
 The `raster_source` Stage registers preserved or background-processed PNG content according to the selected raster processing strategy, without vector tracing or Artifact-color discovery.
 
-For `vector + auto`, PNG and JPEG sources follow the existing raster tracing workflow. SVG sources follow native vector interpretation through Prepare and Vector without raster retracing.
+For `vector + auto`, PNG, JPEG and supported SVG-wrapped PNG sources follow the existing raster tracing workflow. Native vector SVG sources follow native vector interpretation through Prepare and Vector without raster retracing.
 
 Registered vector Products remain available to consuming Models without standalone extrusion or packaging.
 
@@ -1610,7 +1643,7 @@ A conforming Artwork implementation satisfies the following:
 
 The Artwork model includes:
 
--   PNG raster source interpretation and SVG native vector source interpretation;
+-   raster source interpretation (including SVG-wrapped PNG) and native SVG vector source interpretation;
 -   Artwork-envelope derivation;
 -   source-driven multicolor separation;
 -   Artifact color measurement;

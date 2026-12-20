@@ -56,6 +56,10 @@ from lowkey_artifact_builder.engine import (
     StageContext,
 )
 from lowkey_artifact_builder.logging_config import get_logger
+from lowkey_artifact_builder.model.models.artwork.embedded_png import (
+    EmbeddedPNGError,
+    load_embedded_png,
+)
 from lowkey_artifact_builder.model.models.artwork.svg_geometry import (
     SVGGeometryError,
     partition_visible_colors,
@@ -212,7 +216,8 @@ def execute(
     tracing when the effective maximum is at least two.
 
     Native SVG sources preserve authored vector geometry and
-    colors without raster tracing.
+    colors without raster tracing. A supported embedded PNG
+    uses the existing raster preparation workflow.
 
     Both source formats produce trace.svg and envelope.svg.
     """
@@ -264,14 +269,20 @@ def execute(
     except KeyError:
         envelope_mode = DEFAULT_ENVELOPE_MODE
 
+    embedded = None
     if source.suffix.lower() == ".svg":
-        _prepare_svg_source(
-            source,
-            trace_output,
-            envelope_output,
-            envelope_mode=envelope_mode,
-        )
-        return
+        try:
+            embedded = load_embedded_png(source)
+        except EmbeddedPNGError as exc:
+            raise PrepareError(f"Could not interpret embedded SVG PNG: {exc}") from exc
+        if embedded is None:
+            _prepare_svg_source(
+                source,
+                trace_output,
+                envelope_output,
+                envelope_mode=envelope_mode,
+            )
+            return
 
     # The configuration layer supplies an explicit or derived
     # maximum, validated against available printer positions.
@@ -286,9 +297,11 @@ def execute(
     ):
         raise PrepareError("artifact_color_count must be a positive integer.")
 
-    image = _load_source_image(
-        source,
-    )
+    if embedded is not None:
+        with embedded.image:
+            image = embedded.image.convert("RGBA")
+    else:
+        image = _load_source_image(source)
 
     envelope = _derive_envelope(
         image,

@@ -74,9 +74,7 @@ def normalize_native_primitives(root: ET.Element[str]) -> None:
                 continue
             kind = kind.rsplit("}", 1)[-1]
 
-            def number(
-                name: str, default: str = "0", *, node: ET.Element[str] = element
-            ) -> float:
+            def number(name: str, default: str = "0", *, node: ET.Element[str] = element) -> float:
                 return _length(node.get(name, default), name)
 
             def xy(x: float, y: float) -> str:
@@ -262,9 +260,7 @@ def _buffer_subpath(
         # Fill the interior join at the split without adding an artificial cap.
         if points[split - 1] != points[split + 1]:
             parts.append(
-                _buffer_subpath(
-                    points[split - 1 : split + 2], False, radius, "butt", join, limit
-                )
+                _buffer_subpath(points[split - 1 : split + 2], False, radius, "butt", join, limit)
             )
         elif join == "round":
             parts.append(Point(points[split]).buffer(radius, quad_segs=32))
@@ -316,9 +312,7 @@ def _buffer_subpath(
 
     # GEOS clips over-limit miters, whereas SVG falls back to a bevel.
     # Start with beveled joins and add only the miters allowed by SVG.
-    base = line.buffer(
-        radius, quad_segs=32, cap_style=cap_style, join_style=BufferJoinStyle.bevel
-    )
+    base = line.buffer(radius, quad_segs=32, cap_style=cap_style, join_style=BufferJoinStyle.bevel)
     return unary_union([base, *wedges])
 
 
@@ -326,10 +320,13 @@ def _opaque_color(value: str) -> str:
     try:
         color = ImageColor.getrgb(value)
     except ValueError as exc:
-        raise SVGGeometryError(f"Unsupported native SVG paint: {value!r}. Use a solid RGB color.") from exc
+        raise SVGGeometryError(
+            f"Unsupported native SVG paint: {value!r}. Use a solid RGB color."
+        ) from exc
     if len(color) != 3:
         raise SVGGeometryError(f"Unsupported transparent SVG paint: {value!r}.")
     return "#{:02x}{:02x}{:02x}".format(*color)
+
 
 def _validate_stroke_document(root: ET.Element[str]) -> None:
     """Reject compositing which the opaque region contract cannot represent."""
@@ -365,9 +362,7 @@ def normalize_native_strokes(root: ET.Element[str]) -> None:
     paths: list[tuple[ET.Element[str], ET.Element[str], dict[str, str]]] = []
 
     def visit(parent: ET.Element[str], inherited: dict[str, str]) -> None:
-        effective = {
-            name: _style_value(parent, name, value) for name, value in inherited.items()
-        }
+        effective = {name: _style_value(parent, name, value) for name, value in inherited.items()}
         for name, value in effective.items():
             if value == "inherit":
                 effective[name] = inherited[name]
@@ -406,7 +401,9 @@ def normalize_native_strokes(root: ET.Element[str]) -> None:
         if width < 0:
             raise SVGGeometryError("Native SVG stroke-width cannot be negative.")
         if values["stroke-dasharray"] != "none":
-            raise SVGGeometryError("Unsupported native SVG stroke-dasharray; convert dashed strokes to paths.")
+            raise SVGGeometryError(
+                "Unsupported native SVG stroke-dasharray; convert dashed strokes to paths."
+            )
         cap, join = values["stroke-linecap"], values["stroke-linejoin"]
         if cap not in {"butt", "round", "square"} or join not in {"miter", "round", "bevel"}:
             raise SVGGeometryError("Unsupported native SVG stroke-linecap or stroke-linejoin.")

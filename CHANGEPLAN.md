@@ -92,7 +92,7 @@ semantics merely to support planar SVG features.
 
 ## Phase 6 — Broader SVG Source Interpretation
 
-**\*\*Status:\*\*** OPEN — Specification and implementation pending.
+**Status:** ACTIVE — Phase 6A implementation and verification pending.
 
 ### Purpose
 
@@ -101,6 +101,8 @@ Accept common forms of valid customer-authored SVG that the existing ARTWORK pip
 These are distinct testable slices under one source-compatibility phase. Implement and verify them separately.
 
 ### Slice A — Embedded PNG in SVG (BUG-001)
+
+**Status:** ACTIVE — combined implementation and regression delivery; operator verification pending.
 
 **\*\*Reproduction:\*\*** `bug01.svg`, an xTool Studio-exported SVG containing a Base64 PNG. Confirm the fixture's location at current HEAD.
 
@@ -122,7 +124,7 @@ Initially exclude multiple images, mixed image/vector content, external image re
 
 ### Slice B — Stroke-Only and Mixed SVG Geometry (BUG-003)
 
-**Status:** ACTIVE — combined implementation and regression delivery; operator verification pending.
+**Status:** IMPLEMENTED — operator reports 2690 non-slow tests, Ruff and Pyright GREEN at the Phase 6B commit; applicable slow and manufacturing acceptance checks remain to be confirmed.
 
 **\*\*Reproduction:\*\*** `tests/assets/bug02.svg`, a transparent 600 × 600 SVG with a black, unfilled circle stroke touching the canvas boundary. Confirm fixture availability at current HEAD.
 
@@ -603,13 +605,13 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Verify Phase 6B — Stroke-Only and Mixed SVG Geometry — using the
-`tests/assets/bug02.svg` reproduction and focused native stroke regressions.
-Confirm standalone ARTWORK and dependent SHAPE manufacturing Products, including
-the transparent interior of the boundary-touching stroked circle, and retain
-Phase 6C visible partition and registration coverage. Complete outstanding
-Phase 6C manufacturing acceptance if not already confirmed. Proceed to Phase
-6A — Embedded PNG in SVG — only after Phase 6B verification.
+Verify Phase 6A — Embedded PNG in SVG — using `tests/assets/bug01.svg`
+and the focused embedded-PNG regressions. Verify source-preserving,
+raster-preserving (including remove-background), and vector-auto behavior,
+plus dependent SHAPE SVG manufacturing Products. Confirm outstanding Phase
+6B and 6C slow/physical manufacturing acceptance checks if not already
+performed. Close out Phase 6 when all three slices and regressions are
+verified; then proceed to Phase 7.
 
 Follow the operator-managed development prompts. The assistant delivers source
 and tests; the operator executes RED, GREEN and VERIFY locally. No new Model,

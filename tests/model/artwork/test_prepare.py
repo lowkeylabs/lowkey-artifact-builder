@@ -1142,12 +1142,12 @@ def test_prepare_svg_preserves_colors_transforms_and_holes(
     assert not any(element.tag.rsplit("}", 1)[-1] == "image" for element in root.iter())
 
 
-def test_prepare_svg_rejects_embedded_raster_content(
+def test_prepare_svg_rejects_external_raster_content(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Unsupported raster content embedded in an SVG must produce an
+    An external raster reference in an SVG must produce an
     actionable preparation error without invoking PNG tracing.
     """
 
@@ -1159,10 +1159,7 @@ def test_prepare_svg_rejects_embedded_raster_content(
             '<svg xmlns="http://www.w3.org/2000/svg" '
             'width="100" height="100" viewBox="0 0 100 100">'
             '<image x="10" y="10" width="80" height="80" '
-            'href="data:image/png;base64,'
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
-            "AAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg=="
-            '"/>'
+            'href="external.png"/>'
             "</svg>"
         ),
         encoding="utf-8",

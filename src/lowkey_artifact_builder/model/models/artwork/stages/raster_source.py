@@ -2,7 +2,8 @@
 Raster-preserving Artwork Stage.
 
 Registers PNG artwork without color separation or vector tracing.
-JPEG sources are decoded and normalized to PNG.
+JPEG sources are decoded and normalized to PNG. Supported SVG-wrapped
+PNGs are registered in page coordinates.
 """
 
 # Copyright 2026 LowKeyLabs LLC
@@ -21,6 +22,10 @@ from scipy import ndimage
 
 from lowkey_artifact_builder.engine import StageContext
 from lowkey_artifact_builder.logging_config import get_logger
+from lowkey_artifact_builder.model.models.artwork.embedded_png import (
+    EmbeddedPNGError,
+    load_embedded_png,
+)
 from lowkey_artifact_builder.tools.svg import presentation_dimensions
 
 logger = get_logger(__name__)
@@ -128,14 +133,27 @@ def execute(context: StageContext) -> None:
         raise RasterSourceError("Raster Product and metadata paths must differ.")
 
     source_format = source.suffix.lower().removeprefix(".")
-    if source_format not in {"png", "jpg", "jpeg"}:
+    if source_format not in {"png", "jpg", "jpeg", "svg"}:
         raise RasterSourceError(
-            f"Unsupported raster source format {source_format!r}. Expected PNG or JPEG."
+            f"Unsupported raster source format {source_format!r}. Expected PNG, JPEG, or embedded PNG SVG."
         )
 
     try:
-        with Image.open(source) as image:
-            if image.format not in {"PNG", "JPEG"}:
+        original_png = None
+        if source_format == "svg":
+            embedded = load_embedded_png(source)
+            if embedded is None:
+                raise RasterSourceError(
+                    "Raster SVG source must contain one embedded Base64 PNG; "
+                    "use vector representation for native SVG artwork."
+                )
+            image = embedded.image
+            original_png = embedded.original_png
+        else:
+            image = Image.open(source)
+
+        with image:
+            if source_format != "svg" and image.format not in {"PNG", "JPEG"}:
                 raise RasterSourceError(f"Unsupported image encoding: {image.format!r}")
 
             image.load()
@@ -148,11 +166,15 @@ def execute(context: StageContext) -> None:
                 with _remove_background(image) as processed:
                     mode = processed.mode
                     processed.save(artifact, format="PNG")
-            elif image.format == "PNG":
+            elif original_png is not None:
+                artifact.write_bytes(original_png)
+            elif source_format != "svg" and image.format == "PNG":
                 shutil.copyfile(source, artifact)
             else:
                 image.save(artifact, format="PNG")
 
+    except EmbeddedPNGError as exc:
+        raise RasterSourceError(f"Could not interpret embedded SVG PNG: {exc}") from exc
     except (OSError, UnidentifiedImageError) as exc:
         raise RasterSourceError(f"Cannot decode raster Artwork source: {source}") from exc
 
