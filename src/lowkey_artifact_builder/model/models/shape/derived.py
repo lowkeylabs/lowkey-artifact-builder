@@ -195,6 +195,22 @@ def derive_shape_bottom_border_label_font_family(
     return str(resolver("shape_border_label_font_family"))
 
 
+def derive_shape_top_border_label_font_weight(resolver: Resolver) -> str:
+    return str(resolver("shape_border_label_font_weight"))
+
+
+def derive_shape_top_border_label_font_style(resolver: Resolver) -> str:
+    return str(resolver("shape_border_label_font_style"))
+
+
+def derive_shape_bottom_border_label_font_weight(resolver: Resolver) -> str:
+    return str(resolver("shape_border_label_font_weight"))
+
+
+def derive_shape_bottom_border_label_font_style(resolver: Resolver) -> str:
+    return str(resolver("shape_border_label_font_style"))
+
+
 def derive_shape_top_border_label_arc_degrees(
     resolver: Resolver,
 ) -> float:
@@ -283,7 +299,11 @@ DERIVED = {
     "shape_top_border_label_color": derive_shape_top_border_label_color,
     "shape_bottom_border_label_color": derive_shape_bottom_border_label_color,
     "shape_top_border_label_font_family": derive_shape_top_border_label_font_family,
+    "shape_top_border_label_font_style": derive_shape_top_border_label_font_style,
+    "shape_top_border_label_font_weight": derive_shape_top_border_label_font_weight,
     "shape_bottom_border_label_font_family": derive_shape_bottom_border_label_font_family,
+    "shape_bottom_border_label_font_style": derive_shape_bottom_border_label_font_style,
+    "shape_bottom_border_label_font_weight": derive_shape_bottom_border_label_font_weight,
     "shape_top_border_label_arc_degrees": derive_shape_top_border_label_arc_degrees,
     "shape_bottom_border_label_arc_degrees": derive_shape_bottom_border_label_arc_degrees,
     "shape_artwork_fill_color": derive_shape_artwork_fill_color,
@@ -305,6 +325,8 @@ __all__ = [
     "derive_shape_bottom_border_label_arc_degrees",
     "derive_shape_bottom_border_label_color",
     "derive_shape_bottom_border_label_font_family",
+    "derive_shape_bottom_border_label_font_style",
+    "derive_shape_bottom_border_label_font_weight",
     "derive_shape_inner_ridge_color",
     "derive_shape_loop_color",
     "derive_shape_loop_raise",
@@ -312,4 +334,6 @@ __all__ = [
     "derive_shape_top_border_label_arc_degrees",
     "derive_shape_top_border_label_color",
     "derive_shape_top_border_label_font_family",
+    "derive_shape_top_border_label_font_style",
+    "derive_shape_top_border_label_font_weight",
 ]

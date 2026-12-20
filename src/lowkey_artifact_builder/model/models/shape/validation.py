@@ -280,6 +280,28 @@ def _border_label_participates(
     return isinstance(text, str) and bool(text.strip())
 
 
+def _validate_border_label_typography(resolver: ConfigurationResolver) -> None:
+    for prefix in ("shape_border_label", "shape_top_border_label", "shape_bottom_border_label"):
+        weight_name = f"{prefix}_font_weight"
+        style_name = f"{prefix}_font_style"
+        if resolver(weight_name) not in (
+            "normal",
+            "bold",
+            "100",
+            "200",
+            "300",
+            "400",
+            "500",
+            "600",
+            "700",
+            "800",
+            "900",
+        ):
+            raise ConfigError(f"{weight_name} must be normal, bold, or a string weight 100–900.")
+        if resolver(style_name) not in ("normal", "italic", "oblique"):
+            raise ConfigError(f"{style_name} must be normal, italic, or oblique.")
+
+
 def _validate_border_label_width(
     resolver: ConfigurationResolver,
 ) -> None:
@@ -796,6 +818,17 @@ VALIDATORS = (
     ConfigurationValidator(
         parameters=("shape_inner_ridge_color",),
         validate=_validate_inner_ridge_color,
+    ),
+    ConfigurationValidator(
+        parameters=(
+            "shape_border_label_font_weight",
+            "shape_border_label_font_style",
+            "shape_top_border_label_font_weight",
+            "shape_top_border_label_font_style",
+            "shape_bottom_border_label_font_weight",
+            "shape_bottom_border_label_font_style",
+        ),
+        validate=_validate_border_label_typography,
     ),
     ConfigurationValidator(
         parameters=("shape_border_label_width",),

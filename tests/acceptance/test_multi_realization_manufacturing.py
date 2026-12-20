@@ -177,14 +177,18 @@ def test_vector_3mf_preserves_independent_svg_products(tmp_path: Path) -> None:
     for name in NAMES:
         _build(tmp_path, name)
     targets = _targets(tmp_path)
-    raster = {path: _snapshot(path) for name, (_, path) in targets.items() if not name.endswith("vector")}
+    raster = {
+        path: _snapshot(path) for name, (_, path) in targets.items() if not name.endswith("vector")
+    }
     plans = create_artifact_build_plans(
         ARTIFACT, realization="coaster-vector", product="3mf", project_root=tmp_path
     )
     assert len(plans) == 1
     plan = plans[0]
     execute_dependency_build(plan)
-    physical = next(p.path for stage in plan.stages for p in stage.products if p.path.suffix == ".3mf")
+    physical = next(
+        p.path for stage in plan.stages for p in stage.products if p.path.suffix == ".3mf"
+    )
     with zipfile.ZipFile(physical) as archive:
         model = ET.fromstring(archive.read("3D/3dmodel.model"))
     objects = model.findall(f".//{CORE}object")

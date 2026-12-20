@@ -391,4 +391,3 @@ Do not assume that additive manufacturing geometry is directly suitable for subs
 Introduce Artifact Builder changes only when demonstrated manufacturing requirements justify them. Prefer existing neutral manufacturing Products where suitable.
 
 This investigation is not a prerequisite for existing SVG or 3MF manufacturing acceptance.
-

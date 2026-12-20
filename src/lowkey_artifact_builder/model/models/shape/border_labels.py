@@ -219,10 +219,40 @@ class CircularBorderLabelFit:
 # =========================================================
 
 
+# CSS weights mapped to Fontconfig's discrete weight constants.
+_FONTCONFIG_WEIGHTS = {
+    "100": 0,
+    "200": 40,
+    "300": 50,
+    "400": 80,
+    "500": 100,
+    "600": 180,
+    "700": 200,
+    "800": 205,
+    "900": 210,
+}
+_FONTCONFIG_SLANTS = {"normal": 0, "italic": 100, "oblique": 110}
+
+
+def _normalize_font_weight(weight: str) -> str:
+    normalized = {"normal": "400", "bold": "700"}.get(weight, weight)
+    if normalized not in _FONTCONFIG_WEIGHTS:
+        raise BorderLabelError(f"Unsupported Border Label font weight: {weight!r}.")
+    return normalized
+
+
+def _font_slant(style: str) -> int:
+    if style not in _FONTCONFIG_SLANTS:
+        raise BorderLabelError(f"Unsupported Border Label font style: {style!r}.")
+    return _FONTCONFIG_SLANTS[style]
+
+
 def _validate_font_glyphs(
     *,
     text: str,
     font_family: str,
+    font_weight: str = "normal",
+    font_style: str = "normal",
 ) -> None:
     """
     Verify that the requested font is installed and contains every
@@ -234,13 +264,15 @@ def _validate_font_glyphs(
     FontTools checks the selected font's Unicode character map.
     Missing glyphs are errors rather than invitations to font fallback.
     """
+    weight = _FONTCONFIG_WEIGHTS[_normalize_font_weight(font_weight)]
+    slant = _font_slant(font_style)
     try:
         result = subprocess.run(
             [
                 "fc-match",
                 "--format",
-                "%{family}\n%{file}\n%{index}\n",
-                font_family,
+                "%{family}\n%{file}\n%{index}\n%{weight}\n%{slant}\n",
+                f"{font_family}:weight={weight}:slant={slant}",
             ],
             capture_output=True,
             text=True,
@@ -251,10 +283,10 @@ def _validate_font_glyphs(
 
     lines = result.stdout.splitlines()
 
-    if len(lines) != 3:
+    if len(lines) != 5:
         raise BorderLabelError(f"Could not resolve Border Label font: {font_family!r}.")
 
-    resolved_families, filename, face_index = lines
+    resolved_families, filename, face_index, resolved_weight, resolved_slant = lines
 
     requested = font_family.strip().casefold()
 
@@ -264,6 +296,13 @@ def _validate_font_glyphs(
         raise BorderLabelError(
             f"Border Label font is unavailable: {font_family!r}. "
             f"Fontconfig resolved {resolved_families!r} instead."
+        )
+
+    if resolved_weight != str(weight) or resolved_slant != str(slant):
+        raise BorderLabelError(
+            f"Border Label font face is unavailable: {font_family!r}, "
+            f"weight={font_weight!r}, style={font_style!r}. "
+            f"Fontconfig resolved weight={resolved_weight}, slant={resolved_slant}."
         )
 
     try:
@@ -382,6 +421,8 @@ def _measurement_svg(
     *,
     text: str,
     font_family: str,
+    font_weight: str = "normal",
+    font_style: str = "normal",
     font_size: float,
 ) -> ET.ElementTree:
     """
@@ -415,6 +456,8 @@ def _measurement_svg(
             "x": "10",
             "y": f"{REFERENCE_BASELINE_Y:g}",
             "font-family": font_family,
+            "font-weight": _normalize_font_weight(font_weight),
+            "font-style": font_style,
             "font-size": f"{font_size:g}",
         },
     ).text = text
@@ -427,6 +470,8 @@ def _measurement_svg(
             "x": "10",
             "y": f"{REFERENCE_BASELINE_Y:g}",
             "font-family": font_family,
+            "font-weight": _normalize_font_weight(font_weight),
+            "font-style": font_style,
             "font-size": f"{font_size:g}",
         },
     ).text = "Hgjpqy"
@@ -438,6 +483,8 @@ def _measure_at_font_size(
     *,
     text: str,
     font_family: str,
+    font_weight: str = "normal",
+    font_style: str = "normal",
     font_size: float,
 ) -> tuple[
     float,
@@ -480,11 +527,15 @@ def _measure_at_font_size(
     _validate_font_glyphs(
         text=text,
         font_family=font_family,
+        font_weight=font_weight,
+        font_style=font_style,
     )
 
     tree = _measurement_svg(
         text=text,
         font_family=font_family,
+        font_weight=font_weight,
+        font_style=font_style,
         font_size=font_size,
     )
 
@@ -556,6 +607,8 @@ def measure_label_metrics(
     *,
     text: str,
     font_family: str,
+    font_weight: str = "normal",
+    font_style: str = "normal",
 ) -> LabelMetrics:
     """
     Measure one participating label and return scale-independent metrics.
@@ -583,6 +636,8 @@ def measure_label_metrics(
     ) = _measure_at_font_size(
         text=text,
         font_family=font_family,
+        font_weight=font_weight,
+        font_style=font_style,
         font_size=REFERENCE_FONT_SIZE,
     )
 
@@ -602,6 +657,8 @@ def measure_participating_labels(
     labels: Mapping[str, str],
     *,
     font_family: str,
+    font_weight: str = "normal",
+    font_style: str = "normal",
 ) -> dict[str, LabelMetrics]:
     """
     Measure each participating label exactly once.
@@ -625,6 +682,8 @@ def measure_participating_labels(
         measured[name] = measure_label_metrics(
             text=text,
             font_family=font_family,
+            font_weight=font_weight,
+            font_style=font_style,
         )
 
     return measured
@@ -681,6 +740,8 @@ def write_registered_circular_label_svg(
     *,
     text: str,
     font_family: str,
+    font_weight: str = "normal",
+    font_style: str = "normal",
     font_size: float,
     metrics: LabelMetrics,
     rendered_height: float,
@@ -802,6 +863,8 @@ def write_registered_circular_label_svg(
         {
             "id": REGISTERED_LABEL_TEXT_ID,
             "font-family": font_family,
+            "font-weight": _normalize_font_weight(font_weight),
+            "font-style": font_style,
             "font-size": f"{registered_font_size:.12g}",
             "text-anchor": "middle",
         },
@@ -1393,6 +1456,8 @@ def fit_circular_border_labels(
     top_text: str | None,
     bottom_text: str | None,
     font_family: str,
+    font_weight: str = "normal",
+    font_style: str = "normal",
     reference_radius: float,
     border_width: float,
     max_glyph_height: float,
@@ -1400,6 +1465,10 @@ def fit_circular_border_labels(
     end_margin: float,
     top_font_family: str | None = None,
     bottom_font_family: str | None = None,
+    top_font_weight: str | None = None,
+    bottom_font_weight: str | None = None,
+    top_font_style: str | None = None,
+    bottom_font_style: str | None = None,
     top_arc_degrees: float | None = None,
     bottom_arc_degrees: float | None = None,
 ) -> CircularBorderLabelFit:
@@ -1433,6 +1502,14 @@ def fit_circular_border_labels(
         "bottom": (bottom_font_family if bottom_font_family is not None else font_family),
     }
 
+    weights = {
+        "top": top_font_weight if top_font_weight is not None else font_weight,
+        "bottom": bottom_font_weight if bottom_font_weight is not None else font_weight,
+    }
+    styles = {
+        "top": top_font_style if top_font_style is not None else font_style,
+        "bottom": bottom_font_style if bottom_font_style is not None else font_style,
+    }
     arcs = {
         "top": (top_arc_degrees if top_arc_degrees is not None else arc_degrees),
         "bottom": (bottom_arc_degrees if bottom_arc_degrees is not None else arc_degrees),
@@ -1463,9 +1540,19 @@ def fit_circular_border_labels(
         metrics[position] = measure_label_metrics(
             text=text,
             font_family=fonts[position],
+            font_weight=weights[position],
+            font_style=styles[position],
         )
 
-    independent_font_sizes = len({fonts[position] for position in participating}) > 1
+    independent_font_sizes = (
+        len(
+            {
+                (fonts[position], _normalize_font_weight(weights[position]), styles[position])
+                for position in participating
+            }
+        )
+        > 1
+    )
 
     glyph_height = _fit_circular_glyph_height(
         metrics=metrics,

@@ -501,11 +501,17 @@ def execute(
     border_label_arc_degrees = float(context.resolver("shape_border_label_arc_degrees"))
     border_label_end_margin = float(context.resolver("shape_border_label_end_margin"))
     border_label_font_family = str(context.resolver("shape_border_label_font_family"))
+    border_label_font_style = str(context.resolver("shape_border_label_font_style"))
+    border_label_font_weight = str(context.resolver("shape_border_label_font_weight"))
     top_border_label_text = str(context.resolver("shape_top_border_label_text"))
     bottom_border_label_text = str(context.resolver("shape_bottom_border_label_text"))
 
     top_font_override = str(context.resolver("shape_top_border_label_font_family"))
+    top_font_style = str(context.resolver("shape_top_border_label_font_style"))
+    top_font_weight = str(context.resolver("shape_top_border_label_font_weight"))
     bottom_font_override = str(context.resolver("shape_bottom_border_label_font_family"))
+    bottom_font_style = str(context.resolver("shape_bottom_border_label_font_style"))
+    bottom_font_weight = str(context.resolver("shape_bottom_border_label_font_weight"))
     top_arc_override = float(context.resolver("shape_top_border_label_arc_degrees"))
     bottom_arc_override = float(context.resolver("shape_bottom_border_label_arc_degrees"))
 
@@ -528,11 +534,17 @@ def execute(
             border_label_arc_degrees=border_label_arc_degrees,
             border_label_end_margin=border_label_end_margin,
             border_label_font_family=border_label_font_family,
+            border_label_font_style=border_label_font_style,
+            border_label_font_weight=border_label_font_weight,
             top_border_label_text=top_border_label_text,
             bottom_border_label_text=bottom_border_label_text,
             border_label_output_directory=manifest_output.parent,
             top_border_label_font_family=top_font_override,
+            top_border_label_font_style=top_font_style,
+            top_border_label_font_weight=top_font_weight,
             bottom_border_label_font_family=bottom_font_override,
+            bottom_border_label_font_style=bottom_font_style,
+            bottom_border_label_font_weight=bottom_font_weight,
             top_border_label_arc_degrees=top_arc_override,
             bottom_border_label_arc_degrees=bottom_arc_override,
         )
@@ -1458,11 +1470,17 @@ def _compose_ridge(
     border_label_arc_degrees: float = 140.0,
     border_label_end_margin: float = 1.0,
     border_label_font_family: str = "DejaVu Sans",
+    border_label_font_style: str = "normal",
+    border_label_font_weight: str = "normal",
     top_border_label_text: str = "",
     bottom_border_label_text: str = "",
     border_label_output_directory: Path | None = None,
     top_border_label_font_family: str | None = None,
+    top_border_label_font_style: str | None = None,
+    top_border_label_font_weight: str | None = None,
     bottom_border_label_font_family: str | None = None,
+    bottom_border_label_font_style: str | None = None,
+    bottom_border_label_font_weight: str | None = None,
     top_border_label_arc_degrees: float | None = None,
     bottom_border_label_arc_degrees: float | None = None,
 ) -> dict[str, dict[str, object] | None]:
@@ -1601,11 +1619,17 @@ def _compose_ridge(
             arc_degrees=border_label_arc_degrees,
             end_margin=border_label_end_margin,
             font_family=border_label_font_family,
+            font_style=border_label_font_style,
+            font_weight=border_label_font_weight,
             top_text=(top_border_label_text if top_participates else None),
             bottom_text=(bottom_border_label_text if bottom_participates else None),
             output_directory=border_label_output_directory,
             top_font_family=top_border_label_font_family,
+            top_font_style=top_border_label_font_style,
+            top_font_weight=top_border_label_font_weight,
             bottom_font_family=bottom_border_label_font_family,
+            bottom_font_style=bottom_border_label_font_style,
+            bottom_font_weight=bottom_border_label_font_weight,
             top_arc_degrees=top_border_label_arc_degrees,
             bottom_arc_degrees=bottom_border_label_arc_degrees,
         )
@@ -1654,11 +1678,17 @@ def _compose_circle_border_labels(
     arc_degrees: float,
     end_margin: float,
     font_family: str,
+    font_style: str = "normal",
+    font_weight: str = "normal",
     top_text: str | None,
     bottom_text: str | None,
     output_directory: Path,
     top_font_family: str | None = None,
+    top_font_style: str | None = None,
+    top_font_weight: str | None = None,
     bottom_font_family: str | None = None,
+    bottom_font_style: str | None = None,
+    bottom_font_weight: str | None = None,
     top_arc_degrees: float | None = None,
     bottom_arc_degrees: float | None = None,
 ) -> dict[str, dict[str, object] | None]:
@@ -1681,13 +1711,19 @@ def _compose_circle_border_labels(
         top_text=top_text,
         bottom_text=bottom_text,
         font_family=font_family,
+        font_style=font_style,
+        font_weight=font_weight,
         reference_radius=physical_reference_radius,
         border_width=border_width,
         max_glyph_height=max_glyph_height,
         arc_degrees=arc_degrees,
         end_margin=end_margin,
         top_font_family=top_font_family,
+        top_font_style=top_font_style,
+        top_font_weight=top_font_weight,
         bottom_font_family=bottom_font_family,
+        bottom_font_style=bottom_font_style,
+        bottom_font_weight=bottom_font_weight,
         top_arc_degrees=top_arc_degrees,
         bottom_arc_degrees=bottom_arc_degrees,
     )
@@ -1723,6 +1759,8 @@ def _compose_circle_border_labels(
     if fit.top is not None:
         effective_arc = top_arc_degrees if top_arc_degrees is not None else arc_degrees
         effective_font = top_font_family if top_font_family is not None else font_family
+        effective_style = top_font_style if top_font_style is not None else font_style
+        effective_weight = top_font_weight if top_font_weight is not None else font_weight
 
         path = top_label_path(
             center_x=center_x,
@@ -1746,6 +1784,8 @@ def _compose_circle_border_labels(
             output_directory / component_name,
             text=fit.top.text,
             font_family=effective_font,
+            font_style=effective_style,
+            font_weight=effective_weight,
             font_size=fit.top.font_size,
             metrics=fit.top.metrics,
             rendered_height=fit.top.rendered_height,
@@ -1759,6 +1799,8 @@ def _compose_circle_border_labels(
     if fit.bottom is not None:
         effective_arc = bottom_arc_degrees if bottom_arc_degrees is not None else arc_degrees
         effective_font = bottom_font_family if bottom_font_family is not None else font_family
+        effective_style = bottom_font_style if bottom_font_style is not None else font_style
+        effective_weight = bottom_font_weight if bottom_font_weight is not None else font_weight
 
         path = bottom_label_path(
             center_x=center_x,
@@ -1782,6 +1824,8 @@ def _compose_circle_border_labels(
             output_directory / component_name,
             text=fit.bottom.text,
             font_family=effective_font,
+            font_style=effective_style,
+            font_weight=effective_weight,
             font_size=fit.bottom.font_size,
             metrics=fit.bottom.metrics,
             rendered_height=fit.bottom.rendered_height,
