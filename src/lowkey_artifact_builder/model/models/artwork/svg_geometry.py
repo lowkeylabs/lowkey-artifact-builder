@@ -1,9 +1,4 @@
-"""Validate filled native-SVG geometry across Artifact colors.
-
-This module does not modify SVG paths or rasterize artwork. Curves are
-flattened for intersection testing only; downstream Vector retains the
-original authored geometry.
-"""
+"""Interpret and validate filled native-SVG geometry across Artifact colors."""
 
 # Copyright 2026 LowKeyLabs LLC
 # SPDX-License-Identifier: Apache-2.0
@@ -15,7 +10,7 @@ import re
 import xml.etree.ElementTree as ET
 from collections.abc import Sequence
 
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import polygonize, unary_union
 from svgpathtools import parse_path
@@ -290,13 +285,18 @@ def _rings(
             if not points:
                 points.append(start)
 
-            points.extend(_apply(matrix, segment.point(i / steps)) for i in range(1, steps + 1))
+            # Evaluating a curve at t=1 can differ from its authored
+            # endpoint by a few ulps. Polygonization requires exact
+            # topological closure, not merely a small endpoint distance.
+            points.extend(_apply(matrix, segment.point(i / steps)) for i in range(1, steps))
+            points.append(end)
 
         if len(points) < 3:
             continue
 
-        if math.dist(points[0], points[-1]) > 1e-9:
-            # SVG fill implicitly closes open subpaths.
+        if points[0] != points[-1]:
+            # SVG fill implicitly closes every open subpath, including
+            # those with a very small gap between their endpoints.
             points.append(points[0])
 
         rings.append(points)
@@ -360,6 +360,127 @@ def _filled_region(
             selected.append(face)
 
     return unary_union(selected) if selected else None
+
+
+def _polygon_paths(region: BaseGeometry, matrix: Matrix) -> str:
+    """Serialize polygonal regions in the original object's local coordinates."""
+    a, b, c, d, e, f = matrix
+    determinant = a * d - b * c
+    if determinant == 0:
+        raise SVGGeometryError("Cannot partition a singular SVG transform.")
+
+    def local(x: float, y: float) -> str:
+        return f"{(d * (x - e) - c * (y - f)) / determinant:.17g} {(a * (y - f) - b * (x - e)) / determinant:.17g}"
+
+    if region.is_empty:
+        return ""
+    if isinstance(region, Polygon):
+        paths: list[str] = []
+        for ring in (region.exterior, *region.interiors):
+            points = [local(float(x), float(y)) for x, y in ring.coords]
+            paths.append("M " + " L ".join(points[:-1]) + " Z")
+        return " ".join(paths)
+    if region.geom_type in {"MultiPolygon", "GeometryCollection"}:
+        return " ".join(_polygon_paths(part, matrix) for part in region.geoms)  # type: ignore[attr-defined]
+    return ""
+
+
+def partition_visible_colors(tree: ET.ElementTree[ET.Element[str]]) -> None:
+    """Partition overlapping opaque fills in document painting order.
+
+    Only interacting paths are rewritten. Both sides of a shared curved
+    boundary use the same sampled geometry, avoiding mismatched partitions.
+    """
+    root = tree.getroot()
+    indexed = _collect_paths(root)
+    colors: dict[str, str] = {}
+    parents = {child: parent for parent in root.iter() for child in parent}
+
+    def visit(element: ET.Element[str], inherited: str) -> None:
+        fill = _style_value(element, "fill", inherited).lower()
+        if element.tag == f"{{{SVG_NS}}}path":
+            object_id = element.get("id", "")
+            if fill != "none":
+                if len(fill) == 4 and fill.startswith("#"):
+                    fill = "#" + "".join(c * 2 for c in fill[1:])
+                colors[object_id] = "#000000" if fill == "black" else fill
+        elif element is root or element.tag == f"{{{SVG_NS}}}g":
+            for child in element:
+                visit(child, fill)
+
+    visit(root, "black")
+    if len(set(colors.values())) < 2:
+        return
+
+    regions: dict[str, BaseGeometry] = {}
+    for object_id in colors:
+        element, matrix, rule = indexed[object_id]
+        region = _filled_region(element, matrix, rule)
+        if region is not None and not region.is_empty:
+            regions[object_id] = region
+
+    ids = list(regions)
+    interacting: set[str] = set()
+    for i, earlier in enumerate(ids):
+        for later in ids[i + 1 :]:
+            if (
+                colors[earlier] != colors[later]
+                and regions[earlier].intersection(regions[later]).area > 1e-9
+            ):
+                interacting.update((earlier, later))
+    if not interacting:
+        return
+
+    # Do not reinterpret compositing or strokes as opaque filled geometry.
+    for element in root.iter():
+        if element.tag == f"{{{SVG_NS}}}style" or element.get("class"):
+            raise SVGGeometryError("Unsupported CSS in overlapping native SVG artwork.")
+        for name, default in (
+            ("opacity", "1"),
+            ("fill-opacity", "1"),
+            ("mask", "none"),
+            ("clip-path", "none"),
+            ("filter", "none"),
+            ("mix-blend-mode", "normal"),
+            ("display", "inline"),
+            ("visibility", "visible"),
+            ("stroke", "none"),
+            ("isolation", "auto"),
+        ):
+            value = _style_value(element, name, default)
+            if value != default and not (
+                name in {"opacity", "fill-opacity"} and value in {"1.0", "100%"}
+            ):
+                raise SVGGeometryError(
+                    f"Unsupported {name} in overlapping native SVG artwork: {value!r}"
+                )
+    if any(re.fullmatch(r"#[0-9a-f]{6}", color) is None for color in colors.values()):
+        raise SVGGeometryError("Unsupported fill in overlapping native SVG artwork.")
+
+    for i, object_id in enumerate(ids):
+        if object_id not in interacting:
+            continue
+        element, matrix, _ = indexed[object_id]
+        visible = regions[object_id]
+        for later in ids[i + 1 :]:
+            if colors[later] != colors[object_id]:
+                visible = visible.difference(regions[later])
+        data = _polygon_paths(visible, matrix)
+        if not data:
+            parents[element].remove(element)
+            continue
+        element.set("d", data)
+        element.set("fill-rule", "evenodd")
+        style = element.get("style")
+        if style is not None:
+            element.set(
+                "style",
+                ";".join(
+                    part
+                    for part in style.split(";")
+                    if part.partition(":")[0].strip().lower() != "fill-rule"
+                ),
+            )
 
 
 def validate_nonoverlapping_colors(
@@ -432,4 +553,5 @@ __all__ = [
     "svg_multiply",
     "svg_apply",
     "validate_nonoverlapping_colors",
+    "partition_visible_colors",
 ]

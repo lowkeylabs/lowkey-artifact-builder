@@ -128,6 +128,7 @@ def render(path: Path, output: Path, *, dpi: int = 96) -> Image.Image:
         return image.convert("RGBA")
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("suffix", ["png", "jpg"])
 def test_canonical_raster_svg_preserves_registered_image(tmp_path: Path, suffix: str) -> None:
     source = raster_source(tmp_path, suffix)
@@ -176,6 +177,7 @@ def test_raster_3mf_request_is_rejected(tmp_path: Path, monkeypatch: pytest.Monk
     assert "3mf" in result.output.lower() or "raster" in result.output.lower()
 
 
+@pytest.mark.slow
 def test_canonical_vector_svg_preserves_registered_colors_and_registration(tmp_path: Path) -> None:
     configure(tmp_path, vector_source(tmp_path), {"artwork-vector": {"variant": "artwork.default"}})
     plan = svg_plan(tmp_path, "artwork-vector")
@@ -202,6 +204,7 @@ def test_canonical_vector_svg_preserves_registered_colors_and_registration(tmp_p
     assert len(json.loads(manifest.read_text(encoding="utf-8"))["products"]) == 2
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("variant", ["charm", "earrings"])
 def test_physical_svg_preserves_size_and_open_attachment(tmp_path: Path, variant: str) -> None:
     name = "artwork-charm" if variant == "charm" else "artwork-earring"

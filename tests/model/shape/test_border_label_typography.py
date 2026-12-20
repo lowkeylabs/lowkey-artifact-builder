@@ -1,4 +1,5 @@
 """Border Label font-face selection and inheritance."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -36,8 +37,12 @@ def test_border_label_typography_inherits_independently(tmp_path: Path) -> None:
 @pytest.mark.slow
 def test_border_label_face_changes_measurement_and_paths(tmp_path: Path) -> None:
     paths: list[bytes] = []
-    for weight, style in (("normal", "normal"), ("bold", "normal"),
-                          ("normal", "italic"), ("bold", "italic")):
+    for weight, style in (
+        ("normal", "normal"),
+        ("bold", "normal"),
+        ("normal", "italic"),
+        ("bold", "italic"),
+    ):
         fit = fit_circular_border_labels(
             top_text="Morrison",
             bottom_text=None,
@@ -73,6 +78,4 @@ def test_border_label_face_changes_measurement_and_paths(tmp_path: Path) -> None
 def test_border_label_equivalent_bold_weights() -> None:
     assert measure_label_metrics(
         text="Morrison", font_family="DejaVu Serif", font_weight="bold"
-    ) == measure_label_metrics(
-        text="Morrison", font_family="DejaVu Serif", font_weight="700"
-    )
+    ) == measure_label_metrics(text="Morrison", font_family="DejaVu Serif", font_weight="700")

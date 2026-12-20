@@ -40,11 +40,13 @@ parameters, and outputs supplied through StageContext.
 
 from __future__ import annotations
 
+import math
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, cast
+from xml.sax.saxutils import quoteattr
 
 import numpy as np
 from PIL import Image
@@ -54,6 +56,10 @@ from lowkey_artifact_builder.engine import (
     StageContext,
 )
 from lowkey_artifact_builder.logging_config import get_logger
+from lowkey_artifact_builder.model.models.artwork.svg_geometry import (
+    SVGGeometryError,
+    partition_visible_colors,
+)
 from lowkey_artifact_builder.tools.inkscape import (
     InkscapeError,
     run,
@@ -470,7 +476,8 @@ def _derive_svg_envelope(
     hole filling, or primary-component selection.
 
     Rendering is used only to obtain the visible silhouette.
-    The authored vector geometry remains unchanged in trace.svg.
+    Native vector geometry and the silhouette share authored user
+    coordinates before registration.
     """
 
     if mode not in {"alpha", "shrink-wrap"}:
@@ -513,10 +520,16 @@ def _derive_svg_envelope(
         if not np.any(envelope):
             raise PrepareError("Could not derive an artwork envelope from the SVG source.")
 
+        try:
+            source_root = ET.parse(source).getroot()
+        except (OSError, ET.ParseError) as exc:
+            raise PrepareError(f"Could not parse source SVG: {source}") from exc
+
         _write_envelope_svg(
             envelope,
             output,
             preserve_all=True,
+            source_root=source_root,
         )
 
     finally:
@@ -1223,6 +1236,11 @@ def _prepare_svg_source(
 
     _assign_native_svg_path_ids(root)
 
+    try:
+        partition_visible_colors(tree)
+    except SVGGeometryError as exc:
+        raise PrepareError(f"Invalid native SVG geometry: {exc}") from exc
+
     _derive_svg_envelope(
         source,
         envelope_output,
@@ -1774,11 +1792,82 @@ def _envelope_path_data(
     return _svg_path_data(exterior)
 
 
+def _svg_envelope_source_coordinates(
+    path_data: str,
+    source_root: ET.Element[str],
+    *,
+    width: int,
+    height: int,
+) -> tuple[str, str]:
+    """Map rendered page-pixel contours back to authored SVG user space.
+
+    The native Vector stage registers source coordinates, not PNG pixels.
+    Invert the root viewBox-to-viewport mapping, including alignment and
+    meet/slice letterboxing, before persisting the Prepare envelope.
+    """
+    view_box = source_root.get("viewBox")
+    if view_box is None:
+        return path_data, f"0 0 {width} {height}"
+
+    try:
+        x, y, box_width, box_height = (float(value) for value in view_box.replace(",", " ").split())
+    except ValueError as exc:
+        raise PrepareError("Native SVG has an invalid viewBox.") from exc
+
+    if (
+        not all(math.isfinite(v) for v in (x, y, box_width, box_height))
+        or box_width <= 0
+        or box_height <= 0
+    ):
+        raise PrepareError("Native SVG has an invalid viewBox.")
+
+    scale_x = width / box_width
+    scale_y = height / box_height
+    offset_x = offset_y = 0.0
+
+    aspect = source_root.get("preserveAspectRatio", "xMidYMid meet").split()
+    if aspect and aspect[0] == "defer":
+        aspect = aspect[1:]
+    align = aspect[0] if aspect else "xMidYMid"
+    if align != "none":
+        mode = aspect[1] if len(aspect) > 1 else "meet"
+        factors = {"Min": 0.0, "Mid": 0.5, "Max": 1.0}
+        if (
+            len(align) != 8
+            or align[0] != "x"
+            or align[4] != "Y"
+            or align[1:4] not in factors
+            or align[5:8] not in factors
+            or mode not in {"meet", "slice"}
+        ):
+            raise PrepareError("Native SVG has an invalid preserveAspectRatio.")
+        scale = min(scale_x, scale_y) if mode == "meet" else max(scale_x, scale_y)
+        scale_x = scale_y = scale
+        offset_x = (width - box_width * scale) * factors[align[1:4]]
+        offset_y = (height - box_height * scale) * factors[align[5:8]]
+
+    # _envelope_path_data emits absolute M/L coordinate pairs and Z.
+    tokens = iter(path_data.split())
+    mapped: list[str] = []
+    for command in tokens:
+        if command == "Z":
+            mapped.append(command)
+            continue
+        pixel_x = float(next(tokens))
+        pixel_y = float(next(tokens))
+        source_x = x + (pixel_x - offset_x) / scale_x
+        source_y = y + (pixel_y - offset_y) / scale_y
+        mapped.append(f"{command} {source_x:.17g} {source_y:.17g}")
+
+    return " ".join(mapped), f"{x:.17g} {y:.17g} {box_width:.17g} {box_height:.17g}"
+
+
 def _write_envelope_svg(
     envelope: np.ndarray,
     output: Path,
     *,
     preserve_all: bool = False,
+    source_root: ET.Element[str] | None = None,
 ) -> None:
     """
     Write the physical artwork envelope as an SVG.
@@ -1787,7 +1876,7 @@ def _write_envelope_svg(
     diagnostic representation.
 
     Native SVG envelopes retain all disconnected boundaries and
-    interior holes as one compound path.
+    interior holes as one compound path in authored SVG user space.
 
     The SVG remains border-only for inspection. Downstream geometry
     consumers may import the closed contours as planar regions.
@@ -1806,6 +1895,21 @@ def _write_envelope_svg(
         preserve_all=preserve_all,
     )
 
+    view_box = f"0 0 {width} {height}"
+    aspect_attribute = ""
+    if source_root is not None:
+        path_data, view_box = _svg_envelope_source_coordinates(
+            path_data,
+            source_root,
+            width=width,
+            height=height,
+        )
+        aspect = source_root.get("preserveAspectRatio")
+        if aspect is not None:
+            # The mapping helper validates alignment; serialize the
+            # presentation attribute with XML escaping.
+            aspect_attribute = f" preserveAspectRatio={quoteattr(aspect)}"
+
     fill_rule = '        fill-rule="nonzero"\n' if preserve_all else ""
 
     svg = (
@@ -1813,7 +1917,7 @@ def _write_envelope_svg(
         '<svg xmlns="http://www.w3.org/2000/svg"\n'
         f'     width="{width}"\n'
         f'     height="{height}"\n'
-        f'     viewBox="0 0 {width} {height}">\n'
+        f'     viewBox="{view_box}"{aspect_attribute}>\n'
         f'  <path d="{path_data}"\n'
         f"{fill_rule}"
         '        fill="none"\n'

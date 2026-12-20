@@ -43,6 +43,7 @@ def _dependency_role(target: ProductRef) -> str:
     return next(iter(roles))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("representation", ["raster", "vector"])
 def test_shape_selects_canonical_svg_and_registered_producer(
     tmp_path: Path, representation: str

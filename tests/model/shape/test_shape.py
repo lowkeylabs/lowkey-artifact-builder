@@ -321,6 +321,12 @@ def test_shape_compose_consumes_structural_partition_parameters() -> None:
         "shape_qr_size",
         "shape_qr_alignment",
         "shape_qr_position",
+        "shape_border_label_font_weight",
+        "shape_border_label_font_style",
+        "shape_top_border_label_font_weight",
+        "shape_top_border_label_font_style",
+        "shape_bottom_border_label_font_weight",
+        "shape_bottom_border_label_font_style",
     }
 
     assert len(compose_stage.parameters) == len(expected_parameters)

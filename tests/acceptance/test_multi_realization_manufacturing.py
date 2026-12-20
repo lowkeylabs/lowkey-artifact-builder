@@ -125,6 +125,7 @@ def _verify_content(root: Path, source: Path, name: str) -> None:
                     assert image.getchannel("A").getpixel((85, 50)) == expected_alpha
 
 
+@pytest.mark.slow
 def test_multi_realization_manufacturing_products(tmp_path: Path) -> None:
     source = _setup(tmp_path)
     targets = _targets(tmp_path)
@@ -148,6 +149,7 @@ def test_multi_realization_manufacturing_products(tmp_path: Path) -> None:
     assert not list((tmp_path / "artifacts").rglob("*.3mf"))
 
 
+@pytest.mark.slow
 def test_source_change_invalidates_all_dependent_realizations(tmp_path: Path) -> None:
     source = _setup(tmp_path)
     targets = _targets(tmp_path)

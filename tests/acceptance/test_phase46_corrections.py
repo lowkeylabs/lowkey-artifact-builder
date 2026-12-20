@@ -77,6 +77,7 @@ def test_raster_3mf_cli_diagnostic(
     assert result.exception is None or isinstance(result.exception, SystemExit)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("variant", ["vector", "charm", "earrings", "shape-vector", "shape-raster"])
 def test_svg_identifiers_are_unique(tmp_path: Path, variant: str) -> None:
     if variant.startswith("shape-"):
@@ -96,6 +97,7 @@ def test_svg_identifiers_are_unique(tmp_path: Path, variant: str) -> None:
     assert not {name: count for name, count in ids.items() if count > 1}
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("representation", ["raster", "vector"])
 def test_canonical_svg_default_presentation_size(tmp_path: Path, representation: str) -> None:
     source = raster_source(tmp_path) if representation == "raster" else vector_source(tmp_path)
