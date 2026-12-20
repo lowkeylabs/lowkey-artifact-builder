@@ -140,7 +140,9 @@ def _page(root: ET.Element[str]) -> tuple[float, float, SVGMatrix]:
 def _validate_element(element: ET.Element[str]) -> None:
     """Keep rendering limited to one image and ordinary geometry, not arbitrary SVG."""
     if element.get("class") or element.get("style", "").strip():
-        raise EmbeddedPNGError("Unsupported CSS styling in embedded PNG SVG; use presentation attributes.")
+        raise EmbeddedPNGError(
+            "Unsupported CSS styling in embedded PNG SVG; use presentation attributes."
+        )
     for name, permitted in (
         ("opacity", {"1", "1.0", "100%"}),
         ("filter", {"none"}),
@@ -159,9 +161,7 @@ def _validate_element(element: ET.Element[str]) -> None:
             raise EmbeddedPNGError(f"Unsupported embedded PNG SVG {name}: {value!r}.")
 
 
-def _image_placement(
-    root: ET.Element[str], target: ET.Element[str]
-) -> SVGMatrix:
+def _image_placement(root: ET.Element[str], target: ET.Element[str]) -> SVGMatrix:
     """Validate the supported document hierarchy and collect the image transform."""
     found: SVGMatrix | None = None
 
@@ -179,7 +179,9 @@ def _image_placement(
         _validate_element(element)
         local = svg_transform_matrix(element.get("transform", ""))
         if element is root and local != SVG_IDENTITY:
-            raise EmbeddedPNGError("Unsupported root SVG transform; use a group or image transform.")
+            raise EmbeddedPNGError(
+                "Unsupported root SVG transform; use a group or image transform."
+            )
         matrix = svg_multiply(parent, local)
         if not all(math.isfinite(n) for n in matrix):
             raise EmbeddedPNGError("Invalid embedded PNG SVG transform.")
@@ -278,10 +280,14 @@ def _output_size(mapping: SVGMatrix, page_w: float, page_h: float) -> tuple[int,
         raise EmbeddedPNGError("Embedded SVG image transform is singular.")
     w, h = page_w / smallest, page_h / smallest
     if not math.isfinite(w) or not math.isfinite(h) or w * h > _MAX_REGISTERED_PIXELS:
-        raise EmbeddedPNGError("Embedded PNG placement requires an excessively large registered page.")
+        raise EmbeddedPNGError(
+            "Embedded PNG placement requires an excessively large registered page."
+        )
     width, height = max(1, round(w)), max(1, round(h))
     if width * height > _MAX_REGISTERED_PIXELS:
-        raise EmbeddedPNGError("Embedded PNG placement requires an excessively large registered page.")
+        raise EmbeddedPNGError(
+            "Embedded PNG placement requires an excessively large registered page."
+        )
     return width, height
 
 
@@ -306,14 +312,20 @@ def _integer_placement(
     if not all(_near(n, round(n)) for n in clip):
         return None
     inverse = (
-        d / det, -c / det, (c * f - d * e) / det,
-        -b / det, a / det, (b * e - a * f) / det,
+        d / det,
+        -c / det,
+        (c * f - d * e) / det,
+        -b / det,
+        a / det,
+        (b * e - a * f) / det,
     )
     left, top, right, bottom = (round(n) for n in clip)
     left, top = max(0, left), max(0, top)
     right, bottom = min(size[0], right), min(size[1], bottom)
     with image.convert("RGBA") as rgba:
-        placed = rgba.transform(size, Image.Transform.AFFINE, inverse, resample=Image.Resampling.NEAREST)
+        placed = rgba.transform(
+            size, Image.Transform.AFFINE, inverse, resample=Image.Resampling.NEAREST
+        )
     if (left, top, right, bottom) == (0, 0, *size):
         return placed
     canvas = Image.new("RGBA", size)
@@ -357,7 +369,9 @@ def _render_page(
             )
             with Image.open(output) as rendered:
                 if rendered.size != size:
-                    raise EmbeddedPNGError("Embedded PNG SVG renderer returned unexpected page dimensions.")
+                    raise EmbeddedPNGError(
+                        "Embedded PNG SVG renderer returned unexpected page dimensions."
+                    )
                 return rendered.convert("RGBA")
         except (InkscapeError, OSError) as exc:
             raise EmbeddedPNGError(f"Could not render embedded PNG SVG: {source}") from exc
@@ -378,7 +392,9 @@ def load_embedded_png(source: Path) -> EmbeddedPNG | None:
     if not images:
         return None
     if b"<!DOCTYPE" in document or b"<?xml-stylesheet" in document:
-        raise EmbeddedPNGError("Unsupported external stylesheet or document type in embedded PNG SVG.")
+        raise EmbeddedPNGError(
+            "Unsupported external stylesheet or document type in embedded PNG SVG."
+        )
     if root.tag != f"{{{SVG_NS}}}svg" or len(images) != 1 or images[0].tag != _IMAGE:
         raise EmbeddedPNGError("Embedded PNG SVG must contain exactly one SVG image.")
     element = images[0]

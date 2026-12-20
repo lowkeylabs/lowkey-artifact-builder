@@ -63,11 +63,14 @@ def _source(
 
 @pytest.mark.parametrize("href", ["href", "xlink:href"])
 def test_full_page_png_is_preserved_byte_for_byte(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, href: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    href: str,
 ) -> None:
     data = _png()
     source = _source(
-        tmp_path, data,
+        tmp_path,
+        data,
         page='width="40mm" height="30mm" viewBox="10 -5 40 30"',
         placement='width="4" height="3" transform="translate(10 -5) scale(10)"',
         href=href,
@@ -89,14 +92,17 @@ def test_full_page_png_is_preserved_byte_for_byte(
 
 def test_native_svg_remains_native(tmp_path: Path) -> None:
     source = tmp_path / "native.svg"
-    source.write_text(f'<svg xmlns="{NS}"><path fill="#000" d="M0 0H10V10Z"/></svg>', encoding="utf-8")
+    source.write_text(
+        f'<svg xmlns="{NS}"><path fill="#000" d="M0 0H10V10Z"/></svg>', encoding="utf-8"
+    )
     assert embedded_png.load_embedded_png(source) is None
 
 
 def test_translated_image_preserves_document_margins_and_alpha(tmp_path: Path) -> None:
     data = _png()
     source = _source(
-        tmp_path, data,
+        tmp_path,
+        data,
         page='width="10" height="8" viewBox="100 200 10 8"',
         placement='x="1" y="2" width="4" height="3"',
         wrap='<g transform="translate(100 200)">{}</g>',
@@ -115,7 +121,8 @@ def test_translated_image_preserves_document_margins_and_alpha(tmp_path: Path) -
 def test_root_letterboxing_is_retained(tmp_path: Path) -> None:
     data = _png()
     source = _source(
-        tmp_path, data,
+        tmp_path,
+        data,
         page='width="8" height="3" viewBox="0 0 4 3"',
     )
     decoded = embedded_png.load_embedded_png(source)
@@ -130,7 +137,9 @@ def test_root_letterboxing_is_retained(tmp_path: Path) -> None:
 def test_rotation_preserves_pixels_and_swaps_page_dimensions(tmp_path: Path) -> None:
     data = _png()
     source = _source(
-        tmp_path, data, page='width="3" height="4" viewBox="0 0 3 4"',
+        tmp_path,
+        data,
+        page='width="3" height="4" viewBox="0 0 3 4"',
         placement='width="4" height="3" transform="translate(3 0) rotate(90)"',
     )
     decoded = embedded_png.load_embedded_png(source)
@@ -144,7 +153,9 @@ def test_rotation_preserves_pixels_and_swaps_page_dimensions(tmp_path: Path) -> 
 def test_slice_clips_to_the_image_viewport(tmp_path: Path) -> None:
     data = _png((6, 3))
     source = _source(
-        tmp_path, data, page='width="6" height="3" viewBox="0 0 6 3"',
+        tmp_path,
+        data,
+        page='width="6" height="3" viewBox="0 0 6 3"',
         placement='x="1" width="4" height="3" preserveAspectRatio="xMinYMin slice"',
     )
     decoded = embedded_png.load_embedded_png(source)
@@ -160,7 +171,9 @@ def test_slice_clips_to_the_image_viewport(tmp_path: Path) -> None:
 @pytest.mark.slow
 def test_nonuniform_image_transform_requires_geometric_resampling(tmp_path: Path) -> None:
     source = _source(
-        tmp_path, _png(), page='width="8" height="3" viewBox="0 0 8 3"',
+        tmp_path,
+        _png(),
+        page='width="8" height="3" viewBox="0 0 8 3"',
         placement='width="4" height="3" transform="scale(2 1)"',
     )
     decoded = embedded_png.load_embedded_png(source)
@@ -185,7 +198,9 @@ def test_nonuniform_image_transform_requires_geometric_resampling(tmp_path: Path
     ],
 )
 def test_unsupported_image_documents_are_rejected(
-    tmp_path: Path, content: str, diagnostic: str,
+    tmp_path: Path,
+    content: str,
+    diagnostic: str,
 ) -> None:
     source = tmp_path / "unsupported.svg"
     source.write_text(f'<svg xmlns="{NS}" viewBox="0 0 4 3">{content}</svg>', encoding="utf-8")
@@ -201,18 +216,27 @@ def _raster_products(tmp_path: Path, source: Path, processing: str) -> dict[str,
             "realizations": {
                 "raster": {
                     "model": "artwork",
-                    "parameters": {"artwork_representation": "raster", "artwork_processing": processing},
+                    "parameters": {
+                        "artwork_representation": "raster",
+                        "artwork_processing": processing,
+                    },
                 }
             },
         },
         project_root=tmp_path,
     )
     target = ProductRef(
-        artifact="embedded", model="artwork", realization="raster",
-        stage="raster_source", product="svg",
+        artifact="embedded",
+        model="artwork",
+        realization="raster",
+        stage="raster_source",
+        product="svg",
     )
     plans = create_build_plans(
-        "embedded", realization="raster", targets=(target,), project_root=tmp_path,
+        "embedded",
+        realization="raster",
+        targets=(target,),
+        project_root=tmp_path,
     )
     assert len(plans) == 1
     plan = plans[0]
@@ -222,7 +246,8 @@ def _raster_products(tmp_path: Path, source: Path, processing: str) -> dict[str,
 
 
 def test_bug01_builds_raster_product_without_rendering_or_tracing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     before = BUG01.read_bytes()
     element = ET.parse(BUG01).getroot().find(f"{{{NS}}}image")
@@ -259,24 +284,35 @@ def test_source_preservation_keeps_the_svg_wrapper(tmp_path: Path) -> None:
             "realizations": {
                 "original": {
                     "model": "artwork",
-                    "parameters": {"artwork_representation": "source", "artwork_processing": "none"},
+                    "parameters": {
+                        "artwork_representation": "source",
+                        "artwork_processing": "none",
+                    },
                 }
             },
         },
         project_root=tmp_path,
     )
     target = ProductRef(
-        artifact="embedded", model="artwork", realization="original",
-        stage="source", product="artifact",
+        artifact="embedded",
+        model="artwork",
+        realization="original",
+        stage="source",
+        product="artifact",
     )
     plans = create_build_plans(
-        "embedded", realization="original", targets=(target,), project_root=tmp_path,
+        "embedded",
+        realization="original",
+        targets=(target,),
+        project_root=tmp_path,
     )
     assert len(plans) == 1
     assert {stage.name for stage in plans[0].stages} == {"source"}
     execute_dependency_build(plans[0])
     product = next(
-        product for stage in plans[0].stages for product in stage.products
+        product
+        for stage in plans[0].stages
+        for product in stage.products
         if product.spec.name == "artifact"
     )
     assert product.path.read_bytes() == before
@@ -287,8 +323,12 @@ def test_remove_background_uses_existing_raster_processing(tmp_path: Path) -> No
     with Image.new("RGBA", (20, 20), "white") as image, BytesIO() as output:
         image.paste((0, 0, 0, 255), (5, 5, 15, 15))
         image.save(output, format="PNG")
-        source = _source(tmp_path, output.getvalue(),
-                         page='viewBox="0 0 20 20"', placement='width="20" height="20"')
+        source = _source(
+            tmp_path,
+            output.getvalue(),
+            page='viewBox="0 0 20 20"',
+            placement='width="20" height="20"',
+        )
     outputs = _raster_products(tmp_path, source, "remove-background")
     with Image.open(outputs["artifact"]) as image:
         assert image.size == (20, 20)
@@ -315,7 +355,8 @@ class _PrepareContext:
 
 
 def test_vector_prepare_uses_same_png_policy_and_envelope(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     with Image.new("RGBA", (30, 30)) as image, BytesIO() as output:
         image.paste((0, 0, 0, 255), (5, 5, 25, 25))
@@ -323,8 +364,7 @@ def test_vector_prepare_uses_same_png_policy_and_envelope(
         payload = output.getvalue()
     png = tmp_path / "customer.png"
     png.write_bytes(payload)
-    svg = _source(tmp_path, payload, page='viewBox="0 0 30 30"',
-                  placement='width="30" height="30"')
+    svg = _source(tmp_path, payload, page='viewBox="0 0 30 30"', placement='width="30" height="30"')
     observed: list[tuple[tuple[int, int], bytes]] = []
 
     def trace(source: Path, target: Path) -> None:

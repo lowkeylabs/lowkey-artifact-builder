@@ -399,10 +399,43 @@ def _polygon_paths(region: BaseGeometry, matrix: Matrix) -> str:
 def partition_visible_colors(tree: ET.ElementTree[ET.Element[str]]) -> None:
     """Partition overlapping opaque fills in document painting order.
 
+    Validate the opaque compositing contract for all native geometry.
     Only interacting paths are rewritten. Both sides of a shared curved
     boundary use the same sampled geometry, avoiding mismatched partitions.
     """
     root = tree.getroot()
+
+    # Unsupported compositing is invalid even when there is no color
+    # partitioning work to do. Validate before either fast-path return.
+    # Strokes have already been normalized into filled vector regions.
+    for element in root.iter():
+        if element.tag == f"{{{SVG_NS}}}style" or element.get("class"):
+            raise SVGGeometryError("Unsupported CSS in native SVG artwork.")
+        for name, default in (
+            ("opacity", "1"),
+            ("fill-opacity", "1"),
+            ("mask", "none"),
+            ("clip-path", "none"),
+            ("filter", "none"),
+            ("mix-blend-mode", "normal"),
+            ("display", "inline"),
+            ("visibility", "visible"),
+            ("stroke", "none"),
+            ("isolation", "auto"),
+        ):
+            value = _style_value(element, name, default)
+            if value == default:
+                continue
+            if name in {"opacity", "fill-opacity"}:
+                if value == "inherit":
+                    # Every ancestor is checked against this same contract.
+                    continue
+                numeric = value[:-1].strip() if value.endswith("%") else value
+                if re.fullmatch(_NUMBER, numeric) is not None and float(numeric) == (
+                    100.0 if value.endswith("%") else 1.0
+                ):
+                    continue
+            raise SVGGeometryError(f"Unsupported {name} in native SVG artwork: {value!r}")
     indexed = _collect_paths(root)
     colors: dict[str, str] = {}
     parents = {child: parent for parent in root.iter() for child in parent}
@@ -442,29 +475,6 @@ def partition_visible_colors(tree: ET.ElementTree[ET.Element[str]]) -> None:
     if not interacting:
         return
 
-    # Do not reinterpret compositing or strokes as opaque filled geometry.
-    for element in root.iter():
-        if element.tag == f"{{{SVG_NS}}}style" or element.get("class"):
-            raise SVGGeometryError("Unsupported CSS in overlapping native SVG artwork.")
-        for name, default in (
-            ("opacity", "1"),
-            ("fill-opacity", "1"),
-            ("mask", "none"),
-            ("clip-path", "none"),
-            ("filter", "none"),
-            ("mix-blend-mode", "normal"),
-            ("display", "inline"),
-            ("visibility", "visible"),
-            ("stroke", "none"),
-            ("isolation", "auto"),
-        ):
-            value = _style_value(element, name, default)
-            if value != default and not (
-                name in {"opacity", "fill-opacity"} and value in {"1.0", "100%"}
-            ):
-                raise SVGGeometryError(
-                    f"Unsupported {name} in overlapping native SVG artwork: {value!r}"
-                )
     if any(re.fullmatch(r"#[0-9a-f]{6}", color) is None for color in colors.values()):
         raise SVGGeometryError("Unsupported fill in overlapping native SVG artwork.")
 
