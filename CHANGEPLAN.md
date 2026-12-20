@@ -76,9 +76,6 @@ semantics merely to support planar SVG features.
 
 | Order | Phase | Consolidates | Primary result |
 | --- | --- | --- | --- |
-| 6C | Native SVG Visible Color Partitioning | Opaque overlapping fills | Disjoint visible color regions |
-| 6B | Stroke-Only and Mixed SVG Geometry | BUG-003 | Registered visible stroke and fill geometry |
-| 6A | Embedded PNG in SVG | BUG-001 | Registered embedded PNG |
 | 7 | Commercial Blank Geometry and SHAPE Variants | Commercial product catalog | Reusable planar blank geometry and decoration-only SVGs |
 | 8 | SHAPE Perimeter Region and SVG Fill | First-class planar Perimeter | Independently dimensioned and colored perimeter region |
 | 9 | SHAPE Placement and Reusable SVG Decorations | Former SHAPE placement/decorations | Multiple independently transformed motif instances |
@@ -86,92 +83,9 @@ semantics merely to support planar SVG features.
 | 11 | Artwork Scaling and Boundary Policies | Artwork enlargement | Explicit enlargement with fixed outer SHAPE boundary |
 | 12 | Hierarchical SVG Manufacturing Project Assembly | Manufacturing project assembly | Grouped SVG containing independently manufacturable Products |
 
-**Dependency policy:**  Completed Phases 1–5 establish canonical ARTWORK SVGs, explicit SHAPE consumption, independent Product selection, residual Base participation, and combined end-to-end manufacturing contract. Phases 6–11 extend supported source and planar composition features; Phase 12 assembles existing Products. Independent defect fixes may move earlier when required for manufacturing correctness, but must not undermine the dependency and Product contracts.
+**Dependency policy:**  Completed Phases 1–5 establish canonical ARTWORK SVGs, explicit SHAPE consumption, independent Product selection, residual Base participation, and combined end-to-end manufacturing contract. Current ARTWORK source interpretation establishes registered embedded PNG, visible native SVG stroke geometry, opaque visible color partitioning, and rejection of unsupported compositing. Phases 7–11 extend planar composition features; Phase 12 assembles existing Products. Independent defect fixes may move earlier when required for manufacturing correctness, but must not undermine the dependency and Product contracts.
 
 ---
-
-## Phase 6 — Broader SVG Source Interpretation
-
-**Status:** ACTIVE — Phase 6A implementation and verification pending.
-
-### Purpose
-
-Accept common forms of valid customer-authored SVG that the existing ARTWORK pipeline does not fully support: embedded PNG, visible strokes, and overlapping opaque filled geometry.
-
-These are distinct testable slices under one source-compatibility phase. Implement and verify them separately.
-
-### Slice A — Embedded PNG in SVG (BUG-001)
-
-**Status:** ACTIVE — combined implementation and regression delivery; operator verification pending.
-
-**\*\*Reproduction:\*\*** `bug01.svg`, an xTool Studio-exported SVG containing a Base64 PNG. Confirm the fixture's location at current HEAD.
-
-**\*\*Required behavior\*\***
-
-1. Recognize one embedded Base64 PNG `<image>` element.
-
-2. Decode it without unnecessary pixel alteration; preserve alpha.
-
-3. Respect document dimensions, `viewBox`, image placement, and applicable transforms.
-
-4. Integrate the image into the established ARTWORK processing path, preserving the selected representation and Realization-specific preparation policy.
-
-5. Preserve standalone PNG and native vector SVG behavior.
-
-6. Provide actionable diagnostics for unsupported cases.
-
-Initially exclude multiple images, mixed image/vector content, external image references, additional raster formats, and general-purpose SVG rendering unless a current permanent specification already requires them.
-
-### Slice B — Stroke-Only and Mixed SVG Geometry (BUG-003)
-
-**Status:** IMPLEMENTED — operator reports 2690 non-slow tests, Ruff and Pyright GREEN at the Phase 6B commit; applicable slow and manufacturing acceptance checks remain to be confirmed.
-
-**\*\*Reproduction:\*\*** `tests/assets/bug02.svg`, a transparent 600 × 600 SVG with a black, unfilled circle stroke touching the canvas boundary. Confirm fixture availability at current HEAD.
-
-**\*\*Required behavior\*\***
-
-1. Interpret visible strokes, not merely filled path interiors.
-
-2. Support supported SVG shapes and paths, including circles, ellipses, rectangles, lines, polylines, and paths.
-
-3. Respect stroke width, color, caps, joins, and transforms.
-
-4. Preserve transparent interiors of unfilled shapes.
-
-5. Support mixed stroke-and-fill geometry without losing either.
-
-6. Preserve registered color semantics, overlap rules, and deterministic manufacturing geometry.
-
-7. Reuse ARTWORK's interpretation machinery; do not implement stroke semantics separately inside SHAPE decorations.
-
-### Slice C — Native SVG Visible Color Partitioning
-
-**Status:** IMPLEMENTED — operator reports 2667 non-slow tests, Ruff and Pyright GREEN at the Phase 6C.1 commit; manufacturing acceptance and applicable slow tests remain to be confirmed.
-
-The revised ARTWORK contract requires visible-region partitioning for supported
-opaque filled geometry. Use `leonard-surfer.svg` and the Trivia Kings reproduction
-if available. This slice precedes 6B and 6A.
-
-Required behavior:
-
-1. Preserve visible authored appearance using painting order, subtracting later opaque geometry from earlier covered color regions.
-2. Preserve registration, logical colors, visible boundaries, and mutually exclusive registered color partitions.
-3. Reject unsupported transparency, compositing, masking, and ambiguous cases with actionable diagnostics.
-4. Preserve existing nonoverlapping SVG behavior and verify deterministic SVG and 3MF manufacturing Products.
-
-### TDD Work
-
-**\*\*RED:\*\*** Add reproduction tests and minimal synthetic cases for each slice, including dimensions, transparency, transforms, deterministic results, and explicit unsupported cases.
-
-**\*\*GREEN:\*\*** Implement the smallest coherent source-interpretation extensions against revised ARTWORK specifications.
-
-**\*\*VERIFY:\*\*** Build representative reproduction fixtures for all three slices through `artifact build`; verify existing PNG, filled SVG, and multicolor behavior; run required tests and quality checks.
-
-### Completion
-
-The supported embedded-image, stroke, and agreed visible color partitioning cases build correctly, produce registered geometry or raster representation as specified, and do not introduce competing SVG semantics.
-
-**---**
 
 ## Phase 7 — Commercial Blank Geometry and SHAPE Variants
 
@@ -579,7 +493,7 @@ These are not additional active phases. Revisit them only when a real manufactur
 - Native `.xs` generation, template modification, archive writing, processing-profile assignment, or integration dependency on `lowkey_xs`.
 - Ring and curved-surface manufacturing; additional 3D formats or crystal-specific geometry unless a demonstrated requirement justifies them.
 - A generalized component-instance framework or new BANNER Model.
-- Multiple embedded raster images, mixed image/vector SVG input, external image links, or arbitrary SVG rendering beyond Phase 6's initial contract.
+- Multiple embedded raster images, mixed image/vector SVG input, external image links, or arbitrary SVG rendering beyond the supported ARTWORK source interpretation contract.
 - Artwork boundary `extend` or `expand` policies.
 - Configurable general-purpose layer ordering when fixed semantic precedence suffices.
 - Automatic assignment of xTool processing parameters from arbitrary SVG groups or colors.
@@ -605,13 +519,17 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Verify Phase 6A — Embedded PNG in SVG — using `tests/assets/bug01.svg`
-and the focused embedded-PNG regressions. Verify source-preserving,
-raster-preserving (including remove-background), and vector-auto behavior,
-plus dependent SHAPE SVG manufacturing Products. Confirm outstanding Phase
-6B and 6C slow/physical manufacturing acceptance checks if not already
-performed. Close out Phase 6 when all three slices and regressions are
-verified; then proceed to Phase 7.
+Begin Phase 7 — Commercial Blank Geometry and SHAPE Variants, starting with
+work and TDD slice 1: establish the normative measured blank geometry,
+attachment exclusion, and reference-only versus decoration/cut contour
+contract. Inspect the current SHAPE definitions, implementation, Variants,
+and tests before proposing normative changes.
+
+Before beginning Phase 7 implementation, confirm any outstanding acceptance
+checks for the completed SVG source interpretation work: rerun the five
+targeted slow tests at current HEAD and inspect representative SVG and
+applicable 3MF manufacturing Products if these checks have not already been
+performed. Address any discovered regression before proceeding.
 
 Follow the operator-managed development prompts. The assistant delivers source
 and tests; the operator executes RED, GREEN and VERIFY locally. No new Model,

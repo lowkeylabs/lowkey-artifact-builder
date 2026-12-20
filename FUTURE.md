@@ -138,9 +138,9 @@ must still be checked for laser-safe coatings, adhesive, and backing.
 ### Optional SVG overlap diagnostics
 
 Report unsupported compositing or invalid registered partitions with source
-object identities and useful intersection information where available. Supported
-opaque painting-order normalization is active Phase 6C work, not a deferred
-feature. Preserve the disjoint registered-color invariant; diagnostics must not
+object identities and useful intersection information where available. Opaque painting-order
+normalization for supported native SVG geometry is implemented; it is not a
+deferred feature. Preserve the disjoint registered-color invariant; diagnostics must not
 permit invalid geometry. Additional diagnostic detail remains deferred.
 
 ## Configuration Authoring and Simplification
