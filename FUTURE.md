@@ -86,6 +86,27 @@ alone must not determine CUT, SCORE, ENGRAVE, or PRINT operations.
 compatibility failures should be expressed. Retain current 3MF behavior unless
 an explicit change is justified.
 
+### Physical Needlepoint Canvas Registration and Printing
+
+The initial NEEDLEPOINT grid, OXS and PNG Products are active CHANGEPLAN Phase
+11 work. Preserve the logical grid independently of any physical canvas scan.
+
+**Goal:** Register a canonical stitch design to measured mesh intersections
+of a real needlepoint canvas, then generate a calibrated raster for direct
+inkjet printing.
+
+**Investigate:** Scanner/camera capture resolution and optical distortion,
+mesh detection, orientation, correspondence, local warping, physical scale,
+print registration, material and ink behavior, and validation against actual
+canvas intersections. Use independent manufacturing studies before selecting
+a registration or printing architecture. Preserve source Artwork and the
+canonical stitch grid; a calibrated output is a derivative, not a replacement
+for the logical stitch pattern or an OXS requirement.
+
+Do not introduce scanner, camera, printer or calibration dependencies into
+the initial Model. Fractional stitches, technique-specific thread consumption
+and additional chart formats remain separate prospective capabilities.
+
 ### Advanced xTool Studio XS packaging and manufacturing automation
 
 Native multi-canvas XS creation from selected current ARTWORK and SHAPE SVG
