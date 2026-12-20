@@ -26,7 +26,7 @@ This CHANGEPLAN contains actionable remaining work, not completed implementation
 
 ## Current Implementation Scope — First-Class ARTWORK and SHAPE Manufacturing Products
 
-**ARTWORK and SHAPE independently publish applicable SVG and 3MF manufacturing Products.** SVG supports planar manufacturing; 3MF supports volumetric manufacturing, including additive manufacturing and compatible subsurface crystal engraving. SVG-only builds must not execute Extrude or Package unnecessarily. External manufacturing applications own equipment, material, operation assignment and fine-tuning. Preserve dimensions, registration and semantic component identity for future assembly, without introducing native XS generation, XS-specific dependencies or machine settings.
+**ARTWORK and SHAPE independently publish applicable SVG and 3MF manufacturing Products.** SVG supports planar manufacturing; 3MF supports volumetric manufacturing, including additive manufacturing and compatible subsurface crystal engraving. SVG-only builds must not execute Extrude or Package unnecessarily. External manufacturing applications own equipment, material, operation assignment and fine-tuning. Preserve dimensions, registration and semantic component identity for assembly. Native XS creation is a Phase 10 application-level packaging capability, independent of ARTWORK and SHAPE execution. Do not introduce XS-specific dependencies into Model or Stage contracts or assign machine settings.
 
 A single Artifact may have several ARTWORK Realizations, such as full-color raster, grayscale raster, traced vector, or color-limited vector, and several SHAPE Realizations, such as printable coaster, raster-engraved coaster, vector-engraved coaster, or Prusa coaster. Each SHAPE Realization must select the upstream ARTWORK Realization whose registered Product it consumes. Reusable configurations belong to Model-scoped Variants; Realizations are Artifact-specific applications of Variants, with supported customizations. Illustrative Realization names are not declarations of existing catalog Variants.
 
@@ -69,21 +69,174 @@ implementation. Preserve Model ownership, registration, logical Product identity
 minimal dependency-driven execution, and existing manufacturing compatibility.
 
 Prioritize correctness and reduced operator time to manufacture. Do not introduce
-speculative Models, frameworks, native XS generation, or physical extrusion
+speculative Models, frameworks, XS-specific Model logic, or physical extrusion
 semantics merely to support planar SVG features.
 
 ## Roadmap and Dependencies
 
 | Order | Phase | Consolidates | Primary result |
 | --- | --- | --- | --- |
+| 7.0 | Self-Contained Artifacts, Flat Libraries, and Context-Aware Workflow | Filesystem ownership, CLI scope, intake and annotation | Portable Artifact directories and safe optional Library management |
 | 7 | Commercial Blank Geometry and SHAPE Variants | Commercial product catalog | Reusable planar blank geometry and decoration-only SVGs |
 | 8 | SHAPE Perimeter Region and SVG Fill | First-class planar Perimeter | Independently dimensioned and colored perimeter region |
 | 9 | SHAPE Placement and Reusable SVG Decorations | Former SHAPE placement/decorations | Multiple independently transformed motif instances |
-| 10 | SHAPE Clipping and Deterministic Planar Composition | Clipping and overlap | Manufacturing-correct planar clipping and precedence |
-| 11 | Artwork Scaling and Boundary Policies | Artwork enlargement | Explicit enlargement with fixed outer SHAPE boundary |
-| 12 | Hierarchical SVG Manufacturing Project Assembly | Manufacturing project assembly | Grouped SVG containing independently manufacturable Products |
+| 10 | Native xTool Studio XS Creation and Multi-Canvas Assembly | XS packaging promoted from FUTURE | One valid XS document containing independently selectable manufacturing Products on separate canvases |
+| 11 | SHAPE Clipping and Deterministic Planar Composition | Clipping and overlap | Manufacturing-correct planar clipping and precedence |
+| 12 | Artwork Scaling and Boundary Policies | Artwork enlargement | Explicit enlargement with fixed outer SHAPE boundary |
+| 13 | Hierarchical SVG Manufacturing Project Assembly | Manufacturing project assembly | Grouped SVG containing independently manufacturable Products |
 
-**Dependency policy:**  Completed Phases 1–5 establish canonical ARTWORK SVGs, explicit SHAPE consumption, independent Product selection, residual Base participation, and combined end-to-end manufacturing contract. Current ARTWORK source interpretation establishes registered embedded PNG, visible native SVG stroke geometry, opaque visible color partitioning, and rejection of unsupported compositing. Phases 7–11 extend planar composition features; Phase 12 assembles existing Products. Independent defect fixes may move earlier when required for manufacturing correctness, but must not undermine the dependency and Product contracts.
+**Dependency policy:**  Completed Phases 1–5 establish canonical ARTWORK SVGs, explicit SHAPE consumption, independent Product selection, residual Base participation, and combined end-to-end manufacturing contract. Current ARTWORK source interpretation establishes registered embedded PNG, visible native SVG stroke geometry, opaque visible color partitioning, and rejection of unsupported compositing. Phase 7.0 aligns Artifact ownership, context resolution and intake with the revised architecture while preserving the manufacturing contracts. Phases 7–9 extend planar geometry and reusable SVG decorations. Phase 10 assembles completed Products into a native XS project, independently of later clipping, boundary-policy and hierarchical SVG assembly work. Phases 11–12 extend registered composition and Phase 13 addresses neutral hierarchical SVG assembly. Independent defect fixes may move earlier when required for manufacturing correctness, but must not undermine the dependency and Product contracts.
+
+---
+
+## Phase 7.0 — Self-Contained Artifacts, Flat Libraries, and Context-Aware Workflow
+
+**Status:** OPEN — Normative ownership and context direction established;
+implementation, migration, CLI and manufacturing verification pending.
+
+### Purpose
+
+Keep LAB's curated Artifact management while letting an operator work directly
+beside the Artifact's configuration and manufacturing Products. A Library is
+an optional, explicitly initialized collection of immediate Artifact children,
+not the operator's customer project hierarchy. Both Library-managed and
+standalone Artifacts have the same self-contained layout. Customer and source
+name conventions (e.g. `leonard-surfer`) remain opaque identifiers; do not
+parse them or introduce customer metadata/business logic.
+
+Keep private manufacturing Libraries independent of software repositories and
+public Studio publication. Do not automatically publish, transfer or expose
+customer files.
+
+### Target layout and workflow
+
+```text
+library/
+├── .artifact-library.toml
+└── leonard-surfer/
+    ├── originals/
+    │   └── surfer.svg
+    ├── artifact.svg
+    ├── artifact.toml
+    ├── shape_coaster.svg
+    ├── artwork/
+    └── shape/
+```
+
+A standalone Artifact is the same `leonard-surfer/` directory without the Library
+parent. No Library-level `originals/` or intermediate `artifacts/` layer is
+required. In both contexts, the source and original paths are Artifact-relative.
+Source-less Artifacts remain supported.
+
+```bash
+artifact init
+artifact create --source=downloads --artifact-id=leonard-surfer
+cd leonard-surfer
+artifact build --realization=shape_coaster --product=svg
+```
+
+For standalone intake, navigate to the intended directory and use
+`artifact create --source=downloads`. CREATE must explicitly confirm
+initialization in an unrecognized directory; it does not silently create a
+Library or Artifact in a software repository. Immediately after successful
+CREATE the operator can edit annotated `artifact.toml` before BUILD.
+
+### Architectural boundaries
+
+- Use the explicit Library identity marker and valid Artifact configuration to
+  identify context. Recognize the legacy layout for compatibility/migration, but
+  never accidentally initialize or mutate it. No mandatory customer hierarchy,
+  storage database or separate standalone Model/engine.
+- Separate context resolution and logical Product identity from path resolution.
+  Preserve existing Model, Variant, Realization, Stage, Product and dependency
+  semantics; preserve Model-scoped Variant selection, canonical Realizations,
+  independent SVG and 3MF targets and minimal Stage execution.
+- Legacy Library-root BUILD with canonical `shape_coaster` already generates an
+  89 mm SVG from source-only configuration and implicit default vector Artwork.
+  Operator verified a clean SVG build without `--product` and no 3MF output.
+  Credit this behavior; test it in both new contexts rather than inventing new
+  default bindings. Preserve explicit raster/vector producer selection, existing
+  explicit overrides, and source-less Artifacts.
+- CREATE owns registration, original preservation and working source/config
+  initialization; BUILD owns manufacturing only. Reuse existing annotation, not
+  a second parameter or template system. No changes to ARTWORK geometry,
+  SHAPE composition or manufacturing Stage semantics merely to relocate files.
+- Keep selection and CLEAN scoped. A focused invocation is equivalent to explicit
+  Artifact selection from the Library root; sibling dependencies are resolved
+  through the Library's logical graph, not through broad CLI mutation. A
+  standalone Artifact cannot implicitly discover a producer outside its scope.
+
+### Work and TDD slices
+
+1. **Context identity and resolution.** Establish valid markers, standalone and
+   Library Artifact recognition, direct-child discovery, empty Library handling
+   and invalid/ambiguous/nested path diagnostics. Add explicit idempotent INIT;
+   detect existing legacy layout and distinguish it from unrelated directories.
+   Warn about initialization in software repository roots. No ordinary command
+   may create or delete state in an unrecognized context. Resolve the marker
+   validity/schema and legacy recognition rules before RED.
+2. **Artifact-local source ownership and paths.** Centralize resolution of
+   Artifact-relative source/original paths, Stage paths and publication paths.
+   Preserve original bytes and filename, working source and source-less
+   configuration. CREATE initializes editable Artifact directories before BUILD;
+   from a Library create a direct child; from an unrecognized directory confirm
+   creation of a standalone Artifact in the current directory. No overwrite,
+   accidental nested Artifact, unsafe path escape or partial valid state.
+   Do not alter Product semantics.
+3. **Explicit migration and compatibility.** Specify a preview/conflict
+   preflight and operator-controlled migration of old `originals/` and
+   `artifacts/<id>/` into flat Artifact-owned layout. Cover materialized and
+   nonmaterialized registrations (including source-less), collisions, unrelated
+   files, backups/recovery, repeat attempts, authored comments and values,
+   logical cross-Artifact dependencies and existing published/Stage Products.
+   Preserve original bytes and verify destination ownership before removing old
+   paths; never silently migrate or delete legacy state. Define safe transitional
+   behavior for old config paths, shared workspace defaults and freshness records;
+   do not report stale Products as current. Keep legacy operation available until
+   verified migration is possible. Select the explicit migration command syntax
+   before implementing it.
+4. **Context-aware commands and dependency scope.** Parameterize the equivalent
+   root and focused SHOW, CONFIG, COLORS, BUILD and CLEAN workflows. Bare BUILD
+   at Library root remains status; at Artifact root it selects that Artifact.
+   Keep broad selectors at Library root and reject contradictory explicit IDs.
+   Test explicit cross-Artifact bindings, standalone self-dependencies, missing
+   external producers, inherited configuration, dry-run/read-only behavior,
+   scoped cleaning and preservation of original, working and unrelated files.
+   Reuse the engine and resolver rather than introducing parallel build systems.
+5. **Interactive source intake.** Add `--source=downloads` and
+   `--source=pictures` for Windows file selection (including supported WSL host
+   interaction). Resolve standard folders and selected paths through a small
+   platform boundary, using the Studio Builder workflow as guidance without a
+   runtime dependency on it. A selected external file is copied without
+   removing the external original. Test cancellation, host unavailable, path
+   conversion, supported formats, alias versus literal paths, collisions and
+   validation before mutation. Keep literal-path and Library batch intake.
+6. **Default CREATE annotation.** Invoke existing inactive annotation by default;
+   support explicit `--annotate` and `--no-annotate`. Preserve authored values and
+   comments, no repeated references, no active default duplication, and no
+   manufacturing execution. Review useful organization for editing ridge widths,
+   label typography and shared glyph sizing before adding annotation features.
+   Do not create separate templates or independent per-label glyph sizes.
+7. **VERIFY the end-to-end workflow.** Demonstrate clean SVG and PNG source-only
+   coaster builds in the new Library and standalone contexts with no manual
+   producer table, minimal dependency execution and no unintended 3MF generation.
+   Verify explicit raster selection and customized labels/ridges with selected
+   configuration; assess a concise explicit raster workflow only if a real gap
+   remains. Test incremental reuse, relative paths, same logical identities,
+   cross-Artifact COIN and applicable 3MF regression behavior, migration of a
+   representative legacy Library and scoped cleanup. Run the focused and non-slow
+   suites, Ruff and Pyright locally; inspect representative manufacturing Products
+   in xTool Studio and applicable 3MFs. Reconcile the target-versus-current
+   documentation after operator verification.
+
+### Completion
+
+Operators can initialize an optional flat Library, register and immediately edit
+an Artifact, work in its root with no repeated Artifact ID, or create a standalone
+Artifact with the same layout. Existing Libraries can be migrated safely.
+Manufacturing Product and dependency behavior is preserved; Artifact-owned
+source data cannot be removed by generated-state maintenance. No new customer
+management or publishing subsystem is introduced.
 
 ---
 
@@ -98,64 +251,7 @@ and sparse Variant configuration. Distinguish decorating existing blanks from
 manufacturing objects from stock. Do not introduce material-specific Models,
 new physical extrusion semantics or machine operation assignment.
 
-### Slice 7.0 — Source-to-coaster command workflow
-
-Make the ordinary SVG or PNG intake-to-coaster SVG workflow require only
-source registration and one explicitly selected manufacturing build:
-
-```bash
-artifact create --source=leonard-surfcity.svg --artifact-id=leonard-surfcity
-artifact build leonard-surfcity --product=svg --realization=shape_coaster
-```
-
-The same workflow must work for PNG intake. The initial Artifact configuration
-may contain only its managed `source` and `original` paths. Credit existing
-canonical Realization discovery, Variant defaults, and dependency planning:
-`shape.coaster` is the registered Variant, `shape_coaster` its canonical
-Realization, and the Variant already supplies `shape_size = 89`. The existing
-implicit same-Artifact default ARTWORK producer supplies vector geometry.
-Confirm these capabilities end to end before changing production code.
-
-**Contract and boundaries**
-
-- CREATE owns source registration; it must not manufacture Products or seed
-  redundant Realization tables, model declarations, defaults, or self-referential
-  dependency bindings solely to make a canonical build possible.
-- BUILD resolves the explicitly requested canonical Realization, effective
-  Variant values and appropriate same-Artifact ARTWORK dependency through the
-  existing registry, configuration and dependency planner. It must not require
-  intermediate ARTWORK builds, rewrite authored configuration, or execute
-  unrelated extrusion and packaging for an SVG-only request.
-- Preserve the current vector-default behavior for both PNG and SVG sources,
-  including Phase 6 source interpretation. Raster-preserving output is a
-  deliberate alternative, not an automatic switch based on file extension.
-  Preserve explicit ARTWORK producer selection, including raster, custom named
-  Realizations and cross-Artifact bindings. Review whether a concise, explicit
-  raster selection workflow needs additional CLI support; settle its syntax and
-  scope before implementation rather than adding a second dependency mechanism.
-- Keep Variant and Realization identities distinct. A dotted Variant name is
-  not a Realization alias; improve selection diagnostics for this common mistake
-  if necessary. Preserve existing canonical identifiers and Product paths.
-- Keep configuration sparse: only materialize authored overrides (such as a
-  nondefault size, labels, or explicit producer selection), and preserve
-  existing precedence, comments, and independent Realization state.
-
-**RED / GREEN / VERIFY**
-
-First reproduce the two-command workflow with freshly registered SVG and PNG
-fixtures and no manually authored Model or Realization tables. Check canonical
-Realization resolution, effective 89 mm size, implicit upstream vector producer,
-canonical registered SVG output, SVG-only dependency closure, unchanged sparse
-configuration, incremental reuse, and explicit producer and parameter overrides.
-Check meaningful diagnostics for incorrect Realization selectors. Credit any
-existing coverage and implement only demonstrated gaps. Reconcile CLI help,
-examples, and architecture/configuration specifications where necessary. Run
-focused and applicable non-slow tests, Ruff and Pyright locally; verify both
-representative SVG Products in xTool Studio.
-
 ### Work and TDD slices
-
-After Slice 7.0:
 
 1. Specify authoritative measured blank dimensions, reference boundaries,
    attachment exclusions and decoration-only SVG behavior. Preserve existing
@@ -185,7 +281,6 @@ implementation or feature tests for configuration-only Variants.
 
 ### Completion
 
-The ordinary source-to-coaster SVG workflow requires no manual default configuration.
 The planar blank catalog is independently buildable using registered SVG
 Products, with measured geometry and explicit decoration versus stock-cutting
 semantics. Ring and curved-surface manufacturing remain deferred to FUTURE.md.
@@ -240,9 +335,9 @@ Perimeter is a first-class, independently registered SHAPE planar region control
 
 ### Purpose
 
-Allow SHAPE to incorporate externally authored decorative SVG motifs—stars, diamonds, flourishes, serifs, filigree, and similar geometry—as independently positioned instances. Reuse one source at multiple positions without copying source files or creating separate ARTWORK Realizations.
+Allow SHAPE to incorporate externally authored decorative SVG motifs—stars, diamonds, flourishes, serifs, filigree, scrollwork, and similar geometry—as independently positioned instances. Reuse one source at multiple positions without copying source files or creating separate ARTWORK Realizations.
 
-This combines the former placement-contract and reusable-decoration phases: placement should be defined only to the extent needed by a real decoration use case.
+This combines the former placement-contract and reusable-decoration phases: placement should be defined only to the extent needed by a real decoration use case. A bounded, authored scrollwork SVG on an existing circular coaster is a useful first acceptance fixture; reuse a source at multiple positions without requiring a new BANNER Model. Boundary-crossing or overlapping decoration behavior belongs to Phase 11.
 
 ### Architectural Boundaries
 
@@ -290,7 +385,105 @@ Reusable SVG decorations participate in SHAPE manufacturing with independent tra
 
 **---**
 
-## Phase 10 — SHAPE Clipping and Deterministic Planar Composition
+## Phase 10 — Native xTool Studio XS Creation and Multi-Canvas Assembly
+
+**Status:** OPEN — Feasibility, normative packaging contract, implementation,
+and xTool Studio verification pending.
+
+### Purpose
+
+Reduce the manual transfer of independently manufacturable SVG Products into
+xTool Studio. Create a native `.xs` project containing selected ARTWORK and
+SHAPE SVG Products, initially one independently named canvas per selected
+Artifact/Realization Product. Support a two-sided cork coaster or several
+coaster designs in one project without reinterpreting source artwork or
+requiring an extra manufacturing Model.
+
+Example (logical selection; exact CLI syntax is to be specified):
+
+```text
+leonard-coasters.xs
+├── Canvas: leonard-surfer
+│   └── leonard-surfer / shape_coaster / SVG
+└── Canvas: leonard-surfcity
+    └── leonard-surfcity / shape_coaster / SVG
+```
+
+### Architectural boundaries
+
+- ARTWORK and SHAPE own canonical geometry and manufacturing Products; native
+  XS assembly consumes them as Products. It must not reconstruct SHAPE
+  composition, convert logical identity into machine operations, or add
+  XS-specific Stages, Model dependencies or a LASER Model.
+- Resolve explicitly selected Artifact/Realization/Product identities within the
+  active Library or standalone context. Preserve deterministic canvas naming,
+  ordering and duplicate-selection handling without parsing customer identity.
+  A standalone Artifact may supply multiple applicable Realizations; no
+  implicit discovery or mutation outside its scope.
+- Bring only requested applicable Products current through ordinary
+  dependency-driven execution when needed; reuse current Products and avoid
+  unrelated Extrude or Package execution. Native XS creation is explicit and
+  not a side effect of ordinary BUILD of an SVG or 3MF.
+- Preserve physical dimensions, source orientation, registration, authored
+  logical colors, object/component identity and independently selectable cut
+  contours, labels, ridges, Artwork, Perimeter and supported decorations.
+  Include the selected content in a self-contained XS output; do not rely on
+  private machine paths, missing external resources or customer metadata.
+- xTool Studio and the operator own device selection, material, processing
+  operation assignments and settings. Do not automatically assign laser power,
+  speed, passes, line density, or infer CUT/ENGRAVE/PRINT from colors. Do not
+  overwrite original source, authored Product or existing XS output silently.
+- Native XS assembly must remain separate from standard SVG and 3MF generation.
+  An unsupported XS version, missing optional packaging capability or
+  unsupported selected representation must produce an actionable diagnostic,
+  not invalidate neutral Products.
+
+### Work and TDD slices
+
+1. **Feasibility and fixtures.** Reload the existing read-only `lowkey_xs`
+   investigation in `lowkeylabs/studies`. Examine authentic operator-provided
+   single- and multi-canvas XS fixtures, separately selectable object groups
+   and SVG/raster content. Establish the actual format/version, object identity,
+   coordinate units, embedded resources, required metadata, and safe write/read
+   round-trip. Compare template-based assembly with independent generation;
+   select a feasible capability before implementation. Do not invent a format
+   or claim compatibility merely because an archive can be opened.
+2. **Normative packaging and selection contract.** Define the smallest explicit
+   CLI/application assembly operation, selected Product references, default and
+   explicit canvas names, order, destination/output ownership, overwrite
+   behavior, supported XS version and validation. Update permanent architecture
+   and CLI specifications before RED. Keep optional format-adapter dependencies
+   outside Model execution. Start with canonical SVG; 3MF or other embedded
+   manufacturing payloads require a distinct demonstrated contract.
+3. **RED / GREEN assembly.** Use controlled fixtures to test correct selection,
+   one canvas per Product, stable names/order, aspect ratio and dimensions,
+   independent registered component identities, supported vector/raster payload
+   preservation, embedded resource completeness, incremental input build/reuse,
+   no unrelated manufacturing, invalid selection/version, output collision and
+   failure without a partial published project. Implement only missing packaging
+   behavior using the existing Product resolver and application boundaries.
+4. **VERIFY.** Operator opens the two-coaster XS in the targeted xTool Studio
+   version, switches canvases, verifies each design's physical dimensions
+   (including representative 89 mm coasters), position/orientation, independent
+   object selection, source colors and expected cut/engrave/print preparation.
+   Verify separately a decorated/perimeter SVG and an applicable raster-containing
+   SVG if supported. Confirm existing independent SVG and 3MF workflows and run
+   focused and non-slow tests, Ruff and Pyright locally. Record actual software
+   compatibility; if feasibility or importer verification fails, narrow or defer
+   the unsupported case rather than claim native XS completion.
+
+### Completion
+
+The operator can explicitly produce a verified native multi-canvas XS project
+from selected current manufacturing Products, including two independent
+coaster SVG designs, without manually importing each one. Neutral SVG and 3MF
+Products, geometry ownership and machine-setting boundaries remain unchanged.
+Advanced XS processing profiles, machine automation, multi-object operation
+assignment and unsupported formats remain deferred.
+
+---
+
+## Phase 11 — SHAPE Clipping and Deterministic Planar Composition
 
 **\*\*Status:\*\*** OPEN — Specification and implementation pending.
 
@@ -350,7 +543,7 @@ Supported clipping and overlap cases have documented, deterministic planar manuf
 
 **---**
 
-## Phase 11 — Artwork Scaling and Boundary Policies
+## Phase 12 — Artwork Scaling and Boundary Policies
 
 **\*\*Status:\*\*** OPEN — Specification and implementation pending.
 
@@ -370,7 +563,7 @@ The initial policy is **\*\*clip\*\***. More expansive boundary behavior is defe
 
 - Do not automatically enlarge the authoritative Shape envelope, alter `shape_size`, or change the outer cut contour when Artwork grows.
 
-- Reuse the placement, clipping, and composition contracts from Phases 9 and 10.
+- Reuse the placement, clipping, and composition contracts from Phases 9 and 11.
 
 - Do not implement `extend` or `expand` without a separate manufacturing specification.
 
@@ -408,7 +601,7 @@ Explicit Artwork enlargement is manufacturing-correct under the `clip` policy, a
 
 **---**
 
-## Phase 12 — Hierarchical SVG Manufacturing Project Assembly
+## Phase 13 — Hierarchical SVG Manufacturing Project Assembly
 
 **\*\*Status:\*\*** OPEN — Architectural review, specification, and implementation pending.
 
@@ -468,7 +661,7 @@ Each product or product face has an independent position within the project work
 
 - Do not assume SVG IDs, colors, or groups automatically create XTS processing layers.
 
-- Do not depend on native `.xs` generation or undocumented XTS metadata.
+- Keep neutral hierarchical SVG output independent of the Phase 10 XS writer and undocumented XTS metadata. Reuse common Product selection/assembly mechanisms where appropriate, but do not require SVG assembly as a prerequisite for XS creation.
 
 - Preserve standalone SVG and 3MF manufacturing behavior.
 
@@ -540,6 +733,30 @@ Multiple existing Products can be imported as one manufacturing SVG, remain inde
 
 **---**
 
+## Roadmap review and priorities
+
+The operator selected Phase 7.0, commercial blank geometry (Phase 7),
+Perimeter (Phase 8) and authored reusable SVG scrollwork/decorations (Phase 9)
+as the early sequence, followed by native XS creation in Phase 10. Existing
+circular, square and polygon Shapes already suffice for initial Perimeter
+geometry; the Perimeter is an independent planar filled band, not a new raised
+physical ridge. Existing Outer Ridge compatibility remains explicit contract
+work.
+
+Phase 9 initially verifies bounded motifs with independent identities and
+transforms. General clipping/overlap belongs to Phase 11; Phase 12 depends on
+that placement and clipping work. Parametric ribbon/scroll geometry with
+integrated text (BANNER) remains deferred in FUTURE.
+
+Phase 10 reduces manual imports by packaging already-current neutral Products.
+It does not depend on the neutral hierarchical SVG assembly of Phase 13.
+Re-evaluate actual need for Phase 13 following native XS acceptance rather than
+preemptively deleting the distinct neutral assembly capability.
+
+Grayscale processing, full-color printing/print-and-cut and additional
+ARTWORK processing remain candidates for subsequent prioritization, not active
+implementation slices merely by this review.
+
 ## Deferred Work and Explicit Non-Goals
 
 These are not additional active phases. Revisit them only when a real manufacturing requirement justifies a separate specification and plan:
@@ -548,7 +765,7 @@ These are not additional active phases. Revisit them only when a real manufactur
 - **Depth-map grayscale compatibility validation:** compare an ARTWORK depth map's actual minimum/maximum grayscale values with existing SHAPE component fills (for example `shape_outer_ridge_color`, `shape_border_fill_color`, and `shape_label_color`), warn about or reject specifically defined incompatible depth relationships, and preserve intended component heights. Do not add depth-specific SHAPE parameters by default.
 - **Depth-map xTool manufacturing calibration:** verify whether xTool Studio treats vector SVG grayscale fills and embedded grayscale rasters consistently, including the relationship between luminance, power, passes, and physical material removal. A grayscale value does not itself guarantee a particular removal depth.
 - Native height-field-to-mesh or 3MF relief generation, if future manufacturing needs it. Ordinary raster-preserving SHAPE SVG composition must not depend on it.
-- Native `.xs` generation, template modification, archive writing, processing-profile assignment, or integration dependency on `lowkey_xs`.
+- Native XS creation is active Phase 10 work. Advanced processing-profile assignment, machine automation, unsupported native payloads and mandatory XS dependencies within Model execution remain deferred. Evaluate any optional packaging adapter or template mechanism during Phase 10 feasibility.
 - Ring and curved-surface manufacturing; additional 3D formats or crystal-specific geometry unless a demonstrated requirement justifies them.
 - A generalized component-instance framework or new BANNER Model.
 - Multiple embedded raster images, mixed image/vector SVG input, external image links, or arbitrary SVG rendering beyond the supported ARTWORK source interpretation contract.
@@ -577,20 +794,22 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Begin Phase 7 — Commercial Blank Geometry and SHAPE Variants, starting with
-Slice 7.0: verify and simplify the ordinary source-to-coaster command workflow.
-Inspect the current CLI, canonical Realization resolution, dependency binding,
-Variant defaults, and tests before proposing production changes. Then proceed
-with measured blank geometry and reference-only versus decoration/cut contours.
+Begin Phase 7.0, starting with the explicit Library/Artifact context contract
+and resolution tests. Inspect current configuration root resolution, Artifact
+discovery, source ingestion, materialization and CLI scope before proposing
+source changes. Credit the operator's verified clean canonical coaster SVG
+workflow. The existing layout remains the implementation baseline until the
+migration and scoped transition have been verified; do not reorganize
+production customer files simply by adopting this plan.
 
-Before beginning Phase 7 implementation, confirm any outstanding acceptance
-checks for the completed SVG source interpretation work: rerun the five
-targeted slow tests at current HEAD and inspect representative SVG and
-applicable 3MF manufacturing Products if these checks have not already been
-performed. Address any discovered regression before proceeding.
+Confirm any outstanding acceptance checks for the completed SVG source
+interpretation work: rerun the five targeted slow tests at current HEAD and
+inspect representative SVG and applicable 3MF manufacturing Products if these
+checks have not already been performed. Address discovered regressions.
 
 Follow the operator-managed development prompts. The assistant delivers source
 and tests; the operator executes RED, GREEN and VERIFY locally. No new Model,
-Variant, engine policy, depth-map processing or native XS work is required.
+depth-map processing, native XS work or publishing integration is required
+for Phase 7.0.
 
 No implementation work is authorized merely by adopting this plan.

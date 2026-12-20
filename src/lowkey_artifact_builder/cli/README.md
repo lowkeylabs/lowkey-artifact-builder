@@ -8,6 +8,11 @@ System terminology, relationships, and invariants are defined by
 
 `ARCHITECTURE.md`. This document does not redefine them.
 
+**Transition:** the Library/standalone layout and context-aware command contract
+below define the Phase 7.0 target, not capabilities already implemented at HEAD.
+Until migration and implementation are verified, use the existing legacy
+Library-root commands documented in the repository README.
+
 ## Operator goal
 
 The primary CLI workflow is simple:
@@ -60,33 +65,37 @@ customization, color selection, or maintenance is needed. They should
 
 not become mandatory ceremony before routine manufacturing.
 
-## Working directory
+## Working directory and contexts
 
-The CLI operates on the current working directory as the project root.
+The CLI resolves the current working directory before performing application
+operations. It recognizes:
 
-A project may contain:
+- a Library root identified by a valid `.artifact-library.toml`;
+- a Library Artifact root identified by `artifact.toml` and belonging to its
+  immediate parent Library;
+- a standalone Artifact root identified by `artifact.toml` without a Library
+  parent; or
+- an unrecognized directory.
 
--   root-level PNG or SVG files awaiting intake;
+A Library directly contains Artifact directories (no enclosing `artifacts/`
+layer or shared `originals/`). Each Artifact owns `originals/`, its working
+source, configuration and generated Products. Paths in `artifact.toml` are
+Artifact-relative. The same Artifact layout and manufacturing contracts apply
+with or without a Library. Artifact IDs are opaque directory-derived logical
+identifiers; naming conventions have no customer or business semantics.
 
--   `originals/`, containing preserved Artifact registrations and source
+Ordinary commands require a valid context; do not silently create a Library or
+Artifact in a source-code repository or an arbitrary directory. Invalid,
+conflicting, nested or malformed contexts, and unrecognized legacy layouts,
+require an actionable diagnostic. No mutation is allowed outside established
+ownership except during explicit INIT or confirmed standalone CREATE.
+Legacy layout recognition and explicit migration must preserve existing
+Artwork and Products; no implicit rearrangement.
 
-    artwork; and
-
--   `artifacts/`, containing materialized Artifact state and generated
-
-    Products.
-
-The operator should not need to create internal directories before using
-
-the CLI. Missing collection directories normally represent empty
-
-collections rather than errors.
-
-Artifact registration and Artifact materialization are distinct. An
-
-Artifact may be registered under `originals/` before
-
-`artifacts/\<artifact_id>/artifact.toml` exists.
+A focused Artifact context is equivalent to selecting that Artifact explicitly
+from its Library root. An explicit conflicting ID or a Library-wide selector
+in a focused context is rejected rather than expanding the scope.
+Output paths must be resolvable from the operator's current directory.
 
 ## Presentation
 
@@ -114,9 +123,7 @@ path, warning, prompt, or actionable error should remain simple when a
 
 table would add visual weight without helping the operator.
 
-Operator-facing Product paths should be relative to the project root
-
-when practical.
+Operator-facing Product paths should be relative to the invocation directory when practical, or absolute when necessary to unambiguously identify a Product.
 
 Reusable application operations remain independent of terminal
 
@@ -198,73 +205,86 @@ implementation-level skip.
 
 ## Commands
 
+### `artifact init`
+
+INIT establishes the current directory as an explicitly managed Artifact
+Library, initially containing its Library identity marker and no Artifacts.
+It is idempotent in an already initialized valid Library. It refuses to
+initialize within an existing Library or Artifact, or silently adopt a legacy
+layout. Warn when the requested location is a software Git working tree; require
+explicit acknowledgment of the risk before initializing there. Existing private
+Git-managed Libraries remain usable.
+
+```text
+artifact init
+```
+
 ### `artifact create`
 
-Registers Artifact identity and ingests source artwork. CREATE does not
+CREATE establishes a complete editable Artifact context, including
+`artifact.toml`, the preserved original under the Artifact's `originals/`,
+and canonical working source `artifact.<extension>` when a source participates.
+It does not manufacture Products.
 
-materialize Artifact workspaces or manufacture Products.
-
-With no options:
-
-```text
-
-artifact create
-
-```
-
-CREATE inspects the intake state, including registered Artifacts and
-
-root-level PNG and SVG sources available for ingestion.
-
-To ingest one PNG or SVG using its filename stem as the Artifact ID:
+From a Library root:
 
 ```text
-
 artifact create --source lilo.png
-
 artifact create --source logo.svg
-
-```
-
-To assign the Artifact ID explicitly:
-
-```text
-
 artifact create --artifact-id baird-lilo --source lilo.png
-
-```
-
-To ingest all eligible root-level PNG and SVG sources:
-
-```text
-
 artifact create --all-sources
-
+artifact create --artifact-id blank-coaster
 ```
 
-A source-less Artifact may be registered explicitly:
+New Library Artifacts are direct children of the Library. An explicit Artifact
+ID selects the child name; otherwise a selected source's filename stem is
+the default. Batch intake retains the currently supported source formats and
+requires validation of target identities before creating them. Source-less
+Artifacts are valid. CREATE with no options inspects intake state, not an
+implicit request to register all sources or initialize a directory.
+
+For a standalone Artifact, enter the intended directory first:
 
 ```text
-
-artifact create --artifact-id blank-coaster
-
+artifact create --source lilo.png
 ```
 
-Successfully ingested source artwork is preserved under `originals/`
+If the directory is unrecognized, present its absolute path and request explicit
+confirmation before any filesystem mutation. Outside a Library, the current
+directory name establishes the standalone Artifact ID; a conflicting explicit
+ID or a batch selector is rejected. Without an affirmative acknowledgment,
+including noninteractive invocations with no supported explicit acknowledgment,
+no files or directories are created. A source-selection cancellation also
+leaves the directory unchanged. Existing Artifacts are protected from implicit
+recreation or source replacement.
 
-using the canonical Artifact identity and original source format. For example,
+For interactive intake, the reserved source selectors:
 
-`logo.svg` registered as `ornament` is preserved as `originals/ornament.svg`.
+```text
+artifact create --source=downloads --artifact-id=leonard-surfer
+artifact create --source=pictures
+```
 
-An Artifact has at most one registered source. An existing PNG or SVG
+open a Windows file-selection dialog rooted in the user's Downloads or Pictures
+folder on a supported Windows/WSL host. Reuse the established Studio Builder
+intake experience without introducing a runtime dependency on that application.
+A conventional selected path is passed through the same validated intake path
+as a literal source path. Missing host capabilities and unsupported formats
+are actionable errors; cancellation is non-destructive. Preserve source bytes
+and original filename; copy external selected files without deleting or
+renaming the source outside the Artifact. A literal path may disambiguate a
+local file named like a reserved selector. Source format does not establish
+a second Artifact identity.
 
-registration must not be silently overwritten or duplicated by intake of
+By default CREATE invokes the same inactive parameter annotation mechanism
+as CONFIG, so the operator can immediately edit the resulting `artifact.toml`.
+`--annotate` explicitly enables the default and `--no-annotate` opts out.
+Do not persist redundant active defaults or introduce a separate template
+system. Preserve authored configuration and comments. Annotation failure or
+canceled intake must not result in a falsely valid initialized Artifact.
 
-another source format with the same Artifact identity. CREATE owns registration and
-
-source ingestion; BUILD owns Artifact workspace materialization and
-
-manufacturing.
+CREATE owns identity, original preservation and editable working source/config
+initialization. BUILD owns Stage execution and Product generation.
 
 ### `artifact show`
 
@@ -282,7 +302,7 @@ SHOW is read-only. It does not materialize missing work or modify
 
 persistent Artifact state.
 
-#### Workspace inventory
+#### Library inventory
 
 With no Artifact ID:
 
@@ -300,7 +320,7 @@ For each Artifact, the summary accounts for its effective Realizations
 
 and their established manufacturing states, including current, stale,
 
-and not built. Registered but unmaterialized Artifacts remain visible.
+and not built. Valid source-less Artifacts remain visible. During migration, legacy registered but unmaterialized Artifacts must also remain discoverable.
 
 #### Artifact inspection
 
@@ -515,7 +535,7 @@ BUILD makes requested manufacturing Products current using
 
 dependency-driven incremental execution.
 
-Bare BUILD is a read-only project-status operation:
+Bare BUILD at a Library root is a read-only Library-status operation:
 
 ```text
 
@@ -531,9 +551,9 @@ artifact build baird-lilo --realization shape_ornament
 
 ```
 
-Without `--realization`, explicitly selected Artifacts are built across
-
-their effective Realizations:
+Without `--realization`, explicitly selected Artifacts (including the implicit
+current Artifact in a focused context) are built across their effective applicable
+Realizations:
 
 ```text
 
@@ -541,7 +561,7 @@ artifact build baird-lilo
 
 ```
 
-To incrementally build every effective Realization of every project
+To incrementally build every effective Realization of every Library
 
 Artifact:
 
@@ -563,7 +583,7 @@ artifact build baird-lilo --realization shape_ornament --rebuild
 
 ```
 
-To clean and rebuild every effective Realization of every project
+To clean and rebuild every effective Realization of every Library
 
 Artifact:
 
@@ -678,9 +698,7 @@ source-to-manufacturing-Product workflow.
 
 ### `artifact clean`
 
-CLEAN removes generated Products while preserving persistent Artifact
-
-configuration and Artifact-owned inputs.
+CLEAN removes only known generated Products and managed build state while preserving persistent Artifact configuration, preserved originals, working source inputs, unrelated files, and the Library marker.
 
 Clean generated Products for one Artifact:
 
@@ -706,9 +724,9 @@ artifact clean --realization shape_ornament
 
 ```
 
-With no Artifact ID or Realization, CLEAN targets all existing Artifacts
-
-and asks for confirmation:
+At a Library root, with no Artifact ID or Realization, CLEAN targets all
+existing Artifacts and asks for confirmation. At an Artifact root the same bare
+command is scoped only to that Artifact:
 
 ```text
 
@@ -716,7 +734,7 @@ artifact clean
 
 ```
 
-For unattended project-wide cleaning:
+For unattended Library-wide cleaning:
 
 ```text
 
@@ -730,45 +748,29 @@ from source image to a manufacturing Product.
 
 ## Scope
 
-Commands operating on existing Artifacts use the narrowest scope
+All ordinary commands use context resolution before selection and mutation.
 
-appropriate to their purpose.
+| Invocation | Library root | Artifact root |
+| --- | --- | --- |
+| `artifact show` | Library inventory | Current Artifact |
+| `artifact config` | Existing Library discovery/scoping | Current Artifact |
+| `artifact colors` | Existing Library discovery/scoping | Current Artifact |
+| `artifact build` | Read-only status | Build current Artifact's applicable Realizations |
+| `artifact clean` | All Artifacts, with confirmation | Current Artifact |
+| `COMMAND --realization NAME` | Existing Library-wide semantics where supported | Current Artifact, selected Realization |
+| `COMMAND ID --realization NAME` | Explicit Artifact/Realization | Same current Artifact only; differing ID is an error |
 
-Common scope patterns include:
+Existing Library-root scope and confirmation semantics remain intact unless
+explicitly changed here. Bulk selectors such as `--build-all`, `--rebuild-all`
+and intake `--all-sources` are Library-root operations; they must not expand
+a focused or standalone context. Explicit dependency resolution may build
+required siblings within the Library; it does not grant broad command scope.
+A standalone Artifact must not discover or mutate sibling Artifacts outside
+its own scope. Read-only inspection and `--dry-run` must not create state.
 
-```text
+## Empty Libraries and errors
 
-COMMAND
-
-    project-wide or discovery scope, where supported
-
-COMMAND baird-lilo
-
-    Artifact baird-lilo
-
-COMMAND --realization shape_ornament
-
-    that Realization across applicable Artifacts, where supported
-
-COMMAND baird-lilo --realization shape_ornament
-
-    that Realization of baird-lilo
-
-```
-
-Individual commands support only the scopes meaningful to their
-
-operation. Omitting an Artifact ID does not universally mean "all
-
-Artifacts"; for example, bare BUILD reports project status rather than
-
-requesting project-wide manufacturing. Explicit project-wide BUILD
-
-execution uses `--build-all` or `--rebuild-all`.
-
-## Empty projects and errors
-
-Broad discovery over an empty project is normally successful. For
+Broad discovery over an initialized empty Library is normally successful. For
 
 example:
 
@@ -782,7 +784,7 @@ may report that no Artifacts exist without producing an error or
 
 traceback.
 
-Missing collection directories alone should not produce tracebacks.
+The absence of Artifact children is not an error. An unrecognized context is not an empty Library and must not be silently initialized.
 
 An explicitly requested Artifact or Realization that does not exist is
 
@@ -803,6 +805,11 @@ not be indiscriminately converted into ordinary operator errors.
 ## Common workflows
 
 ### New customer artwork (PNG or SVG)
+
+For a Library, initialize once with `artifact init` and run CREATE from its root.
+For a standalone Artifact, navigate to the intended directory and explicitly
+confirm CREATE. In either case the annotated configuration is available before
+BUILD.
 
 For a specific incoming image:
 

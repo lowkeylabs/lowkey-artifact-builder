@@ -20,7 +20,9 @@ See [CHANGEPLAN.md](CHANGEPLAN.md) for remaining work and [FUTURE.md](FUTURE.md)
 
 ## Typical workflow
 
-Place customer artwork in the project root and register it:
+**Current implementation (before Phase 7.0):** use a private manufacturing
+working directory separate from the LAB source repository and the public Studio
+notebook. Place customer artwork in that working directory and register it:
 
 ```bash
 artifact create --source smith-dog.png
@@ -44,9 +46,33 @@ The two Product requests are alternatives according to the manufacturing require
 
 Use `artifact build --build-all` to bring all effective Realizations up to date. The CLI also provides inspection, configuration, color analysis, and maintenance commands. See the [CLI README](src/lowkey_artifact_builder/cli/README.md) for command contracts and examples, or run `artifact --help`.
 
+### Target workflow — Phase 7.0
+
+The next architecture uses flat, explicitly initialized Artifact Libraries
+and standalone Artifacts with identical internal layouts. Each Artifact owns
+its original artwork, working source, annotated configuration and Products.
+The following commands describe the target after Phase 7.0 is implemented,
+not current HEAD behavior:
+
+```bash
+mkdir leonard-coasters
+cd leonard-coasters
+artifact init
+artifact create --source=downloads --artifact-id=leonard-surfer
+cd leonard-surfer
+artifact build --realization=shape_coaster --product=svg
+```
+
+Edit `artifact.toml` before BUILD when customization is needed. In a directory
+that is not a Library or Artifact, CREATE with a source may instead initialize
+a standalone Artifact after explicit confirmation. Existing Libraries use the
+explicit migration workflow when implemented; do not move or delete originals
+manually as part of this documentation update.
+
 ## Core concepts
 
-- **Artifact:** named source and configuration context; the original source is preserved independently of generated Products.
+- **Artifact:** named source and configuration context; the original source is preserved independently of generated Products. The Phase 7.0 target is an independently usable directory.
+- **Artifact Library:** optional flat collection of Artifacts (Phase 7.0 target); not a business/customer hierarchy or publication repository.
 - **Model:** reusable manufacturing recipe that owns its Features, parameters, Variants, Stages and Products.
 - **Variant:** Model-scoped reusable configuration expressed as sparse overrides over Model defaults.
 - **Realization:** application of a Variant to an Artifact, optionally customized; each has independent configuration and Product state. Registered Variants provide canonical Realizations without explicit declarations.

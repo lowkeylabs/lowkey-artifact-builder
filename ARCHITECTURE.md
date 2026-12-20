@@ -236,10 +236,10 @@ nydeli:artwork:artwork_default:vector:colors
 
 may identify a Product belonging to the canonical `artwork_default` Realization produced by applying the `artwork.default` Variant to Artifact `nydeli`.
 
-Its files might currently exist beneath:
+Its canonical Stage files are resolved beneath the Artifact root, for example:
 
 ```text
-artifacts/nydeli/artwork/artwork_default/30-vector/
+<library>/nydeli/artwork/artwork_default/30-vector/
 ```
 
 The logical reference is architectural. The physical path is resolver policy.
@@ -289,31 +289,64 @@ and execution semantics must not depend on a particular user interface.
 
 # 4. Terminology
 
-## 4.1 Workspace
+## 4.1 Artifact Library and resolution context
 
-A Workspace is a configured project containing source material, Artifacts, Models, and generated Products.
+An Artifact Library (Library) is an explicitly initialized, optional collection
+of zero or more independent Artifacts. Its immediate child Artifact directories
+are named by their opaque Artifact IDs. The Library is identified by a valid
+`.artifact-library.toml` marker. A Library is not a customer entity, manufacturing
+object, Model catalog, or public Studio notebook.
 
-Workspace-wide configuration is stored in `workspace.toml`.
+The term Workspace in internal interfaces describes an effective resolution
+scope, not a required directory or a distinct manufacturing entity. A scope
+contains either the Artifacts of one Library or one standalone Artifact. Any
+existing workspace-level configuration contract (including `workspace.toml`)
+must remain a shared-defaults mechanism, independent of the Library marker.
+Preserve ordinary configuration precedence during the layout transition; a
+standalone Artifact has no implicit Library-provided defaults. Moving between
+scopes may change inherited configuration and therefore Product freshness.
 
 ## 4.2 Artifact
 
-An Artifact is a named source and configuration context identified by an `artifact_id`.
+An Artifact is a named source and configuration context identified by an
+`artifact_id`. It is a first-class, independently usable directory identified by
+its valid `artifact.toml`. Each Artifact owns its original source, working source,
+configuration, Realizations, manufacturing Products and intermediate build
+state. A source-less Artifact is also valid.
 
 Examples:
 
 ```text
 john
-skylar
 nydeli
-family-2026
-mydog
+leonard-surfer
+morrison-front
 ```
 
-An Artifact is not a Model, manufactured object, Variant, Realization, or final Product.
+The Artifact ID is an opaque, operator-selected identifier, normally the
+directory name; for Library intake it may default to the selected source's file
+stem. Naming conventions such as customer-artwork carry no semantics within LAB.
+Do not split or infer customer metadata from an Artifact ID. LAB does not manage
+customer identities or organizational hierarchies. IDs must be validated and
+unambiguous within their resolution scope. Standalone Artifact identity derives
+from its directory name. Changing a directory's name can change identity; do
+not silently rewrite logical dependencies.
 
-An Artifact may provide source material used by multiple Models and Variants, and may consume Products associated with other Artifacts.
+An Artifact is not a Model, manufactured object, Variant, Realization, or final
+Product. An Artifact may provide source material used by multiple Models and
+Variants, and may consume Products associated with other Artifacts within its
+Library. A standalone Artifact can use its own Products and Realizations without
+a Library. Implicit discovery outside the active scope is prohibited.
 
-Artifact configuration may customize the application of a Variant. Such customizations affect the resulting Realization. They do not define a new Variant and do not change the Realization's originating Variant.
+Artifact configuration may customize the application of a Variant. Such
+customizations affect the resulting Realization. They do not define a new Variant
+and do not change the Realization's originating Variant.
+
+Library membership does not change the internal layout or manufacturing behavior
+of an Artifact. Manufacturing directories and software repositories are
+independent of any publication repository. Customer artwork, Products and
+configuration are private by default; publication is an explicit operator action,
+not a manufacturing Stage or automatic synchronization.
 
 ## 4.3 Model
 
@@ -770,7 +803,7 @@ may represent the `vector:colors` Product of canonical Realization `artwork_defa
 The architecture does not require a particular number of colon-separated fields. It requires that:
 
 1. references are logical;
-2. references are globally unambiguous within a Workspace;
+2. references are unambiguous within the effective Library or standalone Artifact resolution scope;
 3. references do not contain generated filesystem paths;
 4. parsing and formatting are centralized;
 5. filesystem organization may change without changing Product semantics.
@@ -828,41 +861,102 @@ The resolver does not determine which Stages should execute.
 
 # 12. Filesystem Layout
 
-Generated Products should mirror logical ownership.
-
-Conceptually:
-
-```text
-artifacts/
-└── <artifact_id>/
-    ├── artifact.png
-    ├── artifact.toml
-    │
-    └── <model>/
-        └── <realization>/
-            └── <stage-id>-<stage-name>/
-                └── products...
-```
-
-Generated Products are owned by a Realization and therefore materialize beneath that Realization's identity. The Variant's local name is not a substitute for Realization identity.
-
-For example:
+The canonical layout is Artifact-local. A Library has no mandatory intermediate
+`artifacts/` layer and no Library-level `originals/` collection.
 
 ```text
-artifacts/
-└── nydeli/
-    └── artwork/
-        └── artwork_default/
-            ├── 10-prepare/
-            ├── 20-raster/
-            ├── 30-vector/
-            ├── 40-extrude/
-            └── 50-package/
+<library>/
+├── .artifact-library.toml
+├── leonard-surfer/
+│   ├── originals/
+│   │   └── surfer.svg
+│   ├── artifact.svg
+│   ├── artifact.toml
+│   ├── shape_coaster.svg
+│   ├── artwork/
+│   │   └── artwork_default/
+│   │       └── 30-vector/
+│   │           └── products.json
+│   └── shape/
+│       └── shape_coaster/
+│           └── 20-compose/
+│               └── artifact.svg
+└── leonard-surfcity/
+    └── ...
 ```
 
-Additional named Realizations of the same Variant occupy distinct Realization namespaces.
+A standalone Artifact has exactly the same internal layout as
+`<library>/leonard-surfer/`, without a Library parent. Each Artifact preserves
+the original customer-supplied source format and filename under its own
+`originals/` directory, and creates a canonical working source
+`artifact.<extension>` alongside its `artifact.toml`. Paths to Artifact-owned
+sources in configuration are relative to that Artifact root, not the current
+working directory or Library root. For example:
 
-The filesystem materializes logical ownership; it does not define the domain model.
+```toml
+source = "artifact.svg"
+original = "originals/surfer.svg"
+```
+
+CREATE establishes the Artifact directory, configuration and source inputs
+together, with annotations by default (inactive comments). A source-less
+Artifact needs a valid configuration but no source files. BUILD owns Stage
+execution and Product publication, not ordinary Artifact initialization. The
+operator can edit configuration before the first build.
+
+Generated Products are owned by a Realization and materialize under that
+Realization's identity in the Model/Realization/Stage hierarchy; conveniently
+published SVG and 3MF Products are exposed at the Artifact root. The Variant's
+local name is not a substitute for Realization identity. The filesystem
+materializes logical ownership; it does not define the domain model.
+
+## 12.1 Context resolution and initialization
+
+The application resolves the current directory as a Library root, an Artifact
+root belonging to its immediate parent Library, a standalone Artifact root,
+or an unrecognized directory. Recognition uses valid persistent configuration
+and marker state, not the presence of arbitrary artwork or directory names.
+A Library discovers only its immediate valid Artifact children. Unrelated
+files and directories are not managed. Ambiguous, nested or malformed managed
+contexts must be diagnosed; symlinks or path traversal must not escape scope.
+
+INIT explicitly creates a Library in the current directory and is idempotent
+for an existing valid Library. It does not manufacture Products, create
+Artifact directories, or initialize a Library within an Artifact or another
+Library. CREATE from a Library root registers a new immediate child Artifact;
+CREATE with an explicit source from an otherwise unrecognized directory may
+establish the current directory as a standalone Artifact only after explicit
+operator acknowledgment. Unknown or malformed contexts must not be silently
+initialized, and ordinary commands must not modify them. An existing
+Artifact is not re-created or overwritten implicitly. Source selection or
+confirmation cancellation must not modify managed files.
+
+A command invoked at a Library Artifact root resolves the same Artifact and
+Library as explicitly selecting that Artifact from the Library root.
+Commands invoked at a standalone Artifact root resolve only that Artifact.
+Bulk commands from a focused context may not silently widen their scope.
+Cross-Artifact dependencies within a Library retain explicitly resolved
+producer identities. Moving an Artifact outside a Library must not silently
+retarget missing dependencies. Scope resolution, path resolution and input
+validation are shared application responsibilities, not Model rules.
+
+## 12.2 Migration and ownership safety
+
+The legacy layout contains Library-level `originals/` and `artifacts/`
+collections and permits a registered original without a materialized Artifact
+directory. It is not the target layout. Provide explicit recognition and
+a non-destructive, operator-controlled migration before removing legacy support.
+Move or copy only verified owned resources, preserve exact originals, Artifact
+IDs, source-less and unmaterialized registrations, authored configuration and
+logical dependency references, and reconcile relative paths and build state.
+Reject collisions or ambiguous ownership before mutation. Do not silently
+initialize, flatten, relocate or delete a legacy Library. Validate migrated
+Products and fingerprints; stale outputs must not be represented as current.
+
+CLEAN deletes only known generated Products and build state in the selected
+scope, never preserved originals, working source inputs, authored configuration,
+unrelated files or the Library marker. A failed or declined operation must not
+leave a directory falsely identified as an initialized Artifact or Library.
 
 ------------------------------------------------------------------------
 
@@ -884,7 +978,7 @@ Products generated by separate Realizations occupy separate namespaces.
 
 ## 13.4 Artifact-level inputs remain artifact-level
 
-Inputs and configuration belonging to the Artifact as a whole remain at the Artifact level and should not be unnecessarily copied into every Realization.
+Inputs and configuration belonging to the Artifact as a whole remain at the Artifact level and should not be unnecessarily copied into every Realization. Original and working source ownership is Artifact-local regardless of Library membership.
 
 ## 13.5 Path construction is centralized
 
@@ -1031,9 +1125,9 @@ Explicit ProductRefs remain available for advanced composition and producer sele
 
 Discovering the Variants and Realizations available to an Artifact does not by itself request execution.
 
-An unqualified build of an Artifact selects the `default` Variant of the Artifact's effective Model and therefore executes that Variant's canonical Realization.
+Build scope is an application-level selection distinct from discovery. The CLI contract defines when an Artifact is explicitly or implicitly selected and whether its eligible Realizations are selected together or individually. Selecting a Model's `default` Variant specifically selects that Variant's canonical Realization.
 
-Execution scope may otherwise be selected explicitly:
+Execution scope may be selected explicitly:
 
 - selecting a specific Variant requests that Variant's canonical Realization;
 - selecting a specific Realization requests that Realization;
@@ -1263,7 +1357,7 @@ A consumer depends upon the required Product, not completion of the producer's e
 
 Dependencies may cross Artifact boundaries.
 
-`artifact_id` is therefore one coordinate in a Workspace-wide dependency graph.
+`artifact_id` is therefore one coordinate in a Library-scoped dependency graph. A standalone Artifact has a single-Artifact scope and can resolve its own Realizations and Products. Cross-Library dependencies and arbitrary external discovery are not established by this architecture.
 
 ------------------------------------------------------------------------
 
@@ -1574,7 +1668,7 @@ Every Model Variant available to an Artifact has a corresponding canonical Reali
 
 ## Invariant 31 --- Discovery and execution selection are distinct
 
-Discovering a Variant or its corresponding canonical Realization does not by itself request execution. An unqualified Artifact build selects the `default` Variant of the Artifact's effective Model; other execution scopes may select a Variant, a Realization, or all Variants explicitly.
+Discovering a Variant or its corresponding canonical Realization does not by itself request execution. Execution scope follows application command semantics, not the existence of canonical Realizations. A selected Variant, Realization or set of eligible Realizations retains its established logical identity.
 
 ## Invariant 32 --- Observable, presentation-independent execution
 
@@ -1585,6 +1679,25 @@ Execution semantics must not depend upon presentation or observer policy.
 Configuration validation applies to Stages required by the Execution Plan.
 
 Historical configuration and source inputs used only to produce an already-current persistent Product do not need to remain valid for that Product to be reused.
+
+------------------------------------------------------------------------
+
+## Invariant 34 --- Artifact-local resource ownership
+
+Original and working source, configuration and generated state are owned by the
+Artifact directory. Library membership does not alter its internal layout.
+
+## Invariant 35 --- Scope precedes mutation
+
+Resolve and validate the active Library or Artifact before selecting or mutating
+state. INIT and confirmed standalone CREATE are the explicit initialization
+exceptions. Focused commands cannot silently widen scope.
+
+## Invariant 36 --- Explicit safe migration
+
+Layout transitions preserve original bytes, authored configuration and logical
+identities. Migration is explicit, conflict-checked and recoverable; CLEAN
+cannot remove protected inputs or unrelated files.
 
 ------------------------------------------------------------------------
 
@@ -1643,6 +1756,28 @@ Artifact `mydog` may customize the canonical Realization of `shape.ornament` wit
 Registered artwork from multiple Artifacts is composed into a larger design and used by another Realization.
 
 Only required upstream Products are realized.
+
+### Case H --- Equivalent Library and standalone Artifact
+
+An Artifact created in a Library and an equivalent standalone Artifact both
+retain local originals, configuration and Product state. Resolving the same
+Library Artifact from its own directory or from the Library root yields the
+same logical Product references and materialized paths. A standalone Artifact
+needs no Library to build from its own source.
+
+### Case I --- Context and ownership safety
+
+Unrecognized or malformed contexts do not acquire managed filesystem state
+through ordinary inspection, build or cleaning. Cancellation of initialization
+or intake is non-destructive. Focused cleaning cannot delete sibling Artifact
+state, originals, configuration or unrelated files.
+
+### Case J --- Legacy Library migration
+
+A Library containing source-backed, source-less, and unmaterialized registered
+Artifacts migrates to the flat layout without losing original bytes, authored
+configuration, Artifact identities, or logical dependencies. Conflicts are
+reported before mutation; migrated Product freshness is verified.
 
 If a proposed resolver, filesystem layout, Model definition, Variant definition, ProductRef, or planner cannot cleanly represent all of these cases, the design should be reconsidered before implementation.
 

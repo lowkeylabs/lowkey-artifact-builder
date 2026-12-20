@@ -59,11 +59,11 @@ source
 
 Supported customer source formats are PNG, JPEG (`.jpg`, `.jpeg`), and SVG.
 
-An Artifact retains its original customer-supplied source content and format alongside artifact.toml, using the canonical filename artifact with the original file extension (.png, .jpg, .jpeg, or .svg). The source is not replaced by a normalized representation.
+An Artifact owns its original customer-supplied source content and original format in its local `originals/` directory. Its canonical working source alongside `artifact.toml` uses the filename `artifact` with the original file extension (.png, .jpg, .jpeg, or .svg). Neither source is replaced by a normalized representation. Original and working source paths are Artifact-relative regardless of Library membership.
 
 Source format does not establish a separate Artifact identity. An Artifact has at most one registered source, and a new source does not silently replace an existing registration.
 
-The build system materializes the original source into the Artifact workspace before Artwork processing begins. Artwork Stages consume this materialized source through the build-engine context rather than depending on its original filesystem location.
+CREATE establishes the preserved original and working source before the first build. Artwork Stages consume the working source through the build-engine context rather than depending on its original filesystem location, Library membership, or the operator's current directory. The legacy registration/materialization workflow is a migration concern, not an alternative ARTWORK interpretation path.
 
 The selected `artwork_representation` determines the required registered Product. The selected `artwork_processing` independently determines the processing strategy.
 

@@ -47,6 +47,9 @@ manufacturing pipelines.
 
 ****Unresolved:**** Geometry and typography contract, parameters, Products,
 registration, and integration. No detailed BANNER implementation is planned.
+Externally authored scrollwork and flourish SVGs are covered by the active
+SHAPE reusable-decoration phase instead; do not require a BANNER Model merely
+to place existing SVG geometry.
 
 ## Representation, color, and manufacturing outputs
 
@@ -83,30 +86,21 @@ alone must not determine CUT, SCORE, ENGRAVE, or PRINT operations.
 compatibility failures should be expressed. Retain current 3MF behavior unless
 an explicit change is justified.
 
-### xTool Studio XS packaging
+### Advanced xTool Studio XS packaging and manufacturing automation
 
-****Goal:**** Produce an xTool Studio `.xs` project from registered ARTWORK or SHAPE SVG or 3MF Products, with
-independently configurable objects for printing, engraving, scoring, and
-cutting as supported by the target software and machine.
+Native multi-canvas XS creation from selected current ARTWORK and SHAPE SVG
+Products has been promoted to CHANGEPLAN Phase 10. That phase includes format
+feasibility, safe write/read verification, explicit Product selection, and
+xTool Studio acceptance. The existing read-only `lowkey_xs` investigation in
+`lowkeylabs/studies` is a starting point, not proof of a supported writer.
 
-****Preserve:**** One authoritative composed design, physical dimensions, common
-coordinate system, object/component identity, and exact print/cut registration.
-The outside cut boundary must be independently assignable from printable
-ridges and Artwork. SHAPE remains authoritative for its geometry; packaging
-must not reimplement SHAPE composition. Retiring the LASER Model does not imply
-removing existing SHAPE SVG output.
-
-****Unresolved:**** Actual `.xs` file structure, whether one SVG with groups is
-sufficient or separate embedded objects/documents are needed, machine-operation
-metadata, and xTool Studio import behavior. Inspect real `.xs` projects
-containing independently configured PRINT and CUT objects before designing
-packaging. Do not assume the XS format or its capabilities.
-
-The `lowkeylabs/studies` repository contains the read-only `lowkey_xs`
-investigation. Future work may evaluate template-based XS modification before
-independent project generation. Neither integration with that package nor XS
-writing, processing profiles or machine settings is an active requirement.
-SVG and 3MF remain independently useful Products.
+Deferred beyond that initial contract are richer machine/material profiles,
+automatic assignment of PRINT/CUT/ENGRAVE/SCORE operations, calibrated
+processing settings, additional native payload types (including applicable 3MF
+where demonstrated), layout/nesting automation, and broader version or template
+support. The operator and external manufacturing applications own these
+decisions. Preserve neutral SVG and 3MF outputs, physical dimensions, object
+identity, independent cut-contour selection and print/cut registration.
 
 ### Curved blanks and subsurface manufacturing
 
@@ -147,7 +141,7 @@ permit invalid geometry. Additional diagnostic detail remains deferred.
 
 ### Goal
 
-Extend LAB's basic parameter annotation capability into a comprehensive configuration-authoring workflow that helps operators understand, customize, and simplify Artifact and Realization configuration.
+Extend LAB's basic parameter annotation capability into a comprehensive configuration-authoring workflow that helps operators understand, customize, and simplify Artifact and Realization configuration. Default inactive annotation at CREATE and focused Artifact context are active Phase 7.0 work, not deferred capabilities.
 
 ### Potential capabilities
 

@@ -253,21 +253,11 @@ Or without activating it:
 uv run artifact --help
 ```
 
-As commands are added to the project, they will be available beneath the
-`artifact` command.
-
-The planned command structure includes commands such as:
-
-```bash
-artifact models
-artifact config
-artifact plan <artifact_id>
-artifact build <artifact_id>
-artifact status <artifact_id>
-artifact clean <artifact_id>
-```
-
-Not all commands shown above may be implemented during early development.
+Run manufacturing commands only in a private manufacturing directory rather
+than the software checkout. The implemented commands include `create`, `show`,
+`config`, `colors`, `build`, and `clean`. Refer to the CLI README for command
+contracts and CHANGEPLAN for pending Phase 7.0 initialization and context
+changes.
 
 
 ## Updating Dependencies
@@ -282,60 +272,26 @@ The generated `uv.lock` file should be committed to the repository so that
 development and testing environments can be reproduced consistently.
 
 
-## Generated Artifacts
+## Manufacturing directories
 
-`lowkey-artifact-builder` stores all generated build products beneath:
+Keep private manufacturing data outside the LAB source-code repository and
+any public Studio publication repository. Installation and development do not
+initialize a manufacturing Library.
 
-```text
-artifacts/
-```
+At current HEAD, use a dedicated manufacturing working directory with
+`originals/` and `artifacts/<artifact_id>/`; generated SVG and 3MF Products are
+published at the Artifact root. Stage Products occupy
+`<model>/<realization>/<stage-id>-<stage-name>/` within the Artifact directory.
 
-The final build product for an artifact is:
+The Phase 7.0 target is a flat Library, explicitly initialized with
+`artifact init`, or a standalone Artifact. Each Artifact owns its local
+`originals/`, working source, configuration, published Products and Stage state.
+Do not apply this target layout manually before the migration contract and
+implementation are verified. Refer to ARCHITECTURE and the CLI README for the
+normative target and CHANGEPLAN for implementation status.
 
-```text
-artifacts/<artifact_id>.3mf
-```
-
-Intermediate and reviewable build products are stored beneath:
-
-```text
-artifacts/<artifact_id>/
-```
-
-For example:
-
-```text
-artifacts/
-├── clean_bg_house.3mf
-│
-└── clean_bg_house/
-    ├── holder/
-    │   ├── model.scad
-    │   └── model.stl
-    │
-    ├── labels/
-    │   ├── source.svg
-    │   ├── paths.svg
-    │   └── model.stl
-    │
-    └── artwork/
-        └── ...
-```
-
-The artifact directory structure identifies the artifact and build stage,
-allowing intermediate files within a stage to use consistent names such as:
-
-```text
-model.scad
-model.stl
-source.svg
-paths.svg
-mask.png
-```
-
-Generated products under `artifacts/` should not be committed to the
-repository.
-
+Do not commit private customer artwork, configuration or generated
+manufacturing Products to the software or public notebook repository.
 
 ## Documentation
 
@@ -382,9 +338,7 @@ artifact products.
 Generated artifact state is intentionally separate from Python development
 state and is managed by the artifact builder itself.
 
-The artifact filesystem follows this convention:
-
-```text
-artifacts/<artifact_id>/     intermediate and reviewable products
-artifacts/<artifact_id>.3mf  final ready-to-slice product
-```
+Use LAB's scoped CLEAN operation for generated manufacturing state, not Python
+development cleanup. Preserve original and working artwork, authored
+configuration and unrelated operator files. The filesystem contract is defined
+in ARCHITECTURE and the CLI README.
