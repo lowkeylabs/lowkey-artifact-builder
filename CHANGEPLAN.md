@@ -98,7 +98,64 @@ and sparse Variant configuration. Distinguish decorating existing blanks from
 manufacturing objects from stock. Do not introduce material-specific Models,
 new physical extrusion semantics or machine operation assignment.
 
+### Slice 7.0 — Source-to-coaster command workflow
+
+Make the ordinary SVG or PNG intake-to-coaster SVG workflow require only
+source registration and one explicitly selected manufacturing build:
+
+```bash
+artifact create --source=leonard-surfcity.svg --artifact-id=leonard-surfcity
+artifact build leonard-surfcity --product=svg --realization=shape_coaster
+```
+
+The same workflow must work for PNG intake. The initial Artifact configuration
+may contain only its managed `source` and `original` paths. Credit existing
+canonical Realization discovery, Variant defaults, and dependency planning:
+`shape.coaster` is the registered Variant, `shape_coaster` its canonical
+Realization, and the Variant already supplies `shape_size = 89`. The existing
+implicit same-Artifact default ARTWORK producer supplies vector geometry.
+Confirm these capabilities end to end before changing production code.
+
+**Contract and boundaries**
+
+- CREATE owns source registration; it must not manufacture Products or seed
+  redundant Realization tables, model declarations, defaults, or self-referential
+  dependency bindings solely to make a canonical build possible.
+- BUILD resolves the explicitly requested canonical Realization, effective
+  Variant values and appropriate same-Artifact ARTWORK dependency through the
+  existing registry, configuration and dependency planner. It must not require
+  intermediate ARTWORK builds, rewrite authored configuration, or execute
+  unrelated extrusion and packaging for an SVG-only request.
+- Preserve the current vector-default behavior for both PNG and SVG sources,
+  including Phase 6 source interpretation. Raster-preserving output is a
+  deliberate alternative, not an automatic switch based on file extension.
+  Preserve explicit ARTWORK producer selection, including raster, custom named
+  Realizations and cross-Artifact bindings. Review whether a concise, explicit
+  raster selection workflow needs additional CLI support; settle its syntax and
+  scope before implementation rather than adding a second dependency mechanism.
+- Keep Variant and Realization identities distinct. A dotted Variant name is
+  not a Realization alias; improve selection diagnostics for this common mistake
+  if necessary. Preserve existing canonical identifiers and Product paths.
+- Keep configuration sparse: only materialize authored overrides (such as a
+  nondefault size, labels, or explicit producer selection), and preserve
+  existing precedence, comments, and independent Realization state.
+
+**RED / GREEN / VERIFY**
+
+First reproduce the two-command workflow with freshly registered SVG and PNG
+fixtures and no manually authored Model or Realization tables. Check canonical
+Realization resolution, effective 89 mm size, implicit upstream vector producer,
+canonical registered SVG output, SVG-only dependency closure, unchanged sparse
+configuration, incremental reuse, and explicit producer and parameter overrides.
+Check meaningful diagnostics for incorrect Realization selectors. Credit any
+existing coverage and implement only demonstrated gaps. Reconcile CLI help,
+examples, and architecture/configuration specifications where necessary. Run
+focused and applicable non-slow tests, Ruff and Pyright locally; verify both
+representative SVG Products in xTool Studio.
+
 ### Work and TDD slices
+
+After Slice 7.0:
 
 1. Specify authoritative measured blank dimensions, reference boundaries,
    attachment exclusions and decoration-only SVG behavior. Preserve existing
@@ -128,6 +185,7 @@ implementation or feature tests for configuration-only Variants.
 
 ### Completion
 
+The ordinary source-to-coaster SVG workflow requires no manual default configuration.
 The planar blank catalog is independently buildable using registered SVG
 Products, with measured geometry and explicit decoration versus stock-cutting
 semantics. Ring and curved-surface manufacturing remain deferred to FUTURE.md.
@@ -520,10 +578,10 @@ For each coherent capability, including consolidated related slices:
 ## Next Action
 
 Begin Phase 7 — Commercial Blank Geometry and SHAPE Variants, starting with
-work and TDD slice 1: establish the normative measured blank geometry,
-attachment exclusion, and reference-only versus decoration/cut contour
-contract. Inspect the current SHAPE definitions, implementation, Variants,
-and tests before proposing normative changes.
+Slice 7.0: verify and simplify the ordinary source-to-coaster command workflow.
+Inspect the current CLI, canonical Realization resolution, dependency binding,
+Variant defaults, and tests before proposing production changes. Then proceed
+with measured blank geometry and reference-only versus decoration/cut contours.
 
 Before beginning Phase 7 implementation, confirm any outstanding acceptance
 checks for the completed SVG source interpretation work: rerun the five
