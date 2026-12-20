@@ -137,16 +137,11 @@ must still be checked for laser-safe coatings, adhesive, and backing.
 
 ### Optional SVG overlap diagnostics
 
-****Goal:**** Make native-SVG color-overlap failures easier to diagnose, for example
-by reporting conflicting source object IDs and useful intersection location or
-extent information.
-
-****Preserve:**** Existing strict rejection of prohibited positive-area overlap
-between different logical colors; do not silently change SVG geometry or
-permit invalid overlaps as a diagnostic shortcut.
-
-****Unresolved:**** Whether current error reporting is sufficient and what
-additional diagnostic information can be obtained reliably and cheaply.
+Report unsupported compositing or invalid registered partitions with source
+object identities and useful intersection information where available. Supported
+opaque painting-order normalization is active Phase 6C work, not a deferred
+feature. Preserve the disjoint registered-color invariant; diagnostics must not
+permit invalid geometry. Additional diagnostic detail remains deferred.
 
 ## Configuration Authoring and Simplification
 

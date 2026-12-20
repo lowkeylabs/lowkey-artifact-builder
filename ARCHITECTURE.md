@@ -1671,7 +1671,7 @@ When the repository conforms to the permanent specifications, the temporary chan
 
 # 37. Guidance for Future Changes
 
-When proposing a feature or refactor, ask:
+Apply the normative invariants above. Development and verification procedures belong in `prompts/`, not in this architecture specification. When proposing a feature or refactor, ask:
 
 1. What Products does this Operation consume?
 2. What Products does it produce?

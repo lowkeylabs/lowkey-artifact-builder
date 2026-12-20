@@ -60,66 +60,25 @@ Active work may change ARTWORK representation, Realization dependency binding, S
 
 ## Planning and Development Rules
 
-`ARCHITECTURE.md` and applicable Model `DEFINITION.md` files are normative. HEAD defines implemented behavior; the CLI README defines the intended operator-facing command model. This plan does not silently override permanent specifications.
+Follow `prompts/NEW_THREAD.md` and `prompts/TEST_DRIVEN_DEVELOPMENT.md`.
+Permanent specifications govern behavior; HEAD establishes implemented behavior.
+The assistant inspects HEAD and delivers repository-relative changes. The operator
+installs changes, runs tests and quality checks locally, performs manufacturing
+acceptance, and commits accepted work. Resolve specification conflicts before
+implementation. Preserve Model ownership, registration, logical Product identity,
+minimal dependency-driven execution, and existing manufacturing compatibility.
 
-Before each implementation capability (which may consolidate related slices):
-
-1. Reload and follow `prompts/NEW_THREAD.md` and `prompts/TEST_DRIVEN_DEVELOPMENT.md`.
-2. Compare HEAD, `ARCHITECTURE.md`, applicable Model definitions, relevant code and tests, and this plan.
-3. Credit completed behavior and identify the next unmet behavioral boundary.
-4. Resolve normative or architectural conflicts before encoding new requirements in RED tests.
-5. Develop coordinated tests for the capability; observe and evaluate RED against unchanged production code, refining ownership, specifications and tests where justified before GREEN.
-6. Deliver the smallest coordinated correct changes in the layers that own the behavior.
-7. Run focused tests, applicable non-slow tests, Ruff, and Pyright; perform xTool Studio acceptance when required.
-8. Reevaluate the plan, update specifications and documentation, and commit only verified scoped changes.
-
-Preserve the separation:
-
-```text
-CLI / TUI / GUI / API
-          |
-          v
-reusable application operations
-          |
-          v
-configuration / planning / engine / Products
-```
-
-Click owns parsing, prompts, terminal presentation, and translation of structured application errors. Reusable workflow behavior belongs below Click. The CLI operates on the current working directory as project root. A registered Artifact may exist under `originals/` before `artifacts/<artifact_id>/` exists. Missing collections normally mean empty collections; a requested missing object is an operator error. Expected errors should be concise and traceback-free; unexpected invariant failures must remain distinguishable.
-
-Product paths should be concise and useful from project root. Avoid exposing internal Stage or resolver mechanics unless they answer an operator question. Do not change Product identity, dependency semantics, configuration precedence, Model ownership, persistence, or color semantics merely for CLI presentation. The generic engine must not acquire SHAPE- or xTool-specific interpretation policy.
-
-### TDD cycles
-
-TDD is test-first: RED establishes and helps refine behavioral boundaries and separation of concerns, GREEN implements the coherent behavior, VERIFY protects the manufacturing workflow. Prefer capability-oriented execution of related slices with one coordinated RED delivery and one coordinated GREEN delivery, subject to evidence-driven refinement and smaller exploratory cycles when needed. Slice numbering does not mandate separate deliveries or commits. Do not force one test per helper or parameter. Add narrower tests only for independently meaningful contracts, uncertain algorithms, or regressions. Every phase must leave the application production-capable. Incorrect manufacturing Products, corrupt persistent state, and material value-chain inefficiency take priority over presentation polish.
-
-### Primary optimization objective — Minimize time to manufacture
-
-The primary commercial use case is economical one-off and small-batch manufacturing for lowkeylabs LLC: coasters, keychains, ornaments, stickers, engraved glassware, stamps, coins, business cards, pendants, necklaces, and coordinated collections. Optimize preparation, not machine execution speed. Product-specific defaults should minimize repeated decisions; operator customization should focus on artwork, labels, messages, dimensions, and product selection.
-
-The requested Product and its transitive dependencies determine the minimum work. One customer Artwork may be reused across products, product faces, sizes, and manufacturing methods without unnecessary recomputation. Manufacturing-project assembly may later group independently completed SVG Products for convenient xTool Studio import.
-
-**Success measures:** fewer operator actions; less repeated source preparation; less manual positioning and labeling in xTool Studio; correct physical dimensions and registration; reusable Products and deterministic output; no unnecessary Extrude/Package; and simple operator-facing workflows.
-
-## Working Rules
-
-1. **HEAD is authoritative.** Reinspect the relevant current implementation before each phase.
-2. **Specifications precede new contracts.** Reconcile `ARCHITECTURE.md` and Model definitions before tests assert revised behavior.
-3. **Follow RED/GREEN/VERIFY.** Prefer coherent behavioral slices over mechanical change-by-change cycles.
-4. **Preserve ownership.** ARTWORK interprets source content and registers representations; SHAPE selects upstream Products and owns geometry, placement, composition, and physical manufacturing; the engine owns generic dependency planning and Product state.
-5. **Reuse existing mechanisms.** Prefer existing Variants, Realizations, Product dependencies, Stage outputs, registered geometry, and SVG composition.
-6. **Keep representation separate from manufacturing.** Transparency is not a color; printer colors do not define source colors; file formats do not prescribe manufacturing technologies; visual SVG groups or grayscale fills do not automatically assign xTool operations or calibrated depths.
-7. **Preserve compatibility.** Existing SVG and 3MF workflows must remain compatible. Migrate legacy implicit `artwork_default` dependencies through a documented compatibility path to explicit representation and producer selection; do not silently fall back.
-8. **Avoid speculative scope.** Do not introduce a new Model, generic framework, native `.xs` generation, or physical extrusion behavior without a demonstrated need.
-9. **Verify manufacturing behavior.** Test physical dimensions, SVG self-containment, component registration, and actual xTool Studio import where relevant.
-10. **Record outcomes.** Remove completed or superseded work from the active plan.
+Prioritize correctness and reduced operator time to manufacture. Do not introduce
+speculative Models, frameworks, native XS generation, or physical extrusion
+semantics merely to support planar SVG features.
 
 ## Roadmap and Dependencies
 
 | Order | Phase | Consolidates | Primary result |
 | --- | --- | --- | --- |
-| 5 | Multi-Realization Manufacturing Product Acceptance | End-to-end selection, isolation, and xTool acceptance | One source yields independently manufacturable raster/vector SVGs and compatible 3MF |
-| 6 | Broader SVG Source Interpretation | BUG-001 + BUG-003 + native SVG overlaps | Embedded PNG, visible strokes, and proposed visible color partitioning |
+| 6C | Native SVG Visible Color Partitioning | Opaque overlapping fills | Disjoint visible color regions |
+| 6B | Stroke-Only and Mixed SVG Geometry | BUG-003 | Registered visible stroke and fill geometry |
+| 6A | Embedded PNG in SVG | BUG-001 | Registered embedded PNG |
 | 7 | Commercial Blank Geometry and SHAPE Variants | Commercial product catalog | Reusable planar blank geometry and decoration-only SVGs |
 | 8 | SHAPE Perimeter Region and SVG Fill | First-class planar Perimeter | Independently dimensioned and colored perimeter region |
 | 9 | SHAPE Placement and Reusable SVG Decorations | Former SHAPE placement/decorations | Multiple independently transformed motif instances |
@@ -163,7 +122,7 @@ Initially exclude multiple images, mixed image/vector content, external image re
 
 ### Slice B — Stroke-Only and Mixed SVG Geometry (BUG-003)
 
-**\*\*Reproduction:\*\*** `tests/fixtures/artwork/bug02.svg`, a transparent 600 × 600 SVG with a black, unfilled circle stroke touching the canvas boundary. Confirm fixture availability at current HEAD.
+**\*\*Reproduction:\*\*** `tests/assets/bug02.svg`, a transparent 600 × 600 SVG with a black, unfilled circle stroke touching the canvas boundary. Confirm fixture availability at current HEAD.
 
 **\*\*Required behavior\*\***
 
@@ -183,11 +142,13 @@ Initially exclude multiple images, mixed image/vector content, external image re
 
 ### Slice C — Native SVG Visible Color Partitioning
 
-**Status:** OPEN — Specification decision and implementation pending.
+**Status:** ACTIVE — implementation and verification pending.
 
-Current ARTWORK interpretation rejects positive-area overlap between distinct Artifact colors. Evaluate deterministic visible-region partitioning for overlapping opaque filled geometry, including the Trivia Kings reproduction if available.
+The revised ARTWORK contract requires visible-region partitioning for supported
+opaque filled geometry. Use `leonard-surfer.svg` and the Trivia Kings reproduction
+if available. This slice precedes 6B and 6A.
 
-Proposed behavior, subject to revising the permanent ARTWORK specification before RED:
+Required behavior:
 
 1. Preserve visible authored appearance using painting order, subtracting later opaque geometry from earlier covered color regions.
 2. Preserve registration, logical colors, visible boundaries, and mutually exclusive registered color partitions.
@@ -640,10 +601,14 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Begin Phase 5 — Multi-Realization Manufacturing Product Acceptance.
+Begin Phase 6C — Native SVG Visible Color Partitioning, followed by 6B and 6A.
+Use the revised ARTWORK definition and the original `leonard-surfer.svg` as a
+regression fixture alongside synthetic cases. Verify painting order, holes,
+registration, visible colors, unsupported compositing, deterministic output,
+and standalone ARTWORK and dependent SHAPE manufacturing Products.
 
-Review HEAD, permanent specifications, existing acceptance tests, and Phase 4.9 verification evidence. Credit existing coverage of independent Product selection, dependency isolation, targeted invalidation, source-change propagation, deterministic output, and compatibility. Investigate remaining gaps, including compatible ARTWORK and SHAPE 3MF import into xTool Studio Inner Engraving mode; record actual behavior and limitations. Introduce focused tests and production changes only for established unmet requirements. Complete applicable quality checks and close Phase 5.
-
-**Do not implement new depth-map processing, depth parameters, unrelated physical Extrude features, or native xTool project formats as part of this capability.**
+Follow the operator-managed development prompts. The assistant delivers source
+and tests; the operator executes RED, GREEN and VERIFY locally. No new Model,
+Variant, engine policy, depth-map processing or native XS work is required.
 
 No implementation work is authorized merely by adopting this plan.

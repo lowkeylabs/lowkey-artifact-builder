@@ -429,14 +429,19 @@ For SVG sources, envelope derivation operates on the supported interpreted vecto
 
 SVG interpretation supports document dimensions, `viewBox`, transforms, paths, fills, and transparency where these can be normalized into the registered Artwork contract.
 
-For SVG sources, filled regions assigned to different Artifact colors must
-not overlap in their interiors. Shared boundaries are permitted, and holes
-are excluded from the occupied regions when evaluating overlap. Overlapping
-regions of the same Artifact color are permitted.
+For supported opaque filled SVG geometry, interpretation uses document painting
+order. Later painted occupied regions subtract covered portions of earlier
+regions. Holes and unpainted areas do not occlude earlier geometry. Registered
+regions of different Artifact colors must have disjoint interiors; shared
+boundaries and same-color overlaps are permitted. Fully occluded regions do
+not contribute visible color geometry.
 
-SVG interpretation must reject overlapping regions of different Artifact
-colors with an actionable error rather than applying painting-order
-subtraction or silently modifying authored geometry.
+Preserve original source bytes, visible colors, registration, occupied extent
+and visible boundaries within manufacturing-appropriate geometric tolerance.
+Already disjoint geometry retains its existing behavior. Normalize before
+publishing registered color-separated Products, without bitmap retracing.
+Unsupported transparency, masking, blending, filters and ambiguous compositing
+must fail explicitly rather than silently approximate the authored appearance.
 
 Unsupported SVG constructs must be rejected with actionable errors rather than silently rasterized or interpreted incorrectly. General mixed raster/vector SVG composition is not required.
 
