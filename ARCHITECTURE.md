@@ -905,7 +905,10 @@ The selected original filename and bytes are preserved independently of the
 working copy. Distinct Artifact IDs may preserve identical content. CREATE
 preflights every target identity and refuses to adopt existing target paths;
 configuration identity is published only after source initialization succeeds.
-Legacy registration retains its existing intake semantics until migration. A source-less
+Legacy literal and batch registration retain their existing intake semantics until
+migration. Interactive file selection is a read-only platform operation; CREATE
+copies its selected source even for legacy registration, where the registry
+continues to use its canonical Artifact-ID filename. A source-less
 Artifact needs a valid configuration but no source files. BUILD owns Stage
 execution and Product publication, not ordinary Artifact initialization. The
 operator can edit configuration before the first build.

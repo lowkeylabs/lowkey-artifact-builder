@@ -9,8 +9,8 @@ System terminology, relationships, and invariants are defined by
 `ARCHITECTURE.md`. This document does not redefine them.
 
 **Transition:** flat and standalone ownership, explicit migration and context-aware
-commands are implemented. Interactive source selection, default CREATE annotation
-and end-to-end manufacturing verification remain Phase 7.0 work. Existing
+commands and interactive Windows source selection are implemented. Default CREATE
+annotation and end-to-end manufacturing verification remain Phase 7.0 work. Existing
 recognized legacy Library-root workflows remain supported.
 
 ## Operator goal
@@ -111,14 +111,16 @@ last. All literal sources remain in place, including files selected from the
 Library root; equal bytes do not merge distinct Artifact IDs. Standalone CREATE
 requires an explicit affirmative response, and uses the current directory name.
 Existing target paths are never adopted or overwritten. Existing recognized
-legacy Libraries retain their registration-only intake and move semantics.
+legacy Libraries retain their registration-only literal and batch intake move
+semantics. Native-dialog selection copies the file even in a legacy Library;
+the legacy registry still uses its canonical Artifact-ID filename.
 
 The low-level configuration, input and Product paths now support flat ownership.
 MIGRATE explicitly copies a legacy Library into a new flat Library while
 retaining the legacy source as a recovery copy. SHOW, CONFIG, COLORS, BUILD
 and CLEAN work at the Library root or directly inside an Artifact. Focused
 commands select that Artifact, while build dependencies use the owning Library
-scope. Interactive source aliases and default annotation remain subsequent slices.
+scope. Default CREATE annotation remains a subsequent slice.
 Read-only diagnostics in unrecognized directories retain transitional compatibility
 without establishing ownership.
 
@@ -327,15 +329,23 @@ artifact create --source=pictures
 ```
 
 open a Windows file-selection dialog rooted in the user's Downloads or Pictures
-folder on a supported Windows/WSL host. Reuse the established Studio Builder
-intake experience without introducing a runtime dependency on that application.
-A conventional selected path is passed through the same validated intake path
-as a literal source path. Missing host capabilities and unsupported formats
-are actionable errors; cancellation is non-destructive. Preserve source bytes
-and original filename; copy external selected files without deleting or
-renaming the source outside the Artifact. A literal path may disambiguate a
-local file named like a reserved selector. Source format does not establish
-a second Artifact identity.
+folder using the Windows Known Folder API (including redirected folders).
+The dialog is limited to one PNG or SVG, using the installed Windows
+`pwsh.exe` or `powershell.exe`; WSL also requires `wslpath` for the selected
+Windows path. There is no runtime dependency on Studio Builder.
+Cancellation returns success with a diagnostic and creates nothing. Missing
+host capabilities, inaccessible paths and unsupported formats produce errors.
+A selected file goes through the same flat CREATE preflight as a literal path,
+preserving its exact original filename and bytes, and is never deleted or
+renamed. In a legacy Library, selection copies into the existing canonical
+`originals/<artifact-id>.<extension>` registry without materializing the
+Artifact; literal and batch legacy intake remain unchanged.
+
+Only the exact bare strings `downloads` and `pictures` are reserved;
+use a literal path such as `./downloads/design.svg` to bypass the dialog.
+A literal path still needs a supported extension. `--all-sources` cannot be
+combined with a source selector. Source format does not establish a second
+Artifact identity.
 
 By default CREATE invokes the same inactive parameter annotation mechanism
 as CONFIG, so the operator can immediately edit the resulting `artifact.toml`.

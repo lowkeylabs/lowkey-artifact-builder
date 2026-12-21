@@ -46,12 +46,12 @@ The two Product requests are alternatives according to the manufacturing require
 
 Use `artifact build --build-all` to bring all effective Realizations up to date. The CLI also provides inspection, configuration, color analysis, and maintenance commands. See the [CLI README](src/lowkey_artifact_builder/cli/README.md) for command contracts and examples, or run `artifact --help`.
 
-### Target workflow — remaining Phase 7.0
+### Flat Library workflow
 
 The next architecture uses flat, explicitly initialized Artifact Libraries
 and standalone Artifacts with identical internal layouts. Each Artifact owns
 its original artwork, working source, annotated configuration and Products.
-The flat CREATE workflow is now available for literal PNG and SVG paths:
+The flat CREATE workflow supports literal PNG and SVG paths:
 
 ```bash
 artifact init
@@ -64,9 +64,11 @@ artifact build --realization=shape_coaster --product=svg
 Flat intake copies the selected bytes and preserves the filename, leaving the
 input file intact. Explicitly confirmed standalone CREATE works without a
 Library. Context-aware BUILD, SHOW, CONFIG, COLORS and CLEAN can now operate
-directly from an Artifact folder. The remaining Phase 7.0 slices add
-interactive file selection, default annotation and end-to-end verification. The following complete
-workflow is the target, not yet fully implemented:
+directly from an Artifact folder. On Windows or WSL, the following workflow
+opens a native file dialog in the Windows Downloads folder (use
+`--source=pictures` for Pictures). It requires Windows PowerShell
+(`pwsh.exe` or `powershell.exe`), and `wslpath` on WSL. Default CREATE
+annotation and end-to-end verification remain Phase 7.0 work:
 
 ```bash
 mkdir leonard-coasters
@@ -89,7 +91,7 @@ artifact migrate --destination=../my-flat-library --apply
 
 The source Library is retained unchanged. The destination must be new.
 Copied Products have no transferable completion evidence and must be rebuilt
-before manufacturing; context-aware BUILD is the next slice.
+before manufacturing.
 
 ## Core concepts
 

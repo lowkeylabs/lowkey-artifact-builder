@@ -82,10 +82,15 @@ def test_focused_config_modifies_only_current_artifact(
     before = _snapshot(sibling)
     monkeypatch.chdir(first)
     # Workspace precedence survives the focused invocation.
-    assert get_resolver("design", realization="shape_coaster", project_root=first)("shape_size") == 97.0
+    assert (
+        get_resolver("design", realization="shape_coaster", project_root=first)("shape_size")
+        == 97.0
+    )
     result = _invoke("config", "--realization=shape_coaster", "--parameters=shape_size=89.0")
     assert result.exit_code == 0, result.output
-    assert get_resolver("design", realization="shape_coaster", project_root=root)("shape_size") == 89.0
+    assert (
+        get_resolver("design", realization="shape_coaster", project_root=root)("shape_size") == 89.0
+    )
     assert _snapshot(sibling) == before
     annotated = _invoke("config", "--annotate")
     assert annotated.exit_code == 0, annotated.output
@@ -111,7 +116,10 @@ def test_empty_source_less_configuration_can_be_edited_and_cleaned(
     ]:
         result = _invoke(*args)
         assert result.exit_code == 0, result.output
-    assert get_resolver("blank", realization="shape_coaster", project_root=target)("shape_size") == 89.0
+    assert (
+        get_resolver("blank", realization="shape_coaster", project_root=target)("shape_size")
+        == 89.0
+    )
 
 
 @pytest.mark.parametrize("recolor", [None, "library"])
@@ -172,14 +180,17 @@ def test_bare_focused_build_executes_only_effective_current_realizations(
     execute = Mock(return_value=())
     monkeypatch.setattr(cmd_build, "execute_artifact_build", execute)
     monkeypatch.setattr(
-        cmd_build, "get_realization_names", lambda *args, **kwargs: ("shape_coaster", "shape_ornament")
+        cmd_build,
+        "get_realization_names",
+        lambda *args, **kwargs: ("shape_coaster", "shape_ornament"),
     )
     monkeypatch.chdir(first)
     result = _invoke("build")
     assert result.exit_code == 0, result.output
     assert [call.args for call in execute.call_args_list] == [("design",), ("design",)]
     assert [call.kwargs["realization"] for call in execute.call_args_list] == [
-        "shape_coaster", "shape_ornament",
+        "shape_coaster",
+        "shape_ornament",
     ]
     assert all(call.kwargs["project_root"] == root for call in execute.call_args_list)
 
@@ -204,9 +215,13 @@ def test_focused_bulk_build_skips_unavailable_format_but_reports_other_failures(
     _, first, _ = library
     monkeypatch.chdir(first)
     monkeypatch.setattr(
-        cmd_build, "get_realization_names", lambda *args, **kwargs: ("coin_default", "shape_coaster")
+        cmd_build,
+        "get_realization_names",
+        lambda *args, **kwargs: ("coin_default", "shape_coaster"),
     )
-    execute = Mock(side_effect=[ManufacturingProductUnavailable("no SVG"), BuildPlanError("bad plan")])
+    execute = Mock(
+        side_effect=[ManufacturingProductUnavailable("no SVG"), BuildPlanError("bad plan")]
+    )
     monkeypatch.setattr(cmd_build, "execute_artifact_build", execute)
     result = _invoke("build")
     assert result.exit_code != 0
@@ -227,7 +242,7 @@ def test_focused_dependency_plan_is_identical_to_library_plan(
     (first / "artifact.toml").write_text(
         _CONFIGURATION
         + '[realizations.coaster]\nvariant = "shape.coaster"\n'
-        + '[realizations.coaster.product_dependencies.vector_svg]\n'
+        + "[realizations.coaster.product_dependencies.vector_svg]\n"
         + 'artifact = "sibling"\nrealization = "artwork_default"\n',
         encoding="utf-8",
     )
@@ -276,7 +291,7 @@ def test_standalone_can_plan_self_dependency_but_not_external_sibling(
     (first / "artifact.toml").write_text(
         _CONFIGURATION
         + '[realizations.coaster]\nvariant = "shape.coaster"\n'
-        + '[realizations.coaster.product_dependencies.vector_svg]\n'
+        + "[realizations.coaster.product_dependencies.vector_svg]\n"
         + 'artifact = "sibling"\nrealization = "artwork_default"\n',
         encoding="utf-8",
     )

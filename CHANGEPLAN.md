@@ -174,7 +174,7 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    before implementing it. Migration uses read-only preview by default and
    explicit `artifact migrate --destination=<new-library> --apply`; retain
    the old Library unchanged and invalidate completion evidence conservatively.
-4. **Context-aware commands and dependency scope (implementation supplied; verification pending).** Parameterize the equivalent
+4. **Context-aware commands and dependency scope (verified).** Parameterize the equivalent
    root and focused SHOW, CONFIG, COLORS, BUILD and CLEAN workflows. Bare BUILD
    at Library root remains read-only status; at Artifact root it selects that
    Artifact and builds its effective applicable Realizations, per the CLI contract.
@@ -187,7 +187,7 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    keep output relative to the invocation directory. Bulk BUILD skips a
    Realization with no declared Product for the selected format; other errors
    remain diagnostics. Refuse generated cleanup overlapping authored inputs.
-5. **Interactive source intake.** Add `--source=downloads` and
+5. **Interactive source intake (implementation supplied; verification pending).** Add `--source=downloads` and
    `--source=pictures` for Windows file selection (including supported WSL host
    interaction). Resolve standard folders and selected paths through a small
    platform boundary, using the Studio Builder workflow as guidance without a
@@ -195,6 +195,9 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    removing the external original. Test cancellation, host unavailable, path
    conversion, supported formats, alias versus literal paths, collisions and
    validation before mutation. Keep literal-path and Library batch intake.
+   Use Windows Known Folders, a single-file PNG/SVG dialog, and WSL path
+   conversion when needed. Keep literal-path legacy intake unchanged;
+   an interactive legacy registration copies into its canonical registry name.
 6. **Default CREATE annotation.** Invoke existing inactive annotation by default;
    support explicit `--annotate` and `--no-annotate`. Preserve authored values and
    comments, no repeated references, no active default duplication, and no

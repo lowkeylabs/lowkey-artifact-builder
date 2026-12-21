@@ -15,12 +15,19 @@ BUILD remains responsible for manufacturing Products.
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
+import tempfile
 from pathlib import Path
 
 import click
 
 from lowkey_artifact_builder.application.intake import IntakeRequest, create_artifacts
+from lowkey_artifact_builder.application.windows_dialog import (
+    SOURCE_ALIASES,
+    SourceSelectionError,
+    select_source,
+)
 from lowkey_artifact_builder.cli.context import require_legacy_intake
 from lowkey_artifact_builder.cli.display import (
     console,
@@ -28,6 +35,7 @@ from lowkey_artifact_builder.cli.display import (
 )
 from lowkey_artifact_builder.config import ConfigError, artifact_config_path, list_artifacts
 from lowkey_artifact_builder.config.context import ContextKind, git_working_tree, resolve_context
+from lowkey_artifact_builder.config.paths import owned_path
 
 # =========================================================
 # CLI
@@ -43,7 +51,7 @@ from lowkey_artifact_builder.config.context import ContextKind, git_working_tree
 @click.option(
     "--source",
     type=str,
-    help="Ingest the specified PNG or SVG as the Artifact source.",
+    help="PNG/SVG path, or downloads/pictures to select a Windows source.",
 )
 @click.option(
     "--all-sources",
@@ -70,6 +78,34 @@ def cli(
         raise click.UsageError("--all-sources cannot be combined with --source.")
     if all_sources and artifact_id is not None:
         raise click.UsageError("--all-sources cannot be combined with --artifact-id.")
+
+    interactive = source in SOURCE_ALIASES
+    if interactive:
+        # Reject impossible scope before opening a native dialog. No persistent
+        # intake operation happens until selection and normal validation succeed.
+        if context.kind in (ContextKind.LIBRARY_ARTIFACT, ContextKind.STANDALONE_ARTIFACT):
+            raise click.ClickException("Cannot recreate an existing Artifact.")
+        if (
+            context.kind is ContextKind.UNRECOGNIZED
+            and artifact_id is not None
+            and artifact_id != project_root.name
+        ):
+            raise click.ClickException(
+                "Standalone Artifact ID must match the current directory name."
+            )
+        assert source is not None
+        try:
+            selected = select_source(source)
+        except SourceSelectionError as exc:
+            raise click.ClickException(str(exc)) from exc
+        if selected is None:
+            click.echo("Source selection cancelled.")
+            return
+        if not selected.is_absolute() or selected.is_symlink():
+            raise click.ClickException(
+                f"Selected source must be an absolute, regular file: {selected}"
+            )
+        source = str(selected)
 
     if context.kind is ContextKind.LIBRARY:
         try:
@@ -138,11 +174,18 @@ def cli(
 
         resolved_artifact_id = artifact_id if artifact_id is not None else source_path.stem
 
-        _create_source_artifact(
-            resolved_artifact_id,
-            source_path=source_path,
-            project_root=project_root,
-        )
+        if interactive:
+            _copy_selected_legacy_source(
+                resolved_artifact_id,
+                source_path=source_path,
+                project_root=project_root,
+            )
+        else:
+            _create_source_artifact(
+                resolved_artifact_id,
+                source_path=source_path,
+                project_root=project_root,
+            )
         return
 
     if artifact_id is not None:
@@ -234,6 +277,46 @@ def _create_source_artifact(
         artifact_id=artifact_id,
         project_root=project_root,
     )
+
+    console.print(f"Created Artifact [bold]{artifact_id}[/bold] from {source_path.name}.")
+
+
+def _copy_selected_legacy_source(
+    artifact_id: str, *, source_path: Path, project_root: Path
+) -> None:
+    """Register an external selection without consuming it in a legacy Library."""
+    require_legacy_intake(project_root)
+    _preflight_artifact_identity(artifact_id, project_root=project_root)
+    originals = project_root / "originals"
+    try:
+        if any(
+            existing.casefold() == artifact_id.casefold()
+            for existing in list_artifacts(project_root=project_root)
+        ):
+            raise click.ClickException(f"Artifact {artifact_id!r} already exists.")
+        destination = owned_path(originals, f"{artifact_id}{source_path.suffix.lower()}")
+    except ConfigError as exc:
+        raise click.ClickException(str(exc)) from exc
+    created_directory = False
+    try:
+        if not originals.exists():
+            originals.mkdir()
+            created_directory = True
+        # Publish the completed copy exclusively, rather than overwriting an
+        # existing registration or leaving a partially written registry file.
+        with tempfile.TemporaryDirectory(dir=originals, prefix=".intake-") as temporary:
+            staged = Path(temporary) / destination.name
+            shutil.copyfile(source_path, staged)
+            os.link(staged, destination)
+    except OSError as exc:
+        if created_directory:
+            try:
+                originals.rmdir()
+            except OSError:
+                pass
+        raise click.ClickException(
+            f"Could not preserve selected original {source_path.name!r}: {exc}"
+        ) from exc
 
     console.print(f"Created Artifact [bold]{artifact_id}[/bold] from {source_path.name}.")
 
