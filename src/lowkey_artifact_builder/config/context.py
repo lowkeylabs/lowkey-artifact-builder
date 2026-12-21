@@ -10,7 +10,7 @@ import os
 import tomllib
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 
 from .config import ConfigError, _validate_artifact_document, _validate_artifact_id
 
@@ -57,10 +57,7 @@ def _document(path: Path) -> dict[str, object]:
 
 def _validate_library(root: Path) -> None:
     document = _document(root / LIBRARY_MARKER)
-    if (
-        type(document.get("schema_version")) is not int
-        or document != _LIBRARY_DOCUMENT
-    ):
+    if type(document.get("schema_version")) is not int or document != _LIBRARY_DOCUMENT:
         raise ConfigError(f"Unsupported Library marker schema: {root / LIBRARY_MARKER}")
 
 
@@ -72,23 +69,9 @@ def _validate_flat_artifact(root: Path) -> None:
     # not depend on a source being present or on Model/Variant resolution.
     if (root / "originals").is_symlink():
         raise ConfigError(f"Artifact originals must not be a symlink: {root / 'originals'}")
-    for key in ("source", "original"):
-        if key not in document:
-            continue
-        value = document[key]
-        if not isinstance(value, str) or not value.strip():
-            raise ConfigError(f"Artifact {key} must be a non-empty relative path: {root}")
-        path = Path(value)
-        windows_path = PureWindowsPath(value)
-        if (
-            path.is_absolute()
-            or windows_path.drive
-            or windows_path.root
-            or ".." in path.parts
-            or ".." in windows_path.parts
-            or not (root / path).resolve().is_relative_to(root)
-        ):
-            raise ConfigError(f"Artifact {key} escapes its directory: {root / path}")
+    from .paths import validate_artifact_paths
+
+    validate_artifact_paths(root, document)
 
 
 def _legacy_layout(root: Path, *, flat: bool = False) -> bool:
@@ -100,8 +83,12 @@ def _legacy_layout(root: Path, *, flat: bool = False) -> bool:
             raise ConfigError(f"Legacy layout must not traverse a symlink: {path}")
     # A flat Library may contain Artifacts whose opaque IDs happen to be
     # 'originals' or 'artifacts'; their configuration takes precedence here.
-    originals_is_legacy = originals.is_dir() and not (flat and _present(originals / ARTIFACT_MARKER))
-    artifacts_is_legacy = artifacts.is_dir() and not (flat and _present(artifacts / ARTIFACT_MARKER))
+    originals_is_legacy = originals.is_dir() and not (
+        flat and _present(originals / ARTIFACT_MARKER)
+    )
+    artifacts_is_legacy = artifacts.is_dir() and not (
+        flat and _present(artifacts / ARTIFACT_MARKER)
+    )
 
     registered = False
     if originals_is_legacy:
@@ -232,7 +219,9 @@ def initialize_library(directory: Path, *, allow_git: bool = False) -> ArtifactC
     if context.kind is ContextKind.LIBRARY:
         return context
     if context.kind is not ContextKind.UNRECOGNIZED:
-        raise ConfigError(f"Cannot initialize a Library in {context.kind.value}: {context.directory}")
+        raise ConfigError(
+            f"Cannot initialize a Library in {context.kind.value}: {context.directory}"
+        )
     root = context.directory
     if git_working_tree(root) is not None and not allow_git:
         raise ConfigError(f"Git working tree requires explicit acknowledgment: {root}")

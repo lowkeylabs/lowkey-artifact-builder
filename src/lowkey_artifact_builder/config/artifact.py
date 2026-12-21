@@ -32,6 +32,12 @@ from .config import (
     update_artifact_config,
     write_artifact_config,
 )
+from .paths import (
+    artifact_product_path,
+    artifact_relative_value,
+    artifact_source_path,
+    flat_context,
+)
 
 # =========================================================
 # Constants
@@ -97,6 +103,21 @@ def discover_artifacts(
     """
 
     root = project_root if project_root is not None else Path.cwd()
+    context = flat_context(root)
+    if context is not None:
+        states: list[ArtifactState] = []
+        ids = (context.artifact_id,) if context.artifact_id is not None else context.artifact_ids
+        for artifact_id in ids:
+            config_path = artifact_config_path(artifact_id, project_root=root)
+            document = load_artifact_config(artifact_id, project_root=root)
+            value = document.get("original")
+            original = (
+                artifact_source_path(root, config_path.parent, value)
+                if isinstance(value, str)
+                else None
+            )
+            states.append(ArtifactState(artifact_id, original, True))
+        return tuple(states)
     originals_root = root / _ORIGINALS_DIRECTORY
     artifacts_root = root / "artifacts"
 
@@ -475,7 +496,8 @@ def _configure_artwork_input(
     or Realization.
 
     The source format is preserved without conversion. Persistent Artifact
-    paths are stored relative to the project root.
+    paths are stored relative to the owning Artifact in the flat layout
+    and to the project root in legacy workspaces.
     """
 
     suffix = source.suffix.lower()
@@ -497,7 +519,7 @@ def _configure_artwork_input(
         input_name=_ARTWORK_INPUT,
     )
 
-    updates["source"] = str(destination.relative_to(project_root))
+    updates["source"] = artifact_relative_value(project_root, destination.parent, destination)
 
 
 # =========================================================
@@ -524,7 +546,7 @@ def _artifact_input_path(
         project_root=project_root,
     )
 
-    return config_path.parent / filename
+    return artifact_product_path(project_root, config_path.parent, Path(filename))
 
 
 # =========================================================
@@ -597,6 +619,10 @@ def materialize_artifact(
     """
 
     root = project_root if project_root is not None else Path.cwd()
+    if flat_context(root) is not None:
+        # CREATE already owns initialization; BUILD may only use an existing Artifact.
+        artifact_config_path(artifact_id, project_root=root)
+        return
     originals_root = root / _ORIGINALS_DIRECTORY
 
     config_path = artifact_config_path(

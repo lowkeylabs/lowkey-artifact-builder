@@ -37,6 +37,7 @@ from lowkey_artifact_builder.config import (
     list_artifacts,
     materialize_artifact,
 )
+from lowkey_artifact_builder.config.paths import artifact_directory, artifact_product_path
 from lowkey_artifact_builder.engine import (
     BuildError,
     BuildPlanError,
@@ -874,11 +875,10 @@ def _display_manufacturing_result(
         execution_plan,
     )
 
-    published = (
-        project_root
-        / "artifacts"
-        / execution_plan.artifact_id
-        / f"{execution_plan.realization}.{product}"
+    published = artifact_product_path(
+        project_root,
+        artifact_directory(project_root, execution_plan.artifact_id),
+        Path(f"{execution_plan.realization}.{product}"),
     )
 
     messenger.message(

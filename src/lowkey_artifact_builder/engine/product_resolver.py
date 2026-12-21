@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from lowkey_artifact_builder.config.paths import artifact_directory, artifact_product_path
 from lowkey_artifact_builder.model.specs import (
     ProductRef,
     ProductSpec,
@@ -39,7 +40,7 @@ class ProductResolver:
         Return the canonical directory for an artifact.
         """
 
-        return self.project_root / "artifacts" / artifact
+        return artifact_directory(self.project_root, artifact)
 
     def model_dir(
         self,
@@ -51,7 +52,7 @@ class ProductResolver:
         Return the canonical directory for a model realization namespace.
         """
 
-        return self.artifact_dir(artifact) / model
+        return artifact_product_path(self.project_root, self.artifact_dir(artifact), Path(model))
 
     def realization_dir(
         self,
@@ -64,12 +65,8 @@ class ProductResolver:
         Return the canonical directory for a model realization.
         """
 
-        return (
-            self.model_dir(
-                artifact=artifact,
-                model=model,
-            )
-            / realization
+        return artifact_product_path(
+            self.project_root, self.artifact_dir(artifact), Path(model) / realization
         )
 
     def stage_dir(
@@ -84,13 +81,10 @@ class ProductResolver:
         Return the canonical directory for a stage.
         """
 
-        return (
-            self.realization_dir(
-                artifact=artifact,
-                model=model,
-                realization=realization,
-            )
-            / f"{stage.id}-{stage.name}"
+        return artifact_product_path(
+            self.project_root,
+            self.artifact_dir(artifact),
+            Path(model) / realization / f"{stage.id}-{stage.name}",
         )
 
     def product_path(
@@ -106,14 +100,10 @@ class ProductResolver:
         Return the canonical filesystem path for a product.
         """
 
-        return (
-            self.stage_dir(
-                artifact=artifact,
-                model=model,
-                realization=realization,
-                stage=stage,
-            )
-            / product.path
+        return artifact_product_path(
+            self.project_root,
+            self.artifact_dir(artifact),
+            Path(model) / realization / f"{stage.id}-{stage.name}" / product.path,
         )
 
     def resolve(

@@ -1,17 +1,11 @@
 """
 Artifact creation command.
 
-Registers Artifact identity in the project's preserved-original registry.
+Initializes editable flat Artifacts or registers legacy intake.
 
-CREATE owns Artifact registration and source ingestion only. Source-backed
-Artifacts are registered by a canonical PNG or SVG in originals/. Source-less
-Artifacts are registered by a zero-content .artifact marker in originals/.
-
-Source artwork presented to CREATE is intake material. Successful ingestion
-consumes that source into the authoritative originals/ registry.
-
-Artifact workspace materialization and Product realization are
-responsibilities of BUILD.
+Flat CREATE preserves the source and initializes artifact.toml together.
+Legacy CREATE retains its original registration-only behavior until migration.
+BUILD remains responsible for manufacturing Products.
 """
 
 # File: src/lowkey_artifact_builder/cli/cmd_create.py
@@ -26,19 +20,21 @@ from pathlib import Path
 
 import click
 
-from lowkey_artifact_builder.cli.context import LegacyContextCommand, require_legacy_intake
+from lowkey_artifact_builder.application.intake import IntakeRequest, create_artifacts
+from lowkey_artifact_builder.cli.context import require_legacy_intake
 from lowkey_artifact_builder.cli.display import (
     console,
     display_create_status,
 )
 from lowkey_artifact_builder.config import ConfigError, artifact_config_path, list_artifacts
+from lowkey_artifact_builder.config.context import ContextKind, git_working_tree, resolve_context
 
 # =========================================================
 # CLI
 # =========================================================
 
 
-@click.command("create", cls=LegacyContextCommand)
+@click.command("create")
 @click.option(
     "--artifact-id",
     type=str,
@@ -65,13 +61,71 @@ def cli(
 
     project_root = Path.cwd()
 
+    try:
+        context = resolve_context(project_root)
+    except ConfigError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    if all_sources and source is not None:
+        raise click.UsageError("--all-sources cannot be combined with --source.")
+    if all_sources and artifact_id is not None:
+        raise click.UsageError("--all-sources cannot be combined with --artifact-id.")
+
+    if context.kind is ContextKind.LIBRARY:
+        try:
+            if all_sources:
+                requests = tuple(
+                    IntakeRequest(path.stem, path) for path in _discover_sources(project_root)
+                )
+            elif source is not None:
+                source_path = _validate_source(project_root / source)
+                requests = (
+                    IntakeRequest(
+                        artifact_id if artifact_id is not None else source_path.stem, source_path
+                    ),
+                )
+            elif artifact_id is not None:
+                requests = (IntakeRequest(artifact_id),)
+            else:
+                display_create_status(context.artifact_ids, _discover_sources(project_root))
+                return
+            for target in create_artifacts(project_root, requests):
+                click.echo(f"Created Artifact {target.name}: {target / 'artifact.toml'}")
+        except ConfigError as exc:
+            raise click.ClickException(str(exc)) from exc
+        return
+
+    if context.kind in (ContextKind.LIBRARY_ARTIFACT, ContextKind.STANDALONE_ARTIFACT):
+        if source is not None or artifact_id is not None or all_sources:
+            raise click.ClickException("Cannot recreate an existing Artifact.")
+        display_create_status((project_root.name,), [])
+        return
+
+    if context.kind is ContextKind.UNRECOGNIZED and source is not None:
+        source_path = _validate_source(project_root / source)
+        if artifact_id is not None and artifact_id != project_root.name:
+            raise click.ClickException(
+                "Standalone Artifact ID must match the current directory name."
+            )
+        if git_working_tree(project_root) is not None:
+            click.echo("Warning: this directory is inside a Git working tree.")
+        click.confirm(
+            f"Initialize standalone Artifact in {project_root}? "
+            "Use artifact init instead for a Library.",
+            abort=True,
+        )
+        try:
+            create_artifacts(
+                project_root,
+                (IntakeRequest(project_root.name, source_path),),
+                standalone_confirmed=True,
+            )
+        except ConfigError as exc:
+            raise click.ClickException(str(exc)) from exc
+        click.echo(f"Created Artifact {project_root.name}: {project_root / 'artifact.toml'}")
+        return
+
     if all_sources:
-        if source is not None:
-            raise click.UsageError("--all-sources cannot be combined with --source.")
-
-        if artifact_id is not None:
-            raise click.UsageError("--all-sources cannot be combined with --artifact-id.")
-
         _create_all_sources(
             project_root=project_root,
         )

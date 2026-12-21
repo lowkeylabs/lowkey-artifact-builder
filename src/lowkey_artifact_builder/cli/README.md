@@ -97,20 +97,26 @@ from its Library root. An explicit conflicting ID or a Library-wide selector
 in a focused context is rejected rather than expanding the scope.
 Output paths must be resolvable from the operator's current directory.
 
-### Phase 7.0.1 transition
+### Phase 7.0.2 transition
 
-`artifact init` establishes the version-1 Library marker only. It is
-idempotent and rejects conflicting, malformed, nested and legacy contexts.
-In a Git working tree it warns and prompts; `artifact init --allow-git`
-explicitly acknowledges the warning for noninteractive use.
+`artifact init` establishes the version-1 Library marker only. It is idempotent
+and rejects conflicting, malformed, nested and legacy contexts. In a Git
+working tree it warns and prompts; `artifact init --allow-git` explicitly
+acknowledges the warning for noninteractive use.
 
-Existing recognized legacy Libraries continue to use their existing commands.
-An unknown directory may still report read-only empty status or reject invalid
-intake, but CREATE and other mutating commands cannot implicitly establish the
-legacy directory layout. Until Artifact-local paths and context-aware command
-routing are implemented, the existing commands reject new flat Library and
-standalone Artifact contexts rather than applying legacy paths to them.
-INIT does not migrate or create an Artifact.
+Flat CREATE now supports literal PNG/SVG paths, source-less Library children,
+and preflighted Library batch intake. It copies the original with its exact
+filename, copies a separate canonical working source, and publishes valid TOML
+last. All literal sources remain in place, including files selected from the
+Library root; equal bytes do not merge distinct Artifact IDs. Standalone CREATE
+requires an explicit affirmative response, and uses the current directory name.
+Existing target paths are never adopted or overwritten. Existing recognized
+legacy Libraries retain their registration-only intake and move semantics.
+
+The low-level configuration, input and Product paths now support flat ownership.
+The other CLI commands still refuse flat contexts until context-aware routing
+is implemented; INIT and CREATE do not migrate legacy layouts. Interactive
+source aliases and default annotation remain subsequent slices.
 
 ## Presentation
 

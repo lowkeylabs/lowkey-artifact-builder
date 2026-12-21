@@ -20,7 +20,7 @@ See [CHANGEPLAN.md](CHANGEPLAN.md) for remaining work and [FUTURE.md](FUTURE.md)
 
 ## Typical workflow
 
-**Current implementation (Phase 7.0.1):** continue using an existing recognized
+**Legacy manufacturing workflow (still supported):** continue using an existing recognized
 legacy manufacturing Library separate from the LAB source repository and
 public Studio notebook. Place customer artwork in that Library and register it:
 
@@ -51,11 +51,20 @@ Use `artifact build --build-all` to bring all effective Realizations up to date.
 The next architecture uses flat, explicitly initialized Artifact Libraries
 and standalone Artifacts with identical internal layouts. Each Artifact owns
 its original artwork, working source, annotated configuration and Products.
-The `artifact init` command now creates the Library marker explicitly; it does
-not migrate an existing legacy Library. CREATE no longer bootstraps an
-unrecognized directory into the old layout. The following complete workflow
-requires the remaining Phase 7.0 slices; the CREATE and focused BUILD commands
-shown here are not yet implemented:
+The flat CREATE workflow is now available for literal PNG and SVG paths:
+
+```bash
+artifact init
+artifact create --source=surfer.svg --artifact-id=leonard-surfer
+cd leonard-surfer
+# Edit artifact.toml beside artifact.svg and originals/
+```
+
+Flat intake copies the selected bytes and preserves the filename, leaving the
+input file intact. Explicitly confirmed standalone CREATE works without a
+Library. The remaining Phase 7.0 slices add migration, context-aware BUILD,
+interactive file selection, and default annotation. The following complete
+workflow is the target, not yet fully implemented:
 
 ```bash
 mkdir leonard-coasters

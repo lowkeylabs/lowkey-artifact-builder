@@ -623,8 +623,14 @@ def get_resolver(
     # Workspace configuration
     # -----------------------------------------------------
 
+    from .paths import flat_context
+
+    context = flat_context(root)
+    workspace_root = (
+        context.library_root if context is not None and context.library_root is not None else root
+    )
     workspace_document = _load_optional_toml(
-        root / "workspace.toml",
+        workspace_root / "workspace.toml",
     )
 
     workspace_parameters = _parameters_from_document(
@@ -1060,18 +1066,19 @@ def artifact_config_path(
     project_root: Path | str | None = None,
 ) -> Path:
     """
-    Return the configuration path for an artifact.
+    Return the configuration path through the shared layout resolver.
 
-    Artifact configuration is stored at:
-
-        artifacts/<artifact_id>/artifact.toml
+    Flat Artifacts own artifact.toml; unmarked legacy API roots retain
+    artifacts/<artifact_id>/artifact.toml.
     """
 
     _validate_artifact_id(artifact_id)
 
     root = _project_root(project_root)
 
-    return root / "artifacts" / artifact_id / "artifact.toml"
+    from .paths import artifact_directory
+
+    return artifact_directory(root, artifact_id) / "artifact.toml"
 
 
 def load_artifact_config(
@@ -1130,6 +1137,7 @@ def write_artifact_config(
     document_values = dict(values)
 
     _validate_artifact_document(document_values)
+    _validate_configuration_paths(path, document_values, project_root)
 
     document = tomlkit.document()
 
@@ -1214,6 +1222,7 @@ def update_artifact_config(
     _validate_artifact_document(
         document.unwrap(),
     )
+    _validate_configuration_paths(path, document.unwrap(), project_root)
 
     path.parent.mkdir(
         parents=True,
@@ -1317,6 +1326,7 @@ def update_realization_config(
     _validate_artifact_document(
         document.unwrap(),
     )
+    _validate_configuration_paths(path, document.unwrap(), project_root)
 
     _write_artifact_document_atomic(
         path,
@@ -1329,6 +1339,15 @@ def update_realization_config(
 # =========================================================
 # Artifact validation
 # =========================================================
+
+
+def _validate_configuration_paths(
+    path: Path, document: Mapping[str, Any], project_root: Path | str | None
+) -> None:
+    from .paths import flat_context, validate_artifact_paths
+
+    if flat_context(_project_root(project_root)) is not None:
+        validate_artifact_paths(path.parent, document)
 
 
 def _validate_artifact_id(
@@ -2454,6 +2473,7 @@ def remove_all_realization_config_values(
     _validate_artifact_document(
         document.unwrap(),
     )
+    _validate_configuration_paths(path, document.unwrap(), project_root)
 
     _write_artifact_document_atomic(
         path,
@@ -2499,6 +2519,7 @@ def remove_artifact_config_value(
     _validate_artifact_document(
         document.unwrap(),
     )
+    _validate_configuration_paths(path, document.unwrap(), project_root)
 
     path.parent.mkdir(
         parents=True,
@@ -2569,6 +2590,7 @@ def remove_realization_config_value(
     _validate_artifact_document(
         document.unwrap(),
     )
+    _validate_configuration_paths(path, document.unwrap(), project_root)
 
     _write_artifact_document_atomic(
         path,

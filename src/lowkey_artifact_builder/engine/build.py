@@ -35,6 +35,7 @@ from pathlib import Path
 from lowkey_artifact_builder.config import (
     realization_3mf_filename,
 )
+from lowkey_artifact_builder.config.paths import artifact_product_path
 
 from .context import (
     _create_resolved_stage_context,
@@ -219,8 +220,8 @@ def _publish_package(
 
     package = stage.products[0]
 
-    published = plan.artifact_dir / realization_3mf_filename(
-        plan.realization_name,
+    published = artifact_product_path(
+        plan.project_root, plan.artifact_dir, Path(realization_3mf_filename(plan.realization_name))
     )
 
     try:

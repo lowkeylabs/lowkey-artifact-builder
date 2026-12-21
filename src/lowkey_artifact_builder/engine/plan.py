@@ -37,6 +37,7 @@ from lowkey_artifact_builder.config import (
     has_product_dependency_binding,
     load_artifact_config,
 )
+from lowkey_artifact_builder.config.paths import artifact_product_path, artifact_source_path
 from lowkey_artifact_builder.engine.catalog import (
     build_product_catalog,
 )
@@ -1187,7 +1188,8 @@ def _plan_stage_inputs(
     """
     Materialize external filesystem input locations for one stage.
 
-    Source paths are resolved relative to the project root.
+    Configured source paths are Artifact-relative in the flat layout and
+    project-root-relative in legacy workspaces.
 
     Artifact-owned paths are resolved relative to the artifact
     directory.
@@ -1232,10 +1234,7 @@ def _plan_input(
             "must resolve to a string path."
         )
 
-    source_path = Path(value)
-
-    if not source_path.is_absolute():
-        source_path = project_root / source_path
+    source_path = artifact_source_path(project_root, artifact_dir, value)
 
     destination = Path(input_spec.path)
 
@@ -1250,7 +1249,7 @@ def _plan_input(
     return PlannedInput(
         spec=input_spec,
         source_path=source_path,
-        path=artifact_dir / destination,
+        path=artifact_product_path(project_root, artifact_dir, destination),
     )
 
 

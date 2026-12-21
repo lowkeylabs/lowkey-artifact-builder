@@ -145,7 +145,7 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
   standalone Artifact cannot implicitly discover a producer outside its scope.
 
 ### Work and TDD slices
-1. **Context identity and resolution.** Establish valid markers, standalone and
+1. **Context identity and resolution (verified).** Establish valid markers, standalone and
    Library Artifact recognition, direct-child discovery, empty Library handling
    and invalid/ambiguous/nested path diagnostics. Add explicit idempotent INIT;
    detect existing legacy layout and distinguish it from unrelated directories.

@@ -116,7 +116,7 @@ def test_unknown_context_cannot_mutate(
     assert source.read_bytes() == b"customer artwork"
 
 
-@pytest.mark.parametrize("args", [["create", "--source=customer.svg"], ["clean", "--force"]])
+@pytest.mark.parametrize("args", [["build", "customer"], ["clean", "--force"]])
 def test_new_context_never_runs_legacy_mutation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, args: list[str]
 ) -> None:

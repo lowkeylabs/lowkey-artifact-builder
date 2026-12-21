@@ -899,7 +899,13 @@ original = "originals/surfer.svg"
 ```
 
 CREATE establishes the Artifact directory, configuration and source inputs
-together, with annotations by default (inactive comments). A source-less
+together, with annotations by default (inactive comments). Flat literal intake
+copies rather than consumes the selected source, including Library-root intake.
+The selected original filename and bytes are preserved independently of the
+working copy. Distinct Artifact IDs may preserve identical content. CREATE
+preflights every target identity and refuses to adopt existing target paths;
+configuration identity is published only after source initialization succeeds.
+Legacy registration retains its existing intake semantics until migration. A source-less
 Artifact needs a valid configuration but no source files. BUILD owns Stage
 execution and Product publication, not ordinary Artifact initialization. The
 operator can edit configuration before the first build.

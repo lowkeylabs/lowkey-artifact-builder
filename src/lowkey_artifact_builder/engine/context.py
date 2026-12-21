@@ -35,6 +35,7 @@ from lowkey_artifact_builder.config import (
     Resolver,
     get_resolver,
 )
+from lowkey_artifact_builder.config.paths import artifact_product_path, artifact_source_path
 from lowkey_artifact_builder.engine.product_resolver import (
     ProductResolver,
 )
@@ -639,10 +640,7 @@ def _add_explicit_inputs(
                 "must resolve to a string path."
             )
 
-        source_path = Path(value)
-
-        if not source_path.is_absolute():
-            source_path = project_root / source_path
+        source_path = artifact_source_path(project_root, artifact_dir, value)
 
         destination = Path(input_spec.path)
 
@@ -659,7 +657,7 @@ def _add_explicit_inputs(
             stage=stage,
             inputs=inputs,
             name=input_spec.name,
-            path=artifact_dir / destination,
+            path=artifact_product_path(project_root, artifact_dir, destination),
         )
 
 

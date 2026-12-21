@@ -24,6 +24,7 @@ from pathlib import Path
 from lowkey_artifact_builder.config import (
     get_resolver,
 )
+from lowkey_artifact_builder.config.paths import artifact_product_path
 from lowkey_artifact_builder.model import (
     ProductRef,
     build_model_registry,
@@ -89,7 +90,12 @@ def _publish_manufacturing_product(
             for p in stage.products
             if p.spec.name == target.product
         )
-        shutil.copy2(selected.path, plan.artifact_dir / f"{plan.realization_name}.svg")
+        shutil.copy2(
+            selected.path,
+            artifact_product_path(
+                plan.project_root, plan.artifact_dir, Path(f"{plan.realization_name}.svg")
+            ),
+        )
         return
 
     if product == "3mf":
@@ -106,7 +112,9 @@ def _publish_manufacturing_product(
         if not package_product.path.is_file():
             return
 
-        published_3mf = plan.artifact_dir / f"{plan.realization_name}.3mf"
+        published_3mf = artifact_product_path(
+            plan.project_root, plan.artifact_dir, Path(f"{plan.realization_name}.3mf")
+        )
 
         try:
             shutil.copy2(

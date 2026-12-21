@@ -18,7 +18,9 @@ from lowkey_artifact_builder.config.context import (
 
 
 @click.command("init")
-@click.option("--allow-git", is_flag=True, help="Acknowledge initialization inside a Git working tree.")
+@click.option(
+    "--allow-git", is_flag=True, help="Acknowledge initialization inside a Git working tree."
+)
 def cli(allow_git: bool) -> None:
     """Initialize an empty Artifact Library in the current directory."""
     directory = Path.cwd()

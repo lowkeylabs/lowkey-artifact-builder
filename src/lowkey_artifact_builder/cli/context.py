@@ -22,7 +22,7 @@ def require_legacy_intake(root: Path) -> None:
     if context.kind is not ContextKind.LEGACY_LIBRARY:
         raise click.ClickException(
             f"No legacy Artifact Library at {root}. "
-            "Use artifact init for a new Library; flat CREATE is pending."
+            "Use artifact init for a new Library, or confirm a standalone CREATE with an explicit source."
         )
 
 
@@ -42,7 +42,7 @@ class LegacyContextCommand(click.Command):
             raise click.ClickException(
                 f"Recognized {context.kind.value} at {context.directory}. "
                 "This command still requires the legacy Library layout; "
-                "flat Artifact operations are not implemented yet."
+                "context-aware command routing is not implemented yet."
             )
 
         # CREATE preflights its requested intake before checking ownership:
