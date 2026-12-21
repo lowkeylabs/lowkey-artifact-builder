@@ -14,6 +14,10 @@ from pathlib import Path, PureWindowsPath
 
 import tomlkit
 
+from lowkey_artifact_builder.application.configuration import (
+    apply_model_parameter_reference,
+    render_model_parameter_reference,
+)
 from lowkey_artifact_builder.config.config import ConfigError, _validate_artifact_id
 from lowkey_artifact_builder.config.context import (
     ARTIFACT_MARKER,
@@ -114,6 +118,7 @@ def _initialize(
     *,
     create_directory: bool,
     created: list[Path],
+    reference: str | None,
 ) -> None:
     if create_directory:
         target.mkdir()
@@ -130,6 +135,9 @@ def _initialize(
         _copy_new(original, working, created)
         document["source"] = working.name
         document["original"] = original.relative_to(target).as_posix()
+
+    if reference is not None:
+        document = apply_model_parameter_reference(document, reference)
 
     # Publish complete TOML last, exclusively and atomically. A partially
     # written marker (including empty TOML) must not establish identity.
@@ -149,20 +157,30 @@ def create_artifacts(
     requests: tuple[IntakeRequest, ...],
     *,
     standalone_confirmed: bool = False,
+    annotate: bool = True,
 ) -> tuple[Path, ...]:
     """Preflight all requests, then establish each Artifact's owned files.
 
     Literal intake is copied, rather than consumed, in the flat layout.
-    An error rolls back only files/directories created by this operation.
+    The inactive configuration reference is rendered once, before any mutation,
+    and applied before publication of each Artifact marker. An error rolls back
+    only files/directories created by this operation.
     """
     try:
         targets = _preflight(root, requests, standalone_confirmed=standalone_confirmed)
+        reference = render_model_parameter_reference() if annotate and targets else None
     except OSError as exc:
         raise ConfigError(f"Cannot validate Artifact intake: {exc}") from exc
     created: list[Path] = []
     try:
         for target, request in targets:
-            _initialize(target, request, create_directory=target != root, created=created)
+            _initialize(
+                target,
+                request,
+                create_directory=target != root,
+                created=created,
+                reference=reference,
+            )
     except (OSError, ConfigError) as exc:
         cleanup_errors: list[str] = []
         for path in reversed(created):

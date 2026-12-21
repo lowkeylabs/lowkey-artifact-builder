@@ -187,7 +187,7 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    keep output relative to the invocation directory. Bulk BUILD skips a
    Realization with no declared Product for the selected format; other errors
    remain diagnostics. Refuse generated cleanup overlapping authored inputs.
-5. **Interactive source intake (implementation supplied; verification pending).** Add `--source=downloads` and
+5. **Interactive source intake (automated verification passed; native dialog acceptance pending).** Add `--source=downloads` and
    `--source=pictures` for Windows file selection (including supported WSL host
    interaction). Resolve standard folders and selected paths through a small
    platform boundary, using the Studio Builder workflow as guidance without a
@@ -198,11 +198,16 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    Use Windows Known Folders, a single-file PNG/SVG dialog, and WSL path
    conversion when needed. Keep literal-path legacy intake unchanged;
    an interactive legacy registration copies into its canonical registry name.
-6. **Default CREATE annotation.** Invoke existing inactive annotation by default;
-   support explicit `--annotate` and `--no-annotate`. Preserve authored values and
-   comments, no repeated references, no active default duplication, and no
-   manufacturing execution. Review useful organization for editing ridge widths,
-   label typography and shared glyph sizing before adding annotation features.
+6. **Default CREATE annotation (implementation supplied; verification pending).**
+   Flat Library and standalone intake render the same inactive parameter
+   reference as CONFIG before publishing `artifact.toml`. Support explicit
+   `--annotate` and `--no-annotate`. The reference follows Model default
+   declaration order, includes defaults and parameters declared by Stages and
+   Variants, and groups optional overrides near related defaults. Preserve
+   active values and authored notes when refreshing generated comments.
+   Never activate Model defaults or execute manufacturing during CREATE.
+   Legacy registration alone does not create a configuration; migration or
+   materialization followed by CONFIG is required for explicit annotation.
    Do not create separate templates or independent per-label glyph sizes.
 7. **VERIFY the end-to-end workflow.** Demonstrate clean SVG and PNG source-only
    coaster builds in the new Library and standalone contexts with no manual

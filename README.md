@@ -67,8 +67,9 @@ Library. Context-aware BUILD, SHOW, CONFIG, COLORS and CLEAN can now operate
 directly from an Artifact folder. On Windows or WSL, the following workflow
 opens a native file dialog in the Windows Downloads folder (use
 `--source=pictures` for Pictures). It requires Windows PowerShell
-(`pwsh.exe` or `powershell.exe`), and `wslpath` on WSL. Default CREATE
-annotation and end-to-end verification remain Phase 7.0 work:
+(`pwsh.exe` or `powershell.exe`), and `wslpath` on WSL. CREATE includes an
+inactive Model parameter reference by default in newly initialized Artifacts;
+use `--no-annotate` to omit it. End-to-end verification remains Phase 7.0 work:
 
 ```bash
 mkdir leonard-coasters
@@ -79,7 +80,10 @@ cd leonard-surfer
 artifact build --realization=shape_coaster --product=svg
 ```
 
-Edit `artifact.toml` before BUILD when customization is needed. In a directory
+Edit `artifact.toml` before BUILD when customization is needed. Copy selected
+reference assignments into the appropriate configuration scope, replacing
+`None` with a valid value rather than activating every default. The reference
+shows Model defaults, which can differ from Variant defaults. In a directory
 that is not a Library or Artifact, CREATE with a source may instead initialize
 a standalone Artifact after explicit confirmation. Existing legacy Libraries can be previewed and explicitly copied to a new
 flat Library from their root:

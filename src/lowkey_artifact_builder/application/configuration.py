@@ -23,11 +23,14 @@ configuration, manufacture Products, or otherwise mutate the Artifact.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import tomlkit
+from tomlkit.exceptions import ParseError
+from tomlkit.toml_document import TOMLDocument
 
 from lowkey_artifact_builder.config import (
     ConfigError,
@@ -192,109 +195,144 @@ def inspect_realization_configuration(
 # =========================================================
 
 
+_BEGIN_REFERENCE = "# BEGIN MODEL PARAMETER REFERENCE"
+_END_REFERENCE = "# END MODEL PARAMETER REFERENCE"
+_REFERENCE_GUIDANCE = (
+    "# Reference only. Defaults are Model defaults, not effective Variant or workspace values.",
+    "# Copy selected assignments into [parameters] or the intended Realization parameter table.",
+    "# None means no explicit Model default; replace it with a valid TOML value.",
+)
+_LEGACY_GUIDANCE = "# Reference only. Uncomment and customize valid TOML values."
+_REFERENCE_ASSIGNMENT = re.compile(r"# [A-Za-z0-9_-]+ = .*")
+
+
+def _reference_parameter_order(
+    defaults: dict[str, Any], consumed: tuple[str, ...], variant_names: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Keep authored Model default order; locate optional overrides near their peers."""
+    names = list(defaults)
+    for name in (*consumed, *variant_names):
+        if name in names:
+            continue
+        # Names are supplied by the Model, not a parallel parameter catalog.
+        # E.g. top-label typography overrides follow top-label defaults.
+        prefix = name.rpartition("_")[0]
+        while "_" in prefix:
+            peers = [
+                index for index, existing in enumerate(names) if existing.startswith(f"{prefix}_")
+            ]
+            if peers:
+                names.insert(peers[-1] + 1, name)
+                break
+            prefix = prefix.rpartition("_")[0]
+        else:
+            names.append(name)
+    return tuple(names)
+
+
+def render_model_parameter_reference() -> str:
+    """Build the inactive reference once from registered Model declarations."""
+    lines = [_BEGIN_REFERENCE, *_REFERENCE_GUIDANCE]
+    registry = build_model_registry()
+
+    try:
+        for model in registry.all_models():
+            defaults = _load_model_parameters(model.name)
+            variant_names = tuple(name for variant in model.variants for name in variant.parameters)
+            names = _reference_parameter_order(defaults, model.parameters, variant_names)
+            lines.extend(("", f"# Model: {model.name}"))
+
+            for name in names:
+                value = defaults.get(name)
+                rendered = (
+                    "None"
+                    if value is None
+                    else tomlkit.dumps({"value": value}).partition("=")[2].strip()
+                )
+                # Even a multiline TOML default is strictly an inactive comment.
+                parts = rendered.splitlines() or [""]
+                lines.append(f"# {name} = {parts[0]}")
+                lines.extend(f"# | {part}" for part in parts[1:])
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"Unable to render Model parameter reference: {exc}") from exc
+
+    lines.extend(("", _END_REFERENCE))
+    return "\n".join(lines) + "\n"
+
+
+def _generated_reference_line(line: str) -> bool:
+    """Recognize the generated comment grammar, including older references."""
+    text = line.rstrip("\r\n")
+    return (
+        text in (*_REFERENCE_GUIDANCE, _LEGACY_GUIDANCE)
+        or text.startswith(("# Model: ", "# | "))
+        or _REFERENCE_ASSIGNMENT.fullmatch(text) is not None
+    )
+
+
+def apply_model_parameter_reference(document: TOMLDocument, reference: str) -> TOMLDocument:
+    """Refresh the generated comments without changing authored TOML semantics."""
+    original = tomlkit.dumps(document)
+    lines = original.splitlines(keepends=True)
+    starts = [i for i, line in enumerate(lines) if line.rstrip("\r\n") == _BEGIN_REFERENCE]
+    ends = [i for i, line in enumerate(lines) if line.rstrip("\r\n") == _END_REFERENCE]
+    if starts or ends:
+        if len(starts) != 1 or len(ends) != 1 or ends[0] <= starts[0]:
+            raise ConfigError(
+                "Artifact configuration contains an incomplete or invalid generated Model parameter reference."
+            )
+        begin, end = starts[0], ends[0]
+        # Retain authored active assignments and notes, even if the operator
+        # placed them inside the previous generated region. Comments shaped
+        # like reference assignments belong to the generated region itself.
+        retained = [line for line in lines[begin + 1 : end] if not _generated_reference_line(line)]
+        while retained and not retained[0].strip():
+            retained.pop(0)
+        while retained and not retained[-1].strip():
+            retained.pop()
+
+        prefix = lines[:begin]
+        while prefix and not prefix[-1].strip():
+            prefix.pop()
+        if retained and prefix:
+            prefix.append("\n")
+        lines = [*prefix, *retained, *lines[end + 1 :]]
+
+    # Normalize only trailing blank lines so repeated refresh is stable.
+    while lines and not lines[-1].strip():
+        lines.pop()
+    authored = "".join(lines).rstrip("\r\n")
+    text = (authored + "\n\n" if authored else "") + reference
+    try:
+        annotated = tomlkit.parse(text)
+    except ParseError as exc:
+        raise ConfigError("Unable to refresh Model parameter reference safely.") from exc
+
+    # In particular, refuse to alter multiline TOML values that may contain
+    # text resembling generated markers or comments.
+    if annotated.unwrap() != document.unwrap():
+        raise ConfigError("Model parameter annotation would change active Artifact configuration.")
+    return annotated
+
+
 def annotate_artifact_configuration(
     artifact_id: str,
     *,
     project_root: Path | None = None,
 ) -> Path:
+    """Append or refresh the same inactive reference used by CREATE.
+
+    The reference records Model declarations, not effective configuration.
+    Existing active configuration and authored notes remain intact.
     """
-    Append or refresh a commented Model parameter reference.
-
-    The reference includes each registered Model once, regardless
-    of how many Realizations select that Model.
-
-    Parameter names come from the Model registry. Values come from
-    explicit Model defaults, not effective Realization configuration.
-
-    Missing Model defaults are represented as None in comments.
-
-    Existing active configuration and user-authored comments are
-    preserved. Repeated annotation replaces the generated reference.
-    """
-
     root = project_root if project_root is not None else Path.cwd()
-
-    path = artifact_config_path(
-        artifact_id,
-        project_root=root,
-    )
-
+    path = artifact_config_path(artifact_id, project_root=root)
     if not path.is_file():
         raise ConfigError(f"Artifact {artifact_id!r} is not defined.")
 
-    begin_marker = "# BEGIN MODEL PARAMETER REFERENCE"
-    end_marker = "# END MODEL PARAMETER REFERENCE"
-
     document = _load_artifact_document(path)
-    original_text = tomlkit.dumps(document)
-
-    begin = original_text.find(begin_marker)
-    end = original_text.find(end_marker)
-
-    if (begin == -1) != (end == -1):
-        raise ConfigError(
-            "Artifact configuration contains an incomplete generated Model parameter reference."
-        )
-
-    if begin != -1:
-        if end < begin:
-            raise ConfigError(
-                "Artifact configuration contains an invalid generated Model parameter reference."
-            )
-
-        # The generated section owns the blank lines immediately
-        # preceding its begin marker.
-        section_start = begin
-
-        while section_start > 0 and original_text[section_start - 1] in "\r\n":
-            section_start -= 1
-
-        section_end = end + len(end_marker)
-
-        if original_text.startswith("\r\n", section_end):
-            section_end += 2
-        elif original_text.startswith("\n", section_end):
-            section_end += 1
-
-        original_text = original_text[:section_start] + original_text[section_end:]
-
-    # Preserve the retained document and its authored comments.
-    document = tomlkit.parse(original_text)
-
-    # Ensure a blank line before the generated section.
-    if original_text and not original_text.endswith("\n"):
-        document.add(tomlkit.nl())
-
-    document.add(tomlkit.nl())
-    document.add(tomlkit.comment("BEGIN MODEL PARAMETER REFERENCE"))
-    document.add(tomlkit.comment("Reference only. Uncomment and customize valid TOML values."))
-
-    registry = build_model_registry()
-
-    for model in registry.all_models():
-        defaults = _load_model_parameters(model.name)
-
-        document.add(tomlkit.nl())
-        document.add(tomlkit.comment(f"Model: {model.name}"))
-
-        for name in model.parameters:
-            value = defaults.get(name)
-
-            if value is None:
-                rendered = "None"
-            else:
-                rendered = tomlkit.dumps({"value": value}).partition("=")[2].strip()
-
-            document.add(tomlkit.comment(f"{name} = {rendered}"))
-
-    document.add(tomlkit.nl())
-    document.add(tomlkit.comment("END MODEL PARAMETER REFERENCE"))
-
-    _write_artifact_document_atomic(
-        path,
-        document,
-    )
-
+    annotated = apply_model_parameter_reference(document, render_model_parameter_reference())
+    _write_artifact_document_atomic(path, annotated)
     return path
 
 
@@ -306,5 +344,7 @@ __all__ = [
     "ConfigurationParameter",
     "RealizationConfiguration",
     "annotate_artifact_configuration",
+    "apply_model_parameter_reference",
     "inspect_realization_configuration",
+    "render_model_parameter_reference",
 ]

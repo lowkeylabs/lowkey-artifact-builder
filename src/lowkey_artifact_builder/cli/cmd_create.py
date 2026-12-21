@@ -21,6 +21,7 @@ import tempfile
 from pathlib import Path
 
 import click
+from click.core import ParameterSource
 
 from lowkey_artifact_builder.application.intake import IntakeRequest, create_artifacts
 from lowkey_artifact_builder.application.windows_dialog import (
@@ -58,10 +59,16 @@ from lowkey_artifact_builder.config.paths import owned_path
     is_flag=True,
     help="Ingest all root-level PNG and SVG sources.",
 )
+@click.option(
+    "--annotate/--no-annotate",
+    default=True,
+    help="Include the inactive Model parameter reference in new flat Artifact configurations.",
+)
 def cli(
     artifact_id: str | None,
     source: str | None,
     all_sources: bool,
+    annotate: bool,
 ) -> None:
     """
     Inspect intake state or explicitly register Artifact identity and sources.
@@ -78,6 +85,21 @@ def cli(
         raise click.UsageError("--all-sources cannot be combined with --source.")
     if all_sources and artifact_id is not None:
         raise click.UsageError("--all-sources cannot be combined with --artifact-id.")
+
+    explicit_annotation = (
+        click.get_current_context().get_parameter_source("annotate") is ParameterSource.COMMANDLINE
+    )
+    if explicit_annotation:
+        if source is None and artifact_id is None and not all_sources:
+            raise click.UsageError(
+                "--annotate/--no-annotate modify CREATE intake; "
+                "use artifact config --annotate to refresh an existing Artifact."
+            )
+        if context.kind is ContextKind.LEGACY_LIBRARY and annotate:
+            raise click.UsageError(
+                "Legacy CREATE registers intake without artifact.toml. "
+                "Migrate to a flat Library or annotate after materialization."
+            )
 
     interactive = source in SOURCE_ALIASES
     if interactive:
@@ -125,7 +147,7 @@ def cli(
             else:
                 display_create_status(context.artifact_ids, _discover_sources(project_root))
                 return
-            for target in create_artifacts(project_root, requests):
+            for target in create_artifacts(project_root, requests, annotate=annotate):
                 click.echo(f"Created Artifact {target.name}: {target / 'artifact.toml'}")
         except ConfigError as exc:
             raise click.ClickException(str(exc)) from exc
@@ -155,6 +177,7 @@ def cli(
                 project_root,
                 (IntakeRequest(project_root.name, source_path),),
                 standalone_confirmed=True,
+                annotate=annotate,
             )
         except ConfigError as exc:
             raise click.ClickException(str(exc)) from exc

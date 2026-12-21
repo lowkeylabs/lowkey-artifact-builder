@@ -9,8 +9,8 @@ System terminology, relationships, and invariants are defined by
 `ARCHITECTURE.md`. This document does not redefine them.
 
 **Transition:** flat and standalone ownership, explicit migration and context-aware
-commands and interactive Windows source selection are implemented. Default CREATE
-annotation and end-to-end manufacturing verification remain Phase 7.0 work. Existing
+commands, interactive Windows source selection and default CREATE annotation are
+implemented. End-to-end manufacturing verification remains Phase 7.0 work. Existing
 recognized legacy Library-root workflows remain supported.
 
 ## Operator goal
@@ -120,7 +120,8 @@ MIGRATE explicitly copies a legacy Library into a new flat Library while
 retaining the legacy source as a recovery copy. SHOW, CONFIG, COLORS, BUILD
 and CLEAN work at the Library root or directly inside an Artifact. Focused
 commands select that Artifact, while build dependencies use the owning Library
-scope. Default CREATE annotation remains a subsequent slice.
+scope. Newly initialized flat and standalone Artifacts include inactive
+Model parameter references by default.
 Read-only diagnostics in unrecognized directories retain transitional compatibility
 without establishing ownership.
 
@@ -348,11 +349,15 @@ combined with a source selector. Source format does not establish a second
 Artifact identity.
 
 By default CREATE invokes the same inactive parameter annotation mechanism
-as CONFIG, so the operator can immediately edit the resulting `artifact.toml`.
+as CONFIG for newly initialized flat and standalone Artifacts, so the
+operator can immediately edit the resulting `artifact.toml`.
 `--annotate` explicitly enables the default and `--no-annotate` opts out.
-Do not persist redundant active defaults or introduce a separate template
-system. Preserve authored configuration and comments. Annotation failure or
-canceled intake must not result in a falsely valid initialized Artifact.
+The flags apply only to intake; use CONFIG to refresh an existing Artifact.
+Legacy CREATE remains registration-only and does not publish `artifact.toml`;
+explicit `--annotate` in that context reports an error with guidance to
+migrate or annotate after materialization. No active defaults are duplicated.
+Annotation failure or canceled intake must not result in a falsely valid
+initialized Artifact.
 
 CREATE owns identity, original preservation and editable working source/config
 initialization. BUILD owns Stage execution and Product generation.
@@ -449,7 +454,18 @@ To append a commented reference of available Model parameters to an existing Art
 artifact config baird-lilo --annotate
 ```
 
-The reference groups parameters by Model and includes their exact names and explicit Model defaults. Parameters without explicit defaults are shown as `None`, which must be replaced with a valid TOML value before use. The generated section is informational only: operators may copy selected assignments into the appropriate configuration section to customize them. Running `--annotate` again refreshes the reference without duplicating it. Annotation preserves existing configuration and does not execute manufacturing work.
+The reference groups parameters by Model, using Model default declaration
+order and grouping additional Stage-consumed and Variant-declared parameters
+near related defaults. The reference shows explicit Model defaults, not
+effective Variant or Library values. Parameters without explicit defaults
+are shown as `None`, which must be replaced with a valid TOML value before
+use. Copy only selected assignments into the intended configuration scope
+(e.g. `[parameters]` or a Realization's parameter table). Running
+`--annotate` again refreshes the reference without duplicating it. Generated
+parameter-shaped comments between the markers are managed by annotation;
+keep custom commented assignments outside the generated reference. Active
+assignments and free-form authored notes are retained on refresh. Annotation
+does not execute manufacturing work.
 
 
 For one selected Realization:

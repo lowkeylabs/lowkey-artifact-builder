@@ -34,10 +34,7 @@ def _root(tmp_path: Path, context: str, monkeypatch: pytest.MonkeyPatch) -> Path
 
 
 def _snapshot(root: Path) -> dict[Path, bytes | None]:
-    return {
-        p.relative_to(root): p.read_bytes() if p.is_file() else None
-        for p in root.rglob("*")
-    }
+    return {p.relative_to(root): p.read_bytes() if p.is_file() else None for p in root.rglob("*")}
 
 
 @pytest.mark.parametrize(("alias", "suffix"), [("downloads", ".SVG"), ("pictures", ".png")])
@@ -65,7 +62,9 @@ def test_library_selected_source_copies_bytes_and_preserves_filename(
     assert (target / document["source"]).read_bytes() == selected.read_bytes()
     assert (target / document["original"]).read_bytes() == selected.read_bytes()
     (target / document["source"]).write_bytes(b"edited")
-    assert selected.read_bytes() == (target / document["original"]).read_bytes() == b"source artwork"
+    assert (
+        selected.read_bytes() == (target / document["original"]).read_bytes() == b"source artwork"
+    )
     assert not (target / "shape").exists()
     assert not (root / "artifacts").exists()
 
