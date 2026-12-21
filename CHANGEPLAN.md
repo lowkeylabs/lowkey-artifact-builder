@@ -201,7 +201,7 @@ The rectangular geometry is available for later commercial blank Variants.
 
 ## Phase 9 — SHAPE Placement and Reusable SVG Decorations
 
-**Status:** IN PROGRESS — Slice 9.1 combined source and tests supplied; local RED/GREEN and manufacturing verification pending.
+**Status:** FAST VERIFIED — 3,029 non-slow tests, Pyright and Ruff at `198bc9d`. Slow-suite and xTool Studio manufacturing verification remain pending.
 
 ### Purpose
 
@@ -252,7 +252,7 @@ Reusable SVG decorations participate in SHAPE manufacturing with independent tra
 
 ## Phase 7B — Remaining Commercial Blank Geometry and SHAPE Variants
 
-**Status:** OPEN — Specification and implementation pending; follows Phase 9.
+**Status:** IN PROGRESS — Slice 7B.1 combined source and tests supplied; local verification pending.
 
 ### Purpose
 
@@ -264,9 +264,16 @@ extrusion semantics or machine operation assignment.
 
 ### Work and TDD slices
 
-1. Add `shape.coin` using existing circular geometry; this is a single
-   blank or face, not the two-sided COIN Model. Confirm measured dimensions
-   and any decoration-only behavior using the established Phase 7A contract.
+1. **Slice 7B.1 — circular coin blank.** Add sparse `shape.coin` using
+   existing circular geometry, operator-selected 89 mm diameter (same as
+   coaster), and false CUT/background-fill defaults. The coin is
+   commercially available stock; one face is a SHAPE SVG, not a new
+   material-specific Model or the two-sided COIN Model. Override diameter
+   for different measured stock. RED/GREEN covers Variant resolution,
+   ordinary override, independent SVG Product selection, registered
+   circle size, independently preserved decoration and opt-in CUT.
+   VERIFY focused and regression tests, Pyright/Ruff and slow SVG build,
+   then observe actual blank dimensions and processing in xTool Studio.
 2. Add sparse `shape.pendant_military` and `shape.necklace_bar` Variants
    using measured dimensions, reusable rectangular geometry, applicable
    rounded corners and attachment exclusions.
@@ -727,14 +734,15 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Verify Slice 9.1 locally with focused decoration tests, fast and slow
-suites as applicable, Pyright and Ruff, and representative xTool Studio
-imports. Confirm source-byte changes invalidate Compose but not Structure.
-Record Phase 7A.2 fast verification at `b21f1e2`; measured card dimensions,
-QR scans and slow/manual acceptance for Phases 7A and 8 remain open.
+Verify Slice 7B.1 locally with focused Variant tests, fast suite,
+Pyright and Ruff, and the slow coin-blank SVG build. Verify actual blank
+diameter, unchanged registered boundary, QR or Artwork processing and
+optional CUT in xTool Studio. Slice 9.1 fast verification is recorded at
+`198bc9d`; its slow/manual acceptance remains pending, along with
+Phase 7A and 8 manufacturing acceptance. The next implementation slice
+is 7B.2, measured rectangular military pendant and necklace-bar blanks.
 Independent logo/photo media and richer contact layouts are deferred
-pending demonstrated need. Leave commercial blank work in Phase 7B and
-clipping in Phase 12.
+pending demonstrated need. Clipping remains Phase 12.
 
 Deliver complete repository-relative files in one ZIP per requested coherent
 slice. The operator runs all tests and quality checks locally and owns commits.

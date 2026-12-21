@@ -123,6 +123,24 @@ support. The operator and external manufacturing applications own these
 decisions. Preserve neutral SVG and 3MF outputs, physical dimensions, object
 identity, independent cut-contour selection and print/cut registration.
 
+### Coin stock and calibrated deep engraving
+
+A coin blank is manufacturing stock for laser decoration or material removal,
+not necessarily a two-sided assembled physical object. As depth-map generation
+and deep engraving become supported, distinguish the single-face registered
+design and its neutral grayscale/depth representation from the actual coin
+stock (material/alloy, surface finish, thickness, usable removal depth and
+machine/material calibration). The `shape.coin` Variant defines an ordinary
+planar blank envelope and decoration-only SVG defaults; its geometry does not
+imply a particular alloy, thickness, removal rate, achievable relief or laser
+settings. The separate two-sided COIN Model retains its existing contract.
+
+Investigate calibrated grayscale-to-depth behavior and physical stock limits
+during the depth-map/deep-engraving manufacturing study. Preserve the neutral
+Product and registered geometry; do not introduce a material-specific Model,
+depth-map parameters, calibration data or automatic machining settings in the
+commercial blank Variant work.
+
 ### Curved blanks and subsurface manufacturing
 
 Investigate ring surface geometry, rotary or curved-surface placement, and

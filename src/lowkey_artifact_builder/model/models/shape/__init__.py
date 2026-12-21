@@ -75,6 +75,16 @@ MODEL = ModelSpec(
             },
         ),
         VariantSpec(
+            name="coin",
+            description="Decoration-only SVG for one face of a pre-cut circular coin blank.",
+            parameters={
+                "shape_geometry": "circle",
+                "shape_size": 89,
+                "shape_svg_cut_contour": False,
+                "shape_svg_background_fills": False,
+            },
+        ),
+        VariantSpec(
             name="business_card",
             description="Decoration-only SVG for a pre-cut rectangular business card.",
             parameters={

@@ -336,22 +336,47 @@ Generated contact QR modes and contact text layout require rectangle geometry.
 The operator verifies QR contrast, physical module size and actual phone
 scanning on the selected stock. No 3MF behavior is added.
 
-### Commercial blank geometry (planned extension)
+### Coin blank Variant
+
+`shape.coin` describes one face of a commercially available circular coin
+blank. The coin in this manufacturing workflow is existing stock to decorate,
+not a new material-specific Model or the separate two-sided COIN Model.
+
+The sparse Variant selects existing circle geometry, with `shape_size = 89`
+millimeters (the operator-selected default, equal to the coaster diameter).
+The size is the outside diameter, not the radius. Override it with the measured
+diameter of the actual blank when different; confirm dimensions before
+manufacturing. No separate coin-diameter parameter, attachment geometry,
+or thickness policy is introduced.
+
+The Variant defaults `shape_svg_cut_contour` and `shape_svg_background_fills`
+to false. Ordinary Artwork, independently registered decorations, ridges,
+labels and QR retain their existing participation and fit rules. The
+registered circular boundary remains authoritative for placement and size,
+even when its actionable CUT path is omitted. To manufacture from stock,
+explicitly enable CUT; independently enable background fills if desired.
+The normal circle SVG and 3MF contracts are unchanged. This Variant's
+decoration-only defaults apply to SVG presentation, not extrusion policy.
+Use `shape_coin` to build a single face; additional faces may be separate
+independently configured SHAPE Realizations. The existing COIN Model's
+two-face packaged-Shape composition is unaffected.
+
+### Remaining commercial blank geometry (planned extension)
 
 The commercial blank catalog extends the existing geometry contract without
 changing existing circle, square or regular polygon configurations. The target
-SHAPE Variants beyond the implemented `business_card` are `coin`, `pendant_military`, `necklace_bar`,
-`necklace_heart`, `keychain` and `pendant_bone`. A SHAPE coin describes one
-circular design or blank, not the separate two-sided COIN Model.
+SHAPE Variants beyond the implemented `business_card` and `coin` are
+`pendant_military`, `necklace_bar`, `necklace_heart`, `keychain` and
+`pendant_bone`.
 
-Reuse circle geometry for coins, shared rectangular geometry with independent
-physical width and height and optional rounded corners for cards and bar or
-military pendants, and reusable closed vector outlines for other planar blanks.
-Preserve aspect ratio and authoritative physical dimensions. Existing
-`shape_size` semantics remain unchanged for legacy geometries. The reusable
-rectangular parameter and fitting contracts are established above. Measured
-Variant defaults and other outline validation must be specified before
-their corresponding implementation slices.
+Reuse shared rectangular geometry with independent physical width and height
+and optional rounded corners for bar or military pendants, and reusable
+closed vector outlines for other planar blanks. Preserve aspect ratio and
+authoritative physical dimensions. Existing `shape_size` semantics remain
+unchanged for legacy geometries. The reusable rectangular parameter and
+fitting contracts are established above. Measured Variant defaults and
+other outline validation must be specified before their corresponding
+implementation slices.
 
 A pre-existing blank boundary or attachment hole is reference/exclusion
 geometry, not automatically an engraving or cutting element. Decoration-only

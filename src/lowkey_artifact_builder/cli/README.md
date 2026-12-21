@@ -1277,3 +1277,31 @@ occupied bounds inside the registered interior and clear of Artwork,
 other decorations and QR. Select SVG explicitly; decorated 3MF is
 unsupported. Clear both parameters to disable decorations. In xTool
 Studio verify imported size, group identities and separate editability.
+
+
+## Decorate a circular coin blank
+
+A pre-cut circular coin is manufacturing stock. For one face, use the
+canonical SHAPE coin Realization and request its SVG:
+
+```bash
+artifact build customer --realization=shape_coin --product=svg
+```
+
+From the focused Artifact directory, omit `customer`. The Variant is a
+circle with an 89 mm outside diameter, the same default as the coaster.
+It omits the outside CUT path and background fills by default. Artwork,
+ridges, labels, QR and reusable decorations are independently configurable
+as usual. For a blank with a different measured diameter, override
+`shape_size` in millimeters:
+
+```bash
+artifact config customer --realization=shape_coin --parameters=shape_size=50.8
+artifact build customer --realization=shape_coin --product=svg
+```
+
+For cutting a design from stock rather than decorating an existing blank,
+explicitly set `--parameters=shape_svg_cut_contour=true`; enable background
+fills independently when wanted. Confirm the actual diameter and processing
+assignments before manufacture. A second face can be configured as another
+SHAPE Realization; the separate COIN Model retains its two-sided 3MF contract.

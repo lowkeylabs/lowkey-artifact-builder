@@ -17,6 +17,7 @@ from lowkey_artifact_builder.config import (
     get_resolver,
     write_artifact_config,
 )
+from lowkey_artifact_builder.engine.artifact_build import create_artifact_build_plans
 from lowkey_artifact_builder.model.models.shape import MODEL
 
 
@@ -120,3 +121,67 @@ def test_shape_ornament_resolves_sparse_override_over_model_defaults(
     assert resolver.source("shape_outer_ridge_width") == "variant 'ornament'"
     assert resolver.source("shape_outer_ridge_raise") == "model"
     assert resolver.source("shape_outer_ridge_style") == "model"
+
+
+def test_coin_blank_resolves_single_face_decoration_defaults(tmp_path: Path) -> None:
+    """A commercial coin is SHAPE stock, not a two-face COIN assembly."""
+    write_artifact_config("example", {"model": "shape"}, project_root=tmp_path)
+    coin = get_resolver("example", realization="shape_coin", project_root=tmp_path)
+    coaster = get_resolver("example", realization="shape_coaster", project_root=tmp_path)
+
+    assert coin("model") == "shape"
+    assert coin("variant") == "coin"
+    assert coin("shape_geometry") == "circle"
+    assert coin("shape_size") == coaster("shape_size") == 89
+    assert coin("shape_svg_cut_contour") is False
+    assert coin("shape_svg_background_fills") is False
+    assert coin("shape_outer_ridge_width") == coaster("shape_outer_ridge_width")
+    assert coin.source("shape_size") == "variant 'coin'"
+    assert coaster("shape_svg_cut_contour") is True
+    assert coaster("shape_svg_background_fills") is True
+
+
+def test_coin_blank_named_realizations_allow_diameter_and_cut_overrides(tmp_path: Path) -> None:
+    """A different measured coin need not change the built-in Variant."""
+    write_artifact_config(
+        "example",
+        {
+            "model": "shape",
+            "realizations": {
+                "small_coin": {
+                    "variant": "shape.coin",
+                    "parameters": {
+                        "shape_size": 50.8,
+                        "shape_svg_cut_contour": True,
+                    },
+                },
+            },
+        },
+        project_root=tmp_path,
+    )
+    small = get_resolver("example", realization="small_coin", project_root=tmp_path)
+    ordinary = get_resolver("example", realization="shape_coin", project_root=tmp_path)
+
+    assert small("shape_geometry") == "circle"
+    assert small("shape_size") == 50.8
+    assert small("shape_svg_cut_contour") is True
+    assert small("shape_svg_background_fills") is False
+    assert ordinary("shape_size") == 89
+    assert ordinary("shape_svg_cut_contour") is False
+
+
+def test_coin_blank_svg_plan_is_only_shape_structure_and_compose(tmp_path: Path) -> None:
+    """A single face SVG must not request physical extrusion or COIN faces."""
+    write_artifact_config("example", {"model": "shape"}, project_root=tmp_path)
+
+    (plan,) = create_artifact_build_plans(
+        "example", realization="shape_coin", product="svg", project_root=tmp_path
+    )
+
+    assert plan.model_name == "shape"
+    assert plan.realization_name == "shape_coin"
+    assert [stage.name for stage in plan.stages] == ["structure", "compose"]
+    assert not plan.planned_product_dependencies
+    assert plan.targets is not None
+    (target,) = plan.targets
+    assert (target.model, target.stage, target.product) == ("shape", "compose", "artifact")
