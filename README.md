@@ -62,7 +62,7 @@ cd leonard-surfer
 
 Flat intake copies the selected bytes and preserves the filename, leaving the
 input file intact. Explicitly confirmed standalone CREATE works without a
-Library. The remaining Phase 7.0 slices add migration, context-aware BUILD,
+Library. The remaining Phase 7.0 slices add context-aware BUILD,
 interactive file selection, and default annotation. The following complete
 workflow is the target, not yet fully implemented:
 
@@ -77,9 +77,17 @@ artifact build --realization=shape_coaster --product=svg
 
 Edit `artifact.toml` before BUILD when customization is needed. In a directory
 that is not a Library or Artifact, CREATE with a source may instead initialize
-a standalone Artifact after explicit confirmation. Existing Libraries use the
-explicit migration workflow when implemented; do not move or delete originals
-manually as part of this documentation update.
+a standalone Artifact after explicit confirmation. Existing legacy Libraries can be previewed and explicitly copied to a new
+flat Library from their root:
+
+```bash
+artifact migrate --destination=../my-flat-library
+artifact migrate --destination=../my-flat-library --apply
+```
+
+The source Library is retained unchanged. The destination must be new.
+Copied Products have no transferable completion evidence and must be rebuilt
+before manufacturing; context-aware BUILD is the next slice.
 
 ## Core concepts
 

@@ -152,7 +152,7 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    Warn about initialization in software repository roots. No command other than explicit, validated initialization
    may create or delete managed state in an unrecognized context. Resolve the marker
    validity/schema and legacy recognition rules before RED.
-2. **Artifact-local source ownership and paths.** Centralize resolution of
+2. **Artifact-local source ownership and paths (verified).** Centralize resolution of
    Artifact-relative source/original paths, Stage paths and publication paths.
    Preserve original bytes and filename, working source and source-less
    configuration. CREATE initializes editable Artifact directories before BUILD;
@@ -171,7 +171,9 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    behavior for old config paths, shared workspace defaults and freshness records;
    do not report stale Products as current. Keep legacy operation available until
    verified migration is possible. Select the explicit migration command syntax
-   before implementing it.
+   before implementing it. Migration uses read-only preview by default and
+   explicit `artifact migrate --destination=<new-library> --apply`; retain
+   the old Library unchanged and invalidate completion evidence conservatively.
 4. **Context-aware commands and dependency scope.** Parameterize the equivalent
    root and focused SHOW, CONFIG, COLORS, BUILD and CLEAN workflows. Bare BUILD
    at Library root remains read-only status; at Artifact root it selects that

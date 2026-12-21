@@ -97,7 +97,7 @@ from its Library root. An explicit conflicting ID or a Library-wide selector
 in a focused context is rejected rather than expanding the scope.
 Output paths must be resolvable from the operator's current directory.
 
-### Phase 7.0.2 transition
+### Phase 7.0.3 transition
 
 `artifact init` establishes the version-1 Library marker only. It is idempotent
 and rejects conflicting, malformed, nested and legacy contexts. In a Git
@@ -114,9 +114,11 @@ Existing target paths are never adopted or overwritten. Existing recognized
 legacy Libraries retain their registration-only intake and move semantics.
 
 The low-level configuration, input and Product paths now support flat ownership.
-The other CLI commands still refuse flat contexts until context-aware routing
-is implemented; INIT and CREATE do not migrate legacy layouts. Interactive
-source aliases and default annotation remain subsequent slices.
+MIGRATE explicitly copies a legacy Library into a new flat Library while
+retaining the legacy source as a recovery copy. The remaining manufacturing
+and inspection CLI commands still refuse flat contexts until context-aware
+routing is implemented. Interactive source aliases and default annotation
+remain subsequent slices.
 
 ## Presentation
 
@@ -239,6 +241,43 @@ Git-managed Libraries remain usable.
 ```text
 artifact init
 ```
+
+### `artifact migrate`
+
+From the **legacy Library root**, preview a copy-first migration:
+
+```bash
+artifact migrate --destination=../my-flat-library
+```
+
+The preview is read-only and validates the complete migration inventory and
+destination. Review the list of Artifacts, copied files and invalidated
+completion records. Apply only after reviewing the preview:
+
+```bash
+artifact migrate --destination=../my-flat-library --apply
+```
+
+The destination must not already exist and must be outside the legacy Library
+and any managed context. Use `--allow-git` only to explicitly acknowledge a
+destination in a Git working tree. Close other manufacturing operations during
+migration. The original Library remains unchanged and can still be used or
+retained as a recovery copy. No automatic deletion or in-place flattening is
+performed.
+
+Identified Artifact files, original filenames/bytes, working inputs, authored
+TOML/comments, workspace defaults and logical dependency bindings are retained.
+Unmaterialized registrations receive valid Artifact TOML and working inputs when
+applicable. Unrelated Library files and unregistered directories remain in the
+legacy Library. Missing, external, cross-owned or symlinked inputs, ambiguous
+identities and shared workspace input paths must be reconciled before migration.
+Ordinary workspace parameters remain unchanged.
+
+Copied Stage and published Products are **unverified**. Completion evidence is
+not migrated; rebuild from the new Library after context-aware BUILD is
+available, before using its Products for manufacturing. If migration fails the
+legacy Library remains recoverable. Existing destinations are not overwritten.
+A repeat migration requires a different new destination.
 
 ### `artifact create`
 

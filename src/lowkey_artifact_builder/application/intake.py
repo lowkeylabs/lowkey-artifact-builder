@@ -57,9 +57,13 @@ def _preflight(
         raise ConfigError(f"Cannot create an Artifact in {context.kind.value}: {root}")
     if standalone:
         if len(requests) != 1 or requests[0].source is None:
-            raise ConfigError("Standalone CREATE requires one explicit source; use artifact init for a Library.")
+            raise ConfigError(
+                "Standalone CREATE requires one explicit source; use artifact init for a Library."
+            )
         if not standalone_confirmed:
-            raise ConfigError("Standalone CREATE requires confirmation; use artifact init for a Library.")
+            raise ConfigError(
+                "Standalone CREATE requires confirmation; use artifact init for a Library."
+            )
         if requests[0].artifact_id != root.name:
             raise ConfigError("Standalone Artifact ID must match the current directory name.")
         for child in root.iterdir():

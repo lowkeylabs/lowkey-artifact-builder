@@ -977,6 +977,36 @@ Reject collisions or ambiguous ownership before mutation. Do not silently
 initialize, flatten, relocate or delete a legacy Library. Validate migrated
 Products and fingerprints; stale outputs must not be represented as current.
 
+The explicit migration is copy-first: from the identified legacy Library,
+preview `artifact migrate --destination=<new-directory>`, and apply only with
+`--apply`. The destination must be a new directory outside the legacy Library;
+migration never modifies or removes the legacy source. A Git working-tree
+destination requires explicit acknowledgment. The original Library remains the
+recovery copy and remains usable under the legacy workflow. The operator keeps
+the source and destination quiescent during the migration.
+
+Preflight inventories legacy registrations and materialized Artifact directories,
+rejects conflicting identities, destination collisions, incomplete workspaces,
+symlinks, malformed configuration, and missing or unsafe referenced inputs.
+Preserve owned regular files within each identified Artifact directory, registered
+originals and ordinary workspace defaults, but do not adopt unrelated Library
+files or unregistered directories. Rewrite authored source/original paths into
+Artifact-local coordinates, retaining comments and logical dependency identities.
+Explicit inputs in the legacy Library may be copied; paths outside it or into
+another Artifact's ownership require operator reconciliation. Shared workspace
+input paths require explicit Artifact-local configuration before migration.
+Materialize valid source-less and unmaterialized registrations without executing
+manufacturing.
+
+Stage Products and published Products are copied and byte-verified. Legacy
+completion records are intentionally not transferred: a copied Product has
+unverified provenance and must be rebuilt before manufacture. Do not claim
+freshness from a retained filename or old completion record. Verify destination
+Library identity and Artifact inventory before reporting success. A failed copy
+must not create an initialized destination; if rollback cannot remove a partial
+destination, report it explicitly and retain the untouched source. Existing
+destinations are never replaced; repeat migration requires a new destination.
+
 CLEAN deletes only known generated Products and build state in the selected
 scope, never preserved originals, working source inputs, authored configuration,
 unrelated files or the Library marker. A failed or declined operation must not

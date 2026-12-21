@@ -41,9 +41,7 @@ def _configured_artifact(root: Path, *, library: bool) -> Path:
 
 
 @pytest.mark.parametrize("library", [True, False])
-def test_flat_paths_are_independent_of_invocation_location(
-    tmp_path: Path, library: bool
-) -> None:
+def test_flat_paths_are_independent_of_invocation_location(tmp_path: Path, library: bool) -> None:
     target = _configured_artifact(tmp_path, library=library)
     roots = (tmp_path, target) if library else (target,)
     for root in roots:
@@ -124,7 +122,9 @@ def test_flat_publication_is_artifact_local(tmp_path: Path, library: bool) -> No
         stage="vector",
         product="svg",
     )
-    plan = create_build_plan("design", realization="artwork_default", targets=(ref,), project_root=root)
+    plan = create_build_plan(
+        "design", realization="artwork_default", targets=(ref,), project_root=root
+    )
     canonical = target / "artwork" / "artwork_default" / "30-vector" / "artwork.svg"
     canonical.parent.mkdir(parents=True)
     canonical.write_bytes(b"canonical SVG")
