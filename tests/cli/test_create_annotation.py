@@ -62,7 +62,9 @@ def test_create_reference_is_inactive_and_optional(
         assert "# shape_border_label_max_glyph_height = " in contents
         assert "# shape_label_color = " in contents
     assert {path.name for path in target.iterdir()} == {
-        "artifact.toml", f"artifact{suffix}", "originals",
+        "artifact.toml",
+        f"artifact{suffix}",
+        "originals",
     }
     assert source.read_bytes() == b"artwork"
 
@@ -140,9 +142,7 @@ def test_batch_renders_one_shared_reference(
     assert first.split(_BEGIN)[1] == second.split(_BEGIN)[1]
 
 
-def test_opt_out_does_not_render_reference(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_opt_out_does_not_render_reference(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     initialize_library(tmp_path)
     monkeypatch.chdir(tmp_path)
     (tmp_path / "design.svg").write_bytes(b"art")
@@ -154,15 +154,14 @@ def test_opt_out_does_not_render_reference(
     assert _BEGIN not in (tmp_path / "design" / "artifact.toml").read_text(encoding="utf-8")
 
 
-def test_render_failure_preserves_library(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_render_failure_preserves_library(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     initialize_library(tmp_path)
     monkeypatch.chdir(tmp_path)
     (tmp_path / "design.svg").write_bytes(b"art")
     before = _snapshot(tmp_path)
     monkeypatch.setattr(
-        intake, "render_model_parameter_reference",
+        intake,
+        "render_model_parameter_reference",
         Mock(side_effect=ConfigError("reference unavailable")),
     )
     result = _invoke("--source=design.svg")

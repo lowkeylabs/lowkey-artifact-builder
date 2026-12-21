@@ -31,6 +31,9 @@ from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
+from shapely.geometry import Polygon, box
+from shapely.geometry.base import BaseGeometry
+from shapely.ops import unary_union
 
 from lowkey_artifact_builder.cli._main import cli
 from lowkey_artifact_builder.config import (
@@ -45,7 +48,9 @@ from lowkey_artifact_builder.engine import (
 )
 from lowkey_artifact_builder.formats.threemf import (
     CORE_NS,
+    Component,
     component_name,
+    read,
 )
 
 # ---
@@ -3252,17 +3257,17 @@ def test_native_svg_source_change_invalidates_dependent_shape_products(
 
 
 @pytest.mark.slow
-def test_shape_rejects_overlapping_native_svg_artwork_colors(
+def test_shape_preserves_visible_native_svg_painting_order_in_packaged_geometry(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Invalid native SVG Artwork must fail before dependent SHAPE
-    manufacturing.
+    Supported opaque SVG geometry follows document painting order.
 
-    Overlapping interiors of differently colored SVG regions are
-    prohibited. The build must not silently apply SVG painting order,
-    subtract overlapping geometry, or produce a final 3MF.
+    The later blue square owns the overlap. The earlier red square
+    contributes only its visible L-shaped remainder. Registered Artwork
+    colors must retain disjoint occupied interiors through SHAPE extrusion
+    and 3MF packaging.
     """
     monkeypatch.chdir(tmp_path)
 
@@ -3299,13 +3304,73 @@ def test_shape_rejects_overlapping_native_svg_artwork_colors(
         encoding="utf-8",
     )
 
-    with pytest.raises(Exception, match="(?i)overlap"):
-        execute_dependency_build(
-            _native_svg_shape_plan(tmp_path),
-        )
+    execute_dependency_build(_native_svg_shape_plan(tmp_path))
 
-    assert not (shape_root / "40-package" / "artifact.3mf").exists()
+    # Identify each physical mesh by its registered Artifact color, not
+    # by printer palette or incidental manifest ordering.
+    vector_manifest = artwork_root / "30-vector" / "products.json"
+    products = json.loads(vector_manifest.read_text(encoding="utf-8"))["products"]
+    indexes = {
+        tuple(
+            product["artifact_color"]["rgb"][channel] for channel in ("red", "green", "blue")
+        ): product["index"]
+        for product in products
+    }
+    assert len(products) == 2
+    assert set(indexes) == {(255, 0, 0), (0, 0, 255)}
+    assert all((vector_manifest.parent / product["path"]).is_file() for product in products)
 
+    artifact = shape_root / "40-package" / "artifact.3mf"
+    assert artifact.is_file()
+    components = read(artifact)
+
+    def footprint(component: Component) -> BaseGeometry:
+        """Recover occupied XY geometry from actual nondegenerate mesh triangles."""
+        vertices = component.mesh.vertices
+        triangles = [
+            Polygon([vertices[index][:2] for index in triangle])
+            for triangle in component.mesh.triangles
+        ]
+        occupied = unary_union([triangle for triangle in triangles if triangle.area > 0])
+        assert not occupied.is_empty
+        assert occupied.area > 0
+        return occupied
+
+    def color_footprint(rgb: tuple[int, int, int]) -> BaseGeometry:
+        index = indexes[rgb]
+        matches = [
+            component
+            for component in components
+            if component.name.startswith(f"artwork-{index} - ")
+        ]
+        assert len(matches) == 1
+        return footprint(matches[0])
+
+    red = color_footprint((255, 0, 0))
+    blue = color_footprint((0, 0, 255))
+    red_square = box(*red.bounds)
+    blue_square = box(*blue.bounds)
+
+    # Authored red is 60 × 60, blue is 50 × 50, and the overlap
+    # measures 30 × 30. Registration and dimensionalization apply a
+    # common scale and translation (and may invert Y); use actual
+    # physical bounds without assuming absolute placement.
+    assert red_square.area / blue_square.area == pytest.approx(3600 / 2500, rel=1e-5)
+    assert red_square.intersection(blue_square).area / red_square.area == pytest.approx(
+        900 / 3600, abs=1e-5
+    )
+
+    tolerance = blue_square.area * 1e-5
+    assert blue.symmetric_difference(blue_square).area <= tolerance
+    expected_red = red_square.difference(blue_square)
+    assert red.symmetric_difference(expected_red).area <= tolerance
+    assert red.intersection(blue).area <= tolerance
+    assert red.area / red_square.area == pytest.approx(2700 / 3600, abs=1e-5)
+    assert red.area / blue.area == pytest.approx(2700 / 2500, abs=1e-5)
+
+    # The consumer requests registered Artwork, not standalone physical
+    # Artwork manufacturing.
+    assert not (artwork_root / "40-extrude").exists()
     assert not (artwork_root / "50-package" / "artifact.3mf").exists()
 
 

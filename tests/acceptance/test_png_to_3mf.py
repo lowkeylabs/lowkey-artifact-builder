@@ -1846,6 +1846,10 @@ def test_png_artwork_with_hole_preserves_through_hole_in_packaged_geometry(
     assert fixture_source.is_file()
 
     project_root = tmp_path
+    # This acceptance test exercises the legacy registration/materialization
+    # workflow. Establish its context explicitly before invoking CREATE.
+    (project_root / "originals").mkdir(exist_ok=True)
+    (project_root / "artifacts").mkdir(exist_ok=True)
 
     shutil.copy2(
         fixture_source,

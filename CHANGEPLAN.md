@@ -70,8 +70,10 @@ semantics merely to support planar SVG features.
 
 ## Phase 7.0 — Self-Contained Artifacts, Flat Libraries, and Context-Aware Workflow
 
-**Status:** OPEN — Normative ownership and context direction established;
-implementation, migration, CLI and manufacturing verification pending.
+**Status:** VERIFY — Context, ownership, migration, CLI, interactive intake and
+annotation implementation passed the operator's non-slow regression suite.
+Real manufacturing acceptance in the new contexts and native dialog acceptance
+remain outstanding.
 
 ### Purpose
 
@@ -198,7 +200,7 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    Use Windows Known Folders, a single-file PNG/SVG dialog, and WSL path
    conversion when needed. Keep literal-path legacy intake unchanged;
    an interactive legacy registration copies into its canonical registry name.
-6. **Default CREATE annotation (implementation supplied; verification pending).**
+6. **Default CREATE annotation (verified).**
    Flat Library and standalone intake render the same inactive parameter
    reference as CONFIG before publishing `artifact.toml`. Support explicit
    `--annotate` and `--no-annotate`. The reference follows Model default
@@ -209,7 +211,7 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    Legacy registration alone does not create a configuration; migration or
    materialization followed by CONFIG is required for explicit annotation.
    Do not create separate templates or independent per-label glyph sizes.
-7. **VERIFY the end-to-end workflow.** Demonstrate clean SVG and PNG source-only
+7. **VERIFY the end-to-end workflow (acceptance tests supplied; operator verification pending).** Demonstrate clean SVG and PNG source-only
    coaster builds in the new Library and standalone contexts with no manual
    producer table, minimal dependency execution and no unintended 3MF generation.
    Verify explicit raster selection and customized labels/ridges with selected
@@ -219,7 +221,10 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    representative legacy Library and scoped cleanup. Run the focused and non-slow
    suites, Ruff and Pyright locally; inspect representative manufacturing Products
    in xTool Studio and applicable 3MFs. Reconcile the target-versus-current
-   documentation after operator verification.
+   documentation after operator verification. Use the focused real-manufacturing
+   tests and manual acceptance checklist in
+   `tests/acceptance/PHASE7-WORKFLOW.md`. No production changes are expected
+   unless acceptance identifies a contract gap.
 
 ### Completion
 
@@ -785,18 +790,20 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Begin Phase 7.0, slice 1: inspect existing configuration root resolution,
-Artifact discovery, source intake and CLI scope against ARCHITECTURE.md and
-the CLI README. Resolve marker schema, legacy recognition and initialization
-safety before RED. Keep customer files in the legacy layout until an explicit
-migration has been verified.
+Complete Phase 7.0, slice 7. The operator reported 2,936 non-slow tests
+passing, Pyright and Ruff green for the default CREATE annotation commit
+(`a9a1571`). Run the new focused slow acceptance tests and the applicable
+regression and quality checks; perform the native Windows/WSL file selection,
+xTool Studio SVG import and applicable 3MF slicer checks documented in
+`tests/acceptance/PHASE7-WORKFLOW.md`.
 
-Phase 6 is closed; the operator reported all five targeted slow tests passing.
-Preserve that acceptance baseline and investigate regressions if discovered.
-The latest changes are documentation only; do not repeat completed work as
-a prerequisite for Phase 7.0.
+Investigate failures against the established contracts, not by weakening
+acceptance assertions. Once the operator confirms acceptance, reconcile
+permanent documentation and remove completed Phase 7.0 work. The next planned
+capability is Phase 7 — Commercial Blank Geometry and SHAPE Variants,
+followed by Phase 8 — SHAPE Perimeter Region and SVG Fill.
 
 Deliver complete repository-relative files in one ZIP per requested coherent
 slice. The operator runs all tests and quality checks locally and owns commits.
-No later-phase implementation, dependency installation, or manufacturing
-execution is part of this documentation change.
+No later-phase implementation, dependency installation or manufacturing
+execution is part of this verification delivery.
