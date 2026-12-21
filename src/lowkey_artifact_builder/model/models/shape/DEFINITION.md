@@ -15,7 +15,7 @@ ornaments, plaques, and similar primarily two-dimensional objects.
 
 The initial Shape model supports:
 
-- circle, square, and regular polygon geometry;
+- circle, square, regular polygon, and measured rectangular SVG geometry;
 - configurable regular-polygon side count and rotation;
 - a physical base;
 - raised or full-depth inlaid physical dimensionalization;
@@ -190,7 +190,7 @@ shape_size = 100
 ```
 
 therefore has a maximum X/Y extent of 100 mm regardless of the selected
-geometry.
+legacy geometry. Rectangle uses independent dimensions instead.
 
 For circle and square geometry, both the width and height are 100 mm.
 
@@ -206,6 +206,63 @@ explicitly define otherwise.
 `shape_size` does not determine the coordinate extent of the registered
 structural representation.
 
+### Measured rectangular geometry
+
+Select `shape_geometry = "rectangle"` to produce a rectangular SVG Shape.
+Its independent physical `shape_width` and `shape_height` are required,
+positive finite millimeter values, with width along X and height along Y.
+Their defaults of zero indicate that they are unspecified. Swap them to
+change landscape/portrait orientation; polygon `shape_rotation` does not
+apply. For rectangles only, `shape_size` is ignored and the maximum of
+the two dimensions is the physical scale factor.
+
+`shape_corner_radius` specifies a uniform circular corner radius in
+millimeters. Zero produces sharp corners. The radius must be finite,
+nonnegative, and no larger than half the smaller dimension. Boolean
+values are not physical dimensions.
+
+Structure normalizes X, Y and corner radius uniformly by the maximum
+dimension, centers the rectangle at the origin, and persists its rectangle
+identity and proportions in the registered SVG without assigning physical
+dimensions. Compose restores the exact physical width and height using
+the shared scale and produces a correspondingly proportioned SVG viewBox.
+Unlike the existing square geometry, rectangle identity is preserved even
+when the two rectangular dimensions happen to be equal.
+
+Perimeter, Outer Ridge and Inner Ridge use parallel edge offsets relative
+to the same physical scale. Each inward offset decreases the circular
+corner radius by the offset, floored at zero. Offsets must leave positive
+interior width and height. Registered rounded boundaries retain their
+radius in the composition manifest. Border Labels are currently circular
+only; attempts to compose them on a rectangle are rejected.
+
+Vector and raster Artwork use a common uniformly scaled fit of their
+occupied rectangular bounds, not the legacy circular fitting rule.
+For a rounded rectangle, a conservative centered safe rectangle is
+inset on each edge by radius × (1 − 1/√2). A fitted bounding box within
+this region cannot extend across a rounded corner. QR uses the same
+safe rectangular area. Physical placement offsets and uniform
+scale adjustments are applied to the common transform; out-of-bounds
+placements are rejected. No stretching or silent cropping is permitted.
+
+Rectangle is SVG-only in this slice. Extrude rejects the new registered
+geometry, even for equal-width/equal-height rectangles, rather than
+interpreting them as legacy squares.
+
+### Canonical SVG presentation controls
+
+`shape_svg_cut_contour` defaults to true and controls only the presence
+of the outside CUT path in the canonical SVG. False omits that path;
+the registered Shape boundary remains intact for placement and offsets.
+`shape_svg_background_fills` defaults to true. False omits both Border Fill
+and Artwork Region Fill paths from the canonical SVG, leaving the stock
+surface exposed. This does not change the registered composition or
+physical fill policy. Perimeter, ridges, Artwork, labels and QR retain
+their independent participation and color rules. Both controls are
+Boolean Compose parameters. For decorating a preexisting blank, set both
+false; a stock-cutting SVG may explicitly enable the CUT path. The
+business-card Variant will establish measured defaults in a later slice.
+
 ### Commercial blank geometry (planned extension)
 
 The commercial blank catalog extends the existing geometry contract without
@@ -218,9 +275,10 @@ Reuse circle geometry for coins, shared rectangular geometry with independent
 physical width and height and optional rounded corners for cards and bar or
 military pendants, and reusable closed vector outlines for other planar blanks.
 Preserve aspect ratio and authoritative physical dimensions. Existing
-`shape_size` semantics remain unchanged for existing geometries. Exact new
-parameter names, measured blank dimensions, outline validation and fitting
-rules must be specified before the corresponding implementation slice.
+`shape_size` semantics remain unchanged for legacy geometries. The reusable
+rectangular parameter and fitting contracts are established above. Measured
+Variant defaults and other outline validation must be specified before
+their corresponding implementation slices.
 
 A pre-existing blank boundary or attachment hole is reference/exclusion
 geometry, not automatically an engraving or cutting element. Decoration-only
@@ -664,8 +722,9 @@ source image.
 Registered Artwork is placed within the registered Shape interior
 region.
 
-Shape uses one geometry-independent Artwork placement rule for every
-supported Shape geometry.
+Shape uses one circular Artwork placement rule for circle, square and
+regular polygon geometry. Explicit rectangle geometry uses the distinct
+bounding-box fitting rule specified in Measured rectangular geometry.
 
 The Artwork placement region is the largest circle centered at the
 registered Shape origin that is wholly contained within the available
@@ -709,7 +768,8 @@ applies uniform scaling about the fitted Artwork center, followed by
 the configured translations.
 
 Physical offsets are converted to registered Shape coordinates using
-the effective `shape_size`.
+the effective `shape_size` for legacy geometry, or the maximum of the
+physical width and height for a rectangle.
 
 The resulting common transformation applies identically to the
 authoritative Artwork envelope and every incorporated Artwork component.
@@ -1112,6 +1172,11 @@ shape_geometry
 shape_sides
 shape_rotation
 shape_size
+shape_width
+shape_height
+shape_corner_radius
+shape_svg_cut_contour
+shape_svg_background_fills
 shape_raise_style
 shape_base_raise
 shape_base_color
@@ -4344,7 +4409,7 @@ within the applicable Feature subsection and are not repeated here.
 
 A conforming initial Shape implementation satisfies the following:
 
-1. Shape can produce circle, square, and regular polygon geometry.
+1. Shape can produce circle, square, regular polygon, and rectangular SVG geometry.
 2. Regular polygon geometry is determined by `shape_sides` and `shape_rotation`.
 3. `shape_sides` is an integer greater than or equal to 3.
 4. The default polygon side count is 8.
@@ -4355,7 +4420,7 @@ A conforming initial Shape implementation satisfies the following:
 9. Registered structural Shape geometry uses a canonical maximum extent of 1.0 centered at the origin.
 10. Registered polygon geometry is uniformly normalized after rotation so that its greatest X/Y extent is 1.0.
 11. Registered structural Shape geometry remains nonphysical until the Shape dimensionalization boundary.
-12. `shape_size` has consistent physical overall-envelope semantics for every supported geometry.
+12. `shape_size` has consistent physical overall-envelope semantics for legacy geometry; measured rectangle uses its independent physical width and height.
 13. `shape_size` does not determine the coordinate extent of registered structural Shape geometry.
 14. Every Shape contains a base with physical thickness determined by `shape_base_raise`.
 15. Shape can produce a complete artifact without Artwork.
@@ -4373,7 +4438,7 @@ A conforming initial Shape implementation satisfies the following:
 24. Shape uses one geometry-independent Artwork placement computation for circle, square, and regular polygon geometry. The Artwork placement region is the largest circle centered at the registered Shape origin that is wholly contained within the available registered Shape interior region, and incorporated Artwork is centered and uniformly scaled to the largest size at which its authoritative envelope remains contained within that placement region.
 25. Artwork aspect ratio and registration between color components are preserved.
 26. All components of one registered Artwork collection receive the same transformation from Artwork registered space into Shape registered space.
-27. Physical X/Y dimensionalization of the composed Shape is determined by `shape_size`.
+27. Physical X/Y dimensionalization is determined by `shape_size` for legacy geometry and independent width and height for rectangular SVG.
 28. Physical Z dimensions are introduced according to component semantics during downstream dimensionalization.
 29. Separately printable structural components retain their identity through dimensionalization and packaging.
 30. Required color distinctions remain representable through dimensionalization and packaging.

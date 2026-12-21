@@ -51,9 +51,41 @@ def _validate_geometry(
     if geometry not in (
         "circle",
         "square",
+        "rectangle",
         "polygon",
     ):
-        raise ConfigError("shape_geometry must be one of: circle, square, polygon.")
+        raise ConfigError("shape_geometry must be one of: circle, square, rectangle, polygon.")
+
+
+def _validate_svg_presentation(resolver: ConfigurationResolver) -> None:
+    for name in ("shape_svg_cut_contour", "shape_svg_background_fills"):
+        if not isinstance(resolver(name), bool):
+            raise ConfigError(f"{name} must be a Boolean.")
+
+
+def _validate_rectangle_dimensions(resolver: ConfigurationResolver) -> None:
+    """Validate rectangle dimensions only for the selected rectangle geometry."""
+    if resolver("shape_geometry") != "rectangle":
+        return
+
+    width = resolver("shape_width")
+    height = resolver("shape_height")
+    radius = resolver("shape_corner_radius")
+    if isinstance(width, bool) or not isinstance(width, int | float):
+        raise ConfigError("shape_width must be a positive finite number.")
+    if isinstance(height, bool) or not isinstance(height, int | float):
+        raise ConfigError("shape_height must be a positive finite number.")
+    if not math.isfinite(width) or width <= 0:
+        raise ConfigError("shape_width must be a positive finite number.")
+    if not math.isfinite(height) or height <= 0:
+        raise ConfigError("shape_height must be a positive finite number.")
+    if (
+        isinstance(radius, bool)
+        or not isinstance(radius, int | float)
+        or not math.isfinite(radius)
+        or not 0 <= radius <= min(width, height) / 2
+    ):
+        raise ConfigError("shape_corner_radius must be between zero and half the shorter side.")
 
 
 def _validate_outer_ridge_width(
@@ -673,7 +705,13 @@ def _validate_qr_configuration(
         return
 
     size = resolver("shape_qr_size")
-    shape_size = resolver("shape_size")
+    if resolver("shape_geometry") == "rectangle":
+        _validate_rectangle_dimensions(resolver)
+        width, height = resolver("shape_width"), resolver("shape_height")
+        assert isinstance(width, int | float) and isinstance(height, int | float)
+        shape_size = max(width, height)
+    else:
+        shape_size = resolver("shape_size")
 
     if (
         isinstance(shape_size, bool)
@@ -948,6 +986,14 @@ VALIDATORS = (
             "shape_outer_ridge_width",
         ),
         validate=_validate_perimeter_configuration,
+    ),
+    ConfigurationValidator(
+        parameters=("shape_geometry", "shape_width", "shape_height", "shape_corner_radius"),
+        validate=_validate_rectangle_dimensions,
+    ),
+    ConfigurationValidator(
+        parameters=("shape_svg_cut_contour", "shape_svg_background_fills"),
+        validate=_validate_svg_presentation,
     ),
 )
 

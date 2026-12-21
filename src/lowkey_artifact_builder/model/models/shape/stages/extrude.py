@@ -5153,6 +5153,8 @@ def _load_shape_boundary(
     )
 
     root = tree.getroot()
+    if root.get("data-shape-geometry") == "rectangle":
+        raise ValueError("Rectangle geometry supports SVG only; physical extrusion is deferred.")
 
     boundary_element: ET.Element | None = None
 

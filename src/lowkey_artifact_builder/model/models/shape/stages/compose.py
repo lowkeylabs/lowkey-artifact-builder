@@ -287,10 +287,8 @@ def _qr_registered_interior(
         )
 
     if boundary.tag == SVG_RECT:
-        x = float(boundary.get("x", "0.0"))
-        y = float(boundary.get("y", "0.0"))
-        width = float(boundary.get("width", "0.0"))
-        height = float(boundary.get("height", "0.0"))
+        bounds = _safe_rectangle_bounds(boundary)
+        x, y, width, height = bounds.x, bounds.y, bounds.width, bounds.height
 
         return QRInterior(
             vertices=(
@@ -499,7 +497,12 @@ def execute(
     manifest_output = context.output("manifest")
     artifact_output = context.output("artifact")
 
-    shape_size = float(context.resolver("shape_size"))
+    if ET.parse(structure_input).getroot().get("data-shape-geometry") == "rectangle":
+        shape_size = max(
+            float(context.resolver("shape_width")), float(context.resolver("shape_height"))
+        )
+    else:
+        shape_size = float(context.resolver("shape_size"))
     ridge_width = float(context.resolver("shape_outer_ridge_width"))
     perimeter_width = float(context.resolver("shape_perimeter_width"))
     ridge_style = str(context.resolver("shape_outer_ridge_style"))
@@ -689,6 +692,8 @@ def execute(
         qr=qr,
         shape_size=shape_size,
         svg_colors=svg_colors,
+        include_cut_contour=context.resolver("shape_svg_cut_contour"),
+        include_background_fills=context.resolver("shape_svg_background_fills"),
     )
 
 
@@ -705,6 +710,8 @@ def _write_artifact_svg(
     shape_size: float,
     svg_colors: dict[str, str],
     raster_artwork: RegisteredRasterArtwork | None = None,
+    include_cut_contour: bool = True,
+    include_background_fills: bool = True,
 ) -> None:
     """
     Write the canonical, physically dimensioned Shape SVG.
@@ -752,17 +759,24 @@ def _write_artifact_svg(
     if shape_boundary is None:
         raise ValueError("Canonical Shape SVG requires a registered Shape boundary.")
 
-    ET.SubElement(
-        root,
-        SVG_PATH,
-        {
-            "id": "cut-contour",
-            "d": _svg_boundary_path(shape_boundary),
-            "fill": "none",
-            "stroke": "black",
-            "stroke-width": f"{0.1 / shape_size:g}",
-        },
-    )
+    if composition_root.get("data-shape-geometry") == "rectangle":
+        bounds = _registered_element_bounds(shape_boundary)
+        root.set("width", f"{bounds.width * shape_size:g}mm")
+        root.set("height", f"{bounds.height * shape_size:g}mm")
+        root.set("viewBox", f"{bounds.x} {bounds.y} {bounds.width} {bounds.height}")
+
+    if include_cut_contour:
+        ET.SubElement(
+            root,
+            SVG_PATH,
+            {
+                "id": "cut-contour",
+                "d": _svg_boundary_path(shape_boundary),
+                "fill": "none",
+                "stroke": "black",
+                "stroke-width": f"{0.1 / shape_size:g}",
+            },
+        )
 
     structural_group = ET.SubElement(
         root,
@@ -788,7 +802,7 @@ def _write_artifact_svg(
             },
         )
 
-    if border_fill is not None:
+    if include_background_fills and border_fill is not None:
         ET.SubElement(
             structural_group,
             SVG_PATH,
@@ -805,7 +819,7 @@ def _write_artifact_svg(
             },
         )
 
-    if artwork_region_fill is not None:
+    if include_background_fills and artwork_region_fill is not None:
         ET.SubElement(
             structural_group,
             SVG_PATH,
@@ -1158,6 +1172,21 @@ def _svg_boundary_path(element: ET.Element) -> str:
         if width <= 0.0 or height <= 0.0:
             raise ValueError("Canonical Shape SVG requires positive rectangle dimensions.")
 
+        radius = float(element.get("rx", "0"))
+        if radius > 0.0:
+            right, bottom = x + width, y + height
+            return (
+                f"M {x + radius:g} {y:g} "
+                f"L {right - radius:g} {y:g} "
+                f"A {radius:g} {radius:g} 0 0 1 {right:g} {y + radius:g} "
+                f"L {right:g} {bottom - radius:g} "
+                f"A {radius:g} {radius:g} 0 0 1 {right - radius:g} {bottom:g} "
+                f"L {x + radius:g} {bottom:g} "
+                f"A {radius:g} {radius:g} 0 0 1 {x:g} {bottom - radius:g} "
+                f"L {x:g} {y + radius:g} "
+                f"A {radius:g} {radius:g} 0 0 1 {x + radius:g} {y:g} Z"
+            )
+
         return (
             f"M {x:g} {y:g} "
             f"L {x + width:g} {y:g} "
@@ -1380,7 +1409,7 @@ def _registered_element_manifest(
         }
 
     if element.tag == SVG_RECT:
-        return {
+        result = {
             "type": "rect",
             "x": float(
                 element.get(
@@ -1407,6 +1436,10 @@ def _registered_element_manifest(
                 )
             ),
         }
+        if float(element.get("rx", "0")) > 0:
+            result["rx"] = float(element.get("rx", "0"))
+            result["ry"] = float(element.get("ry", "0"))
+        return result
 
     if element.tag == SVG_POLYGON:
         return {
@@ -1915,55 +1948,13 @@ def _compose_inner_ridge(
         return
 
     if reference_boundary.tag == SVG_RECT:
-        reference_x = float(
-            reference_boundary.get(
-                "x",
-                "0.0",
+        for name, inset in (
+            ("inner-ridge-outer-boundary", outer_inset),
+            ("inner-ridge-inner-boundary", inner_inset),
+        ):
+            ET.SubElement(
+                root, SVG_RECT, _inset_rectangle_attributes(reference_boundary, inset, name)
             )
-        )
-        reference_y = float(
-            reference_boundary.get(
-                "y",
-                "0.0",
-            )
-        )
-        reference_width = float(
-            reference_boundary.get(
-                "width",
-                "0.0",
-            )
-        )
-        reference_height = float(
-            reference_boundary.get(
-                "height",
-                "0.0",
-            )
-        )
-
-        ET.SubElement(
-            root,
-            SVG_RECT,
-            {
-                "id": "inner-ridge-outer-boundary",
-                "x": str(reference_x + outer_inset),
-                "y": str(reference_y + outer_inset),
-                "width": str(reference_width - (2.0 * outer_inset)),
-                "height": str(reference_height - (2.0 * outer_inset)),
-            },
-        )
-
-        ET.SubElement(
-            root,
-            SVG_RECT,
-            {
-                "id": "inner-ridge-inner-boundary",
-                "x": str(reference_x + inner_inset),
-                "y": str(reference_y + inner_inset),
-                "width": str(reference_width - (2.0 * inner_inset)),
-                "height": str(reference_height - (2.0 * inner_inset)),
-            },
-        )
-
         return
 
     if reference_boundary.tag == SVG_POLYGON:
@@ -2062,42 +2053,33 @@ def _compose_square_ridge(
         "shape-boundary",
     )
 
-    outer_x = float(
-        outer_boundary.get(
-            "x",
-            "0.0",
-        )
-    )
-    outer_y = float(
-        outer_boundary.get(
-            "y",
-            "0.0",
-        )
-    )
-    outer_width = float(
-        outer_boundary.get(
-            "width",
-            "0.0",
-        )
-    )
-    outer_height = float(
-        outer_boundary.get(
-            "height",
-            "0.0",
-        )
-    )
-
     ET.SubElement(
         root,
         SVG_RECT,
-        {
-            "id": "ridge-inner-boundary",
-            "x": str(outer_x + registered_inset),
-            "y": str(outer_y + registered_inset),
-            "width": str(outer_width - (2.0 * registered_inset)),
-            "height": str(outer_height - (2.0 * registered_inset)),
-        },
+        _inset_rectangle_attributes(outer_boundary, registered_inset, "ridge-inner-boundary"),
     )
+
+
+def _inset_rectangle_attributes(
+    boundary: ET.Element, inset: float, boundary_id: str
+) -> dict[str, str]:
+    """Offset each edge inward and reduce the uniform corner radius."""
+    bounds = _registered_element_bounds(boundary)
+    width, height = bounds.width - 2 * inset, bounds.height - 2 * inset
+    if width <= 0.0 or height <= 0.0:
+        raise ValueError("Rectangle offset leaves no usable Shape interior.")
+    attributes = {
+        "id": boundary_id,
+        "x": str(bounds.x + inset),
+        "y": str(bounds.y + inset),
+        "width": str(width),
+        "height": str(height),
+    }
+    radius = max(0.0, float(boundary.get("rx", "0")) - inset)
+    if radius > 0.0:
+        attributes["rx"] = str(radius)
+        attributes["ry"] = str(radius)
+    return attributes
 
 
 def _compose_polygon_ridge(
@@ -3199,7 +3181,17 @@ def fit_registered_raster_to_shape(
     if not all(math.isfinite(value) for value in (offset_x, offset_y)):
         raise ValueError("Artwork offsets must be finite.")
 
-    placement = artwork_placement_circle(registered_interior_region(composition))
+    interior = registered_interior_region(composition)
+    if _is_rectangle_composition(composition):
+        return _fit_artwork_rectangle(
+            interior,
+            RegisteredBounds(x=0.0, y=0.0, width=artwork.width, height=artwork.height),
+            shape_size=shape_size,
+            offset_x=offset_x,
+            offset_y=offset_y,
+            scale=scale,
+        )
+    placement = artwork_placement_circle(interior)
 
     if placement.radius <= 0:
         raise ValueError("Artwork placement requires a positive interior radius.")
@@ -3238,6 +3230,57 @@ def fit_registered_raster_to_shape(
         height=height * adjusted_scale,
         translate_x=translate_x,
         translate_y=translate_y,
+    )
+
+
+def _is_rectangle_composition(composition: Path) -> bool:
+    return ET.parse(composition).getroot().get("data-shape-geometry") == "rectangle"
+
+
+def _safe_rectangle_bounds(interior: ET.Element) -> RegisteredBounds:
+    """Conservative centered rectangular area inside circular corner arcs."""
+    bounds = _registered_element_bounds(interior)
+    radius = float(interior.get("rx", "0"))
+    inset = radius * (1.0 - 1.0 / math.sqrt(2.0))
+    return RegisteredBounds(
+        x=bounds.x + inset,
+        y=bounds.y + inset,
+        width=bounds.width - 2.0 * inset,
+        height=bounds.height - 2.0 * inset,
+    )
+
+
+def _fit_artwork_rectangle(
+    interior: ET.Element,
+    bounds: RegisteredBounds,
+    *,
+    shape_size: float,
+    offset_x: float,
+    offset_y: float,
+    scale: float,
+) -> RegisteredArtworkTransform:
+    """Uniformly fit occupied bounds inside the available rectangular area."""
+    available = _safe_rectangle_bounds(interior)
+    if min(bounds.width, bounds.height, available.width, available.height) <= 0:
+        raise ValueError("Artwork placement requires positive rectangle dimensions.")
+    adjusted_scale = min(available.width / bounds.width, available.height / bounds.height) * scale
+    width, height = bounds.width * adjusted_scale, bounds.height * adjusted_scale
+    x = available.x + (available.width - width) / 2 + offset_x / shape_size
+    y = available.y + (available.height - height) / 2 - offset_y / shape_size
+    tolerance = 1.0e-9
+    if (
+        x < available.x - tolerance
+        or y < available.y - tolerance
+        or x + width > available.x + available.width + tolerance
+        or y + height > available.y + available.height + tolerance
+    ):
+        raise ValueError("Artwork placement exceeds the available Shape interior.")
+    return RegisteredArtworkTransform(
+        scale=adjusted_scale,
+        width=width,
+        height=height,
+        translate_x=x - bounds.x * adjusted_scale,
+        translate_y=y - bounds.y * adjusted_scale,
     )
 
 
@@ -3471,6 +3514,16 @@ def fit_registered_artwork_to_shape(
         raise ValueError("Artwork placement scale must be positive and finite.")
 
     interior = registered_interior_region(composition)
+    if _is_rectangle_composition(composition):
+        bounds = registered_artwork_envelope_bounds(artwork)
+        return _fit_artwork_rectangle(
+            interior,
+            bounds,
+            shape_size=shape_size,
+            offset_x=offset_x,
+            offset_y=offset_y,
+            scale=scale,
+        )
     placement = artwork_placement_circle(interior)
 
     if not math.isfinite(placement.radius) or placement.radius <= 0.0:

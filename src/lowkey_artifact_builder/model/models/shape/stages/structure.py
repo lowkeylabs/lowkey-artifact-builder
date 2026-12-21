@@ -186,7 +186,24 @@ class PolygonGeometry:
         return max(y for _, y in self.vertices)
 
 
-type RegisteredGeometry = CircleGeometry | SquareGeometry | PolygonGeometry
+@dataclass(frozen=True, slots=True)
+class RectangleGeometry:
+    """Origin-centered rectangle with a unit maximum registered extent."""
+
+    width: float
+    height: float
+    corner_radius: float
+
+    @property
+    def min_x(self) -> float:
+        return -self.width / 2.0
+
+    @property
+    def min_y(self) -> float:
+        return -self.height / 2.0
+
+
+type RegisteredGeometry = CircleGeometry | SquareGeometry | PolygonGeometry | RectangleGeometry
 
 
 @dataclass(
@@ -270,6 +287,15 @@ def execute(
             create_square_geometry(),
         )
 
+    elif shape_geometry == "rectangle":
+        document = create_rectangle_svg(
+            create_rectangle_geometry(
+                width=context.resolver("shape_width"),
+                height=context.resolver("shape_height"),
+                corner_radius=context.resolver("shape_corner_radius"),
+            )
+        )
+
     elif shape_geometry == "polygon":
         number_of_sides = context.resolver(
             "shape_sides",
@@ -323,6 +349,34 @@ def create_square_geometry() -> SquareGeometry:
     """
 
     return SquareGeometry()
+
+
+def create_rectangle_geometry(
+    *,
+    width: float,
+    height: float,
+    corner_radius: float = 0.0,
+) -> RectangleGeometry:
+    """Uniformly normalize measured rectangular stock dimensions."""
+    for name, value in (("width", width), ("height", height)):
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            raise ValueError(f"shape_{name} must be a positive finite number.")
+        if not math.isfinite(value) or value <= 0.0:
+            raise ValueError(f"shape_{name} must be a positive finite number.")
+    if (
+        isinstance(corner_radius, bool)
+        or not isinstance(corner_radius, int | float)
+        or not math.isfinite(corner_radius)
+        or not 0.0 <= corner_radius <= min(width, height) / 2.0
+    ):
+        raise ValueError("shape_corner_radius must be between zero and half the shorter side.")
+
+    extent = max(width, height)
+    return RectangleGeometry(
+        width=width / extent,
+        height=height / extent,
+        corner_radius=corner_radius / extent,
+    )
 
 
 def create_polygon_geometry(
@@ -398,6 +452,9 @@ def create_structural_base(
         PolygonGeometry,
     ):
         geometry_name = "polygon"
+
+    elif isinstance(registered_geometry, RectangleGeometry):
+        raise ValueError("Rectangle geometry supports SVG only; physical extrusion is deferred.")
 
     else:
         raise TypeError(
@@ -568,6 +625,30 @@ def create_square_svg(
     return ET.ElementTree(
         root,
     )
+
+
+def create_rectangle_svg(
+    geometry: RectangleGeometry,
+) -> ET.ElementTree[ET.Element[str]]:
+    """Persist registered rectangle proportions, without physical dimensions."""
+    root = _create_svg_root(
+        min_x=geometry.min_x,
+        min_y=geometry.min_y,
+        width=geometry.width,
+        height=geometry.height,
+    )
+    root.set("data-shape-geometry", "rectangle")
+    attributes = {
+        "x": str(geometry.min_x),
+        "y": str(geometry.min_y),
+        "width": str(geometry.width),
+        "height": str(geometry.height),
+    }
+    if geometry.corner_radius > 0.0:
+        attributes["rx"] = str(geometry.corner_radius)
+        attributes["ry"] = str(geometry.corner_radius)
+    ET.SubElement(root, f"{{{SVG_NS}}}rect", attributes)
+    return ET.ElementTree(root)
 
 
 def create_polygon_svg(

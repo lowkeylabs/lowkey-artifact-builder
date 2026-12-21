@@ -83,7 +83,7 @@ dependency contracts.
 
 ## Phase 8 — SHAPE Perimeter Region and SVG Fill
 
-**Status:** IMPLEMENTATION SUPPLIED — RED/GREEN combined; local quality checks and manual SVG verification pending. Physical extrusion is deferred.
+**Status:** FAST VERIFIED — 2,960 non-slow tests, Pyright and Ruff pass at HEAD `6017b4d`. Slow suite and manual SVG verification have not yet been reported. Physical extrusion remains deferred.
 
 ### Purpose
 
@@ -125,7 +125,7 @@ Perimeter is a first-class, independently registered SHAPE planar region control
 
 ## Phase 7A — Business Cards and Rectangular Blank Geometry
 
-**Status:** OPEN — Specification and implementation pending; follows Phase 8.
+**Status:** IN PROGRESS — Slice 7A.1 supplied for local RED/GREEN verification. Measured business-card Variant defaults remain pending.
 
 ### Purpose
 
@@ -134,7 +134,35 @@ business-card blank, without requiring the operator to recreate the artwork
 or accidentally include an actionable cutting outline. Establish reusable
 rectangular geometry, not a business-card-specific manufacturing Model.
 
-### Work and TDD slices
+### Slice 7A.1 — Reusable rectangle and SVG presentation
+
+Define `shape_geometry = "rectangle"`, positive `shape_width` and
+`shape_height` in millimeters, and nonnegative `shape_corner_radius`
+bounded by half the smaller dimension. Width and height are required;
+`shape_size` remains authoritative only for the legacy geometry modes.
+Portrait and landscape are expressed by width/height. Existing square
+and polygon Artwork fitting remains unchanged. New rectangle fitting
+uniformly scales occupied bounds within the registered interior, using
+a conservative corner-safe rectangle for rounded corners.
+
+Reuse Perimeter and ridge offsets, decreasing circular corner radius by
+each inward offset. Reject collapsed partitions and circular labels.
+The rectangle is SVG-only and Extrude rejects it explicitly.
+
+Add independent Boolean Compose controls `shape_svg_cut_contour` and
+`shape_svg_background_fills`, both defaulting true to preserve existing
+SVG output. Explicit false values omit the relevant presentation paths
+without modifying the registered geometry. This makes a generic
+rectangle usable for decoration without emitting a cut path or default
+background fills. A named Variant is not introduced until actual dimensions
+are confirmed.
+
+**RED/GREEN:** Validate dimensions and normalized aspect ratio, canonical
+SVG width/height, both orientations, rounded-corner offsets and manifest
+boundaries, fitting and containment, unsupported extrusion, and omission
+of cut/background paths while retaining decoration and registration.
+
+### Remaining work and TDD slices
 
 1. **Specification.** Confirm actual measured card width, height and corner
    geometry with the operator before defining Variant defaults. Do not assume
@@ -691,14 +719,14 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Verify the combined Phase 8 RED/GREEN slice locally. Confirm focused
-Perimeter tests, the full fast and slow suites, Pyright, Ruff, and
-representative SVG imports into xTool Studio. Confirm existing 3MF
-workflows remain green. Close Phase 8 after acceptance.
+Verify Slice 7A.1 locally with focused rectangle tests, fast tests,
+Pyright and Ruff. Phase 8 fast checks are green; its slow-suite and manual
+SVG verification remain to be recorded.
 
-After Perimeter acceptance, proceed to Phase 7A (measured business cards and
-rectangular geometry), then Phase 9 (reusable scrollwork and decorations).
-Leave other commercial blank work in Phase 7B.
+Confirm measured card width, height, corner radius and decoration defaults
+before introducing `shape.business_card` in Slice 7A.2. Verify the complete
+card workflow, then close Phase 7A and proceed to Phase 9 (reusable scrollwork
+and decorations). Leave other commercial blank work in Phase 7B.
 
 Deliver complete repository-relative files in one ZIP per requested coherent
 slice. The operator runs all tests and quality checks locally and owns commits.

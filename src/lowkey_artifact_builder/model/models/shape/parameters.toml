@@ -19,6 +19,15 @@
 
 shape_svg_enabled = true
 
+# Include the outside CUT contour in canonical SVG. Set false for
+# decoration of existing stock; reference geometry remains registered.
+shape_svg_cut_contour = true
+
+# Include the Border Fill and Artwork Region Fill background regions.
+# Set false to leave existing stock exposed. Ridges, Perimeter Fill,
+# Artwork, labels, and QR retain their own participation policies.
+shape_svg_background_fills = true
+
 # =========================================================
 # Shape geometry
 # =========================================================
@@ -30,6 +39,7 @@ shape_svg_enabled = true
 #
 #     circle
 #     square
+#     rectangle
 #     polygon
 #
 
@@ -75,6 +85,17 @@ shape_rotation = 0.0
 #
 
 shape_size = 100.0
+
+# Independent physical X and Y dimensions in millimeters when
+# shape_geometry = "rectangle". Both are required and must be positive.
+# Zero means unspecified. Rectangle ignores shape_size; its greatest
+# dimension is the registered-to-physical scale.
+shape_width = 0.0
+shape_height = 0.0
+
+# Uniform circular corner radius in millimeters for rectangle geometry.
+# Zero produces sharp corners. Must not exceed half the shorter side.
+shape_corner_radius = 0.0
 
 
 #

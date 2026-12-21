@@ -2127,6 +2127,8 @@ def test_compose_stage_resolves_geometry_and_svg_appearance_parameters(
         call("shape_qr_light_color"),
         call("shape_qr_dark_color"),
         call("shape_perimeter_fill_color"),
+        call("shape_svg_cut_contour"),
+        call("shape_svg_background_fills"),
     ]
 
 

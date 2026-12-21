@@ -179,6 +179,9 @@ def test_shape_structure_consumes_registered_geometry_parameters() -> None:
         "shape_geometry",
         "shape_sides",
         "shape_rotation",
+        "shape_width",
+        "shape_height",
+        "shape_corner_radius",
     )
 
 
@@ -299,10 +302,14 @@ def test_shape_compose_consumes_structural_partition_parameters() -> None:
 
     expected_parameters = {
         "shape_size",
+        "shape_width",
+        "shape_height",
         "shape_outer_ridge_width",
         "shape_outer_ridge_inset",
         "shape_perimeter_width",
         "shape_perimeter_fill_color",
+        "shape_svg_cut_contour",
+        "shape_svg_background_fills",
         "shape_outer_ridge_style",
         "shape_inner_ridge_width",
         "shape_inner_to_outer_ridge_dist",

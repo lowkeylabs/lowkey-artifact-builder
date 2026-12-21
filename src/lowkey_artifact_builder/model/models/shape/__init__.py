@@ -69,6 +69,9 @@ MODEL = ModelSpec(
                 "shape_geometry",
                 "shape_sides",
                 "shape_rotation",
+                "shape_width",
+                "shape_height",
+                "shape_corner_radius",
             ),
             products=(
                 ProductSpec(
@@ -110,10 +113,14 @@ MODEL = ModelSpec(
             ),
             parameters=(
                 "shape_size",
+                "shape_width",
+                "shape_height",
                 "shape_outer_ridge_width",
                 "shape_outer_ridge_inset",
                 "shape_perimeter_width",
                 "shape_perimeter_fill_color",
+                "shape_svg_cut_contour",
+                "shape_svg_background_fills",
                 "shape_outer_ridge_style",
                 "shape_inner_ridge_width",
                 "shape_inner_to_outer_ridge_dist",

@@ -111,9 +111,10 @@ def test_perimeter_is_independent_registered_region(
     if ridge_width:
         ridge_outer = _element(registered, "ridge-outer-boundary")
         ridge_inner = _element(registered, "ridge-inner-boundary")
-        assert compose._registered_element_manifest(ridge_outer) == manifest["perimeter"][
-            "inner_boundary"
-        ]
+        assert (
+            compose._registered_element_manifest(ridge_outer)
+            == manifest["perimeter"]["inner_boundary"]
+        )
         ridge_inner_radius = compose.artwork_placement_circle(ridge_inner).radius
         assert inner_radius - ridge_inner_radius == pytest.approx(0.03, abs=1e-6)
         assert _element(svg, "outer-ridge").get("fill") != perimeter.get("fill")
@@ -225,8 +226,8 @@ def test_perimeter_and_inner_ridge_partition_without_outer_ridge(tmp_path: Path)
     assert manifest["border_fill"]["outer_boundary"] == compose._registered_element_manifest(
         perimeter
     )
-    assert _element(svg, "border-fill").get("d", "").startswith(
-        compose._svg_boundary_path(perimeter)
+    assert (
+        _element(svg, "border-fill").get("d", "").startswith(compose._svg_boundary_path(perimeter))
     )
 
 
