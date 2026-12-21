@@ -26,7 +26,11 @@ from lowkey_artifact_builder.cli.bindings import (
     parse_parameter_bindings,
     parse_path_bindings,
 )
-from lowkey_artifact_builder.cli.context import LegacyContextCommand
+from lowkey_artifact_builder.cli.context import (
+    ContextCommand,
+    command_project_root,
+    invocation_directory,
+)
 from lowkey_artifact_builder.cli.display import (
     display_build_plan,
 )
@@ -50,6 +54,7 @@ from lowkey_artifact_builder.engine import (
     prepare_incremental_build,
     rebuild_artifact,
 )
+from lowkey_artifact_builder.engine.artifact_build import ManufacturingProductUnavailable
 from lowkey_artifact_builder.messaging import (
     SemanticMessenger,
     display_path,
@@ -68,7 +73,7 @@ class _ProductKwargs(TypedDict, total=False):
 DEFAULT_MANUFACTURING_PRODUCT = "svg"
 
 
-@click.command("build", cls=LegacyContextCommand)
+@click.command("build", cls=ContextCommand)
 @click.pass_context
 @click.argument(
     "artifact_ids",
@@ -150,7 +155,7 @@ def cli(
     """
     Build configured artifacts.
 
-    Bare ``artifact build`` is a read-only project-status operation.
+    Bare ``artifact build`` shows Library status, or builds the current Artifact.
 
     Positional arguments are Artifact IDs.
 
@@ -237,7 +242,7 @@ def cli(
 
     if not artifact_ids:
         artifact_ids = list_artifacts(
-            project_root=Path.cwd(),
+            project_root=command_project_root(),
         )
 
     if stage is not None:
@@ -335,11 +340,15 @@ def _display_build_status() -> None:
     persistent Products are all current is current.
     """
 
-    project_root = Path.cwd()
+    project_root = command_project_root()
 
     artifacts = discover_artifacts(
         project_root=project_root,
     )
+
+    if not artifacts:
+        click.echo("No Artifacts found.")
+        return
 
     for artifact in artifacts:
         if not artifact.materialized:
@@ -417,7 +426,7 @@ def _execute_realization(
     Independent Artifact builds continue after individual failures.
     """
 
-    project_root = Path.cwd()
+    project_root = command_project_root()
 
     failures: list[str] = []
 
@@ -494,7 +503,7 @@ def _rebuild_realization(
     reported together as command failure.
     """
 
-    project_root = Path.cwd()
+    project_root = command_project_root()
 
     failures: list[str] = []
 
@@ -535,7 +544,7 @@ def _rebuild_realizations(
     reported together as command failure.
     """
 
-    project_root = Path.cwd()
+    project_root = command_project_root()
 
     try:
         realizations = get_realization_names(
@@ -557,6 +566,9 @@ def _rebuild_realizations(
                 project_root=project_root,
                 event_sink=_display_execution_event,
             )
+
+        except ManufacturingProductUnavailable as exc:
+            click.echo(f"{artifact_id} {realization} skipped: {exc}")
 
         except (
             ConfigError,
@@ -599,7 +611,7 @@ def _execute_realizations(
     reported together.
     """
 
-    project_root = Path.cwd()
+    project_root = command_project_root()
 
     failures: list[str] = []
 
@@ -660,6 +672,9 @@ def _execute_realizations(
                         product=product if product is not None else DEFAULT_MANUFACTURING_PRODUCT,
                     )
 
+            except ManufacturingProductUnavailable as exc:
+                messenger.message(f"{artifact_id} {realization} skipped: {exc}")
+
             except (
                 ConfigError,
                 BuildPlanError,
@@ -688,7 +703,7 @@ def _rebuild_all(
     any failures are reported together as command failure.
     """
 
-    project_root = Path.cwd()
+    project_root = command_project_root()
 
     failures: list[str] = []
 
@@ -712,6 +727,9 @@ def _rebuild_all(
                     project_root=project_root,
                     event_sink=_display_execution_event,
                 )
+
+            except ManufacturingProductUnavailable as exc:
+                click.echo(f"{artifact_id} {realization} skipped: {exc}")
 
             except (
                 ConfigError,
@@ -804,12 +822,12 @@ def _execute_stage(
         raise click.UsageError("--dry-run is not supported with --stage.")
 
     artifact_id = artifact_ids[0]
-    project_root = Path.cwd()
+    project_root = command_project_root()
 
     try:
         input_paths = parse_path_bindings(
             input_bindings,
-            project_root=project_root,
+            project_root=Path.cwd(),
         )
 
         parameter_values = parse_parameter_bindings(
@@ -818,7 +836,7 @@ def _execute_stage(
 
         output_paths = parse_path_bindings(
             output_bindings,
-            project_root=project_root,
+            project_root=Path.cwd(),
         )
 
         execute_artifact_stage(
@@ -885,7 +903,7 @@ def _display_manufacturing_result(
         f"{execution_plan.artifact_id} "
         f"{execution_plan.realization} "
         f"{status} "
-        f"{display_path(published, project_root=project_root)}"
+        f"{display_path(published, project_root=invocation_directory(project_root))}"
     )
 
 

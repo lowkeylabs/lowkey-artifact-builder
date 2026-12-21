@@ -160,7 +160,7 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    creation of a standalone Artifact in the current directory. No overwrite,
    accidental nested Artifact, unsafe path escape or partial valid state.
    Do not alter Product semantics.
-3. **Explicit migration and compatibility.** Specify a preview/conflict
+3. **Explicit migration and compatibility (verified).** Specify a preview/conflict
    preflight and operator-controlled migration of old `originals/` and
    `artifacts/<id>/` into flat Artifact-owned layout. Cover materialized and
    nonmaterialized registrations (including source-less), collisions, unrelated
@@ -174,7 +174,7 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    before implementing it. Migration uses read-only preview by default and
    explicit `artifact migrate --destination=<new-library> --apply`; retain
    the old Library unchanged and invalidate completion evidence conservatively.
-4. **Context-aware commands and dependency scope.** Parameterize the equivalent
+4. **Context-aware commands and dependency scope (implementation supplied; verification pending).** Parameterize the equivalent
    root and focused SHOW, CONFIG, COLORS, BUILD and CLEAN workflows. Bare BUILD
    at Library root remains read-only status; at Artifact root it selects that
    Artifact and builds its effective applicable Realizations, per the CLI contract.
@@ -183,6 +183,10 @@ CREATE the operator can edit annotated `artifact.toml` before BUILD.
    external producers, inherited configuration, dry-run/read-only behavior,
    scoped cleaning and preservation of original, working and unrelated files.
    Reuse the engine and resolver rather than introducing parallel build systems.
+   Route focused CLI selection separately from the owning Library coordinates;
+   keep output relative to the invocation directory. Bulk BUILD skips a
+   Realization with no declared Product for the selected format; other errors
+   remain diagnostics. Refuse generated cleanup overlapping authored inputs.
 5. **Interactive source intake.** Add `--source=downloads` and
    `--source=pictures` for Windows file selection (including supported WSL host
    interaction). Resolve standard folders and selected paths through a small

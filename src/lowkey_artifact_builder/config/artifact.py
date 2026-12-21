@@ -25,6 +25,8 @@ from lowkey_artifact_builder.model import build_model_registry
 
 from .config import (
     ConfigError,
+    _load_optional_toml,
+    _parameters_from_document,
     artifact_config_path,
     get_realization_names,
     get_resolver,
@@ -37,6 +39,7 @@ from .paths import (
     artifact_relative_value,
     artifact_source_path,
     flat_context,
+    owned_path,
 )
 
 # =========================================================
@@ -358,6 +361,9 @@ def clean_artifact(
     # Remove generated state
     # -----------------------------------------------------
 
+    if flat_context(root) is not None:
+        validate_flat_generated_paths(artifact_id, artifact_dir, generated_paths, root=root)
+
     for generated_path in generated_paths:
         if not generated_path.exists():
             continue
@@ -374,6 +380,54 @@ def clean_artifact(
             raise ConfigError(
                 f"Cannot clean artifact {artifact_id!r}: {generated_path}: {exc}"
             ) from exc
+
+
+def validate_flat_generated_paths(
+    artifact_id: str, directory: Path, generated_paths: list[Path], *, root: Path
+) -> None:
+    """Reject a generated coordinate that overlaps an authored input or ownership marker."""
+    document = load_artifact_config(artifact_id, project_root=root)
+    protected = {directory / "artifact.toml", directory / "originals"}
+
+    def protect(scope: Mapping[str, Any]) -> None:
+        for name in ("source", "original"):
+            value = scope.get(name)
+            if isinstance(value, str):
+                protected.add(owned_path(directory, value))
+        parameters = scope.get("parameters")
+        if isinstance(parameters, Mapping):
+            for name in ("source", "original"):
+                value = parameters.get(name)
+                if isinstance(value, str):
+                    protected.add(owned_path(directory, value))
+
+    protect(document)
+    realizations = document.get("realizations", {})
+    if isinstance(realizations, Mapping):
+        for definition in realizations.values():
+            if isinstance(definition, Mapping):
+                protect(definition)
+    for model in build_model_registry().all_models():
+        variants = document.get(model.name, {})
+        if isinstance(variants, Mapping):
+            for definition in variants.values():
+                if isinstance(definition, Mapping):
+                    protect(definition)
+
+    context = flat_context(root)
+    assert context is not None
+    workspace = _load_optional_toml((context.library_root or root) / "workspace.toml")
+    protect(_parameters_from_document(workspace, source="workspace"))
+
+    # Validate the entire Artifact's deletion scope before deleting anything.
+    for path in generated_paths:
+        if not path.is_relative_to(directory):
+            raise ConfigError(f"Generated path escapes Artifact: {path}")
+        candidate = owned_path(directory, path.relative_to(directory))
+        if any(
+            item.is_relative_to(candidate) or candidate.is_relative_to(item) for item in protected
+        ):
+            raise ConfigError(f"Generated path overlapping Artifact-owned input: {path}")
 
 
 def clean_realization_across_artifacts(
@@ -734,7 +788,7 @@ def configure_realization(
         project_root=root,
     )
 
-    if not existing:
+    if not existing and not artifact_config_path(artifact_id, project_root=root).is_file():
         raise ConfigError(f"Artifact {artifact_id!r} is not defined.")
 
     realizations = get_realization_names(
@@ -840,7 +894,7 @@ def create_realization(
         project_root=root,
     )
 
-    if not existing:
+    if not existing and not artifact_config_path(artifact_id, project_root=root).is_file():
         raise ConfigError(f"Artifact {artifact_id!r} is not defined.")
 
     authored_realizations = existing.get(
@@ -933,7 +987,7 @@ def create_realization_across_artifacts(
             project_root=root,
         )
 
-        if not existing:
+        if not existing and not artifact_config_path(artifact_id, project_root=root).is_file():
             raise ConfigError(f"Artifact {artifact_id!r} is not defined.")
 
         existing_realizations = get_realization_names(
@@ -988,7 +1042,7 @@ def configure_realization_across_artifacts(
             project_root=root,
         )
 
-        if not existing:
+        if not existing and not artifact_config_path(artifact_id, project_root=root).is_file():
             raise ConfigError(f"Artifact {artifact_id!r} is not defined.")
 
         existing_realizations = get_realization_names(

@@ -25,17 +25,19 @@ from lowkey_artifact_builder.application import (
     inspect_artifact_manufacturing,
     inspect_workspace_manufacturing,
 )
-from lowkey_artifact_builder.cli.context import LegacyContextCommand
+from lowkey_artifact_builder.cli.context import ContextCommand, command_project_root
 from lowkey_artifact_builder.config import (
     ConfigError,
 )
+from lowkey_artifact_builder.config.paths import flat_context
+from lowkey_artifact_builder.engine import BuildPlanError
 
 # =========================================================
 # CLI
 # =========================================================
 
 
-@click.command("show", cls=LegacyContextCommand)
+@click.command("show", cls=ContextCommand)
 @click.argument(
     "artifact_ids",
     nargs=-1,
@@ -61,12 +63,15 @@ def cli(
     --realization narrows Artifact inspection to one effective Realization.
     """
 
-    project_root = Path.cwd()
+    project_root = command_project_root()
 
     if not artifact_ids:
-        status = inspect_workspace_manufacturing(
-            project_root=project_root,
-        )
+        try:
+            status = inspect_workspace_manufacturing(
+                project_root=project_root,
+            )
+        except (ConfigError, BuildPlanError) as exc:
+            raise click.ClickException(str(exc)) from exc
 
         _display_workspace_manufacturing_status(
             status,
@@ -86,7 +91,7 @@ def cli(
             project_root=project_root,
         )
 
-    except ConfigError as exc:
+    except (ConfigError, BuildPlanError) as exc:
         raise click.ClickException(str(exc)) from exc
 
     _display_manufacturing_status(
@@ -112,9 +117,10 @@ def _display_workspace_manufacturing_status(
     console = Console()
 
     if not status.artifacts:
-        console.print(
-            "No Artifacts found in ./originals or ./artifacts.",
-        )
+        if flat_context(command_project_root()) is not None:
+            console.print("No Artifacts found.")
+        else:
+            console.print("No Artifacts found in ./originals or ./artifacts.")
         return
 
     table = Table(

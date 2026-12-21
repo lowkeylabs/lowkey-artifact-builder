@@ -24,7 +24,8 @@ from pathlib import Path
 from lowkey_artifact_builder.config import (
     get_resolver,
 )
-from lowkey_artifact_builder.config.paths import artifact_product_path
+from lowkey_artifact_builder.config.artifact import validate_flat_generated_paths
+from lowkey_artifact_builder.config.paths import artifact_product_path, flat_context
 from lowkey_artifact_builder.model import (
     ProductRef,
     build_model_registry,
@@ -48,9 +49,25 @@ from .product_resolver import (
     ProductResolver,
 )
 
+
+class ManufacturingProductUnavailable(BuildPlanError):
+    """No declared manufacturing Product for the selected format and representation."""
+
+
 # =========================================================
 # Publication
 # =========================================================
+
+
+def _validate_publication_paths(plan: BuildPlan, *, product: str) -> None:
+    """Validate flat Product publication without mutating the Artifact."""
+    if flat_context(plan.project_root) is not None:
+        publications = [plan.artifact_dir / f"{plan.realization_name}.{product}"]
+        if product == "3mf" and plan.model_name == "shape" and plan.resolver("shape_svg_enabled"):
+            publications.append(plan.artifact_dir / f"{plan.realization_name}.svg")
+        validate_flat_generated_paths(
+            plan.artifact_id, plan.artifact_dir, publications, root=plan.project_root
+        )
 
 
 def _publish_manufacturing_product(
@@ -80,6 +97,8 @@ def _publish_manufacturing_product(
         raise ValueError(
             f"Unsupported manufacturing product: {product!r}. Expected 'svg' or '3mf'."
         )
+
+    _validate_publication_paths(plan, product=product)
 
     if product == "svg" and plan.targets:
         target = plan.targets[0]
@@ -170,7 +189,9 @@ def _publish_manufacturing_product(
             f"canonical Product is missing: {svg_product.path}"
         )
 
-    published_svg = plan.artifact_dir / f"{plan.realization_name}.svg"
+    published_svg = artifact_product_path(
+        plan.project_root, plan.artifact_dir, Path(f"{plan.realization_name}.svg")
+    )
 
     try:
         shutil.copy2(
@@ -321,6 +342,12 @@ def create_artifact_build_plans(
         ]
         specific = [(stage, spec) for stage, spec in candidates if spec.manufacturing_variants]
         candidates = specific or candidates
+        if not candidates:
+            raise ManufacturingProductUnavailable(
+                f"No unique applicable {product} manufacturing Product for "
+                f"{selected_plan.realization_name!r} (representation: {representation}). "
+                "Select a compatible representation or manufacturing format."
+            )
         if len(candidates) != 1:
             raise BuildPlanError(
                 f"No unique applicable {product} manufacturing Product for "
@@ -415,6 +442,7 @@ def execute_artifact_build(
     execution_plans: list[ExecutionPlan] = []
 
     for plan in plans:
+        _validate_publication_paths(plan, product=product)
         execution_plan = execute_dependency_build(
             plan,
             event_sink=event_sink,
@@ -465,12 +493,17 @@ def rebuild_artifact(
     )
 
     for plan in plans:
+        _validate_publication_paths(plan, product="svg")
         realization_dir = product_resolver.realization_dir(
             artifact=plan.artifact_id,
             model=plan.model_name,
             realization=plan.realization_name,
         )
 
+        if flat_context(root) is not None:
+            validate_flat_generated_paths(
+                plan.artifact_id, plan.artifact_dir, [realization_dir], root=root
+            )
         if realization_dir.exists():
             shutil.rmtree(
                 realization_dir,

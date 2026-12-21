@@ -53,7 +53,8 @@ def test_copy_migration_preserves_originals_working_files_products_and_authored_
     _write(source, "originals/blank.artifact", b"")
     _write(source, "artifacts/design/artifact.svg", b"edited SVG")
     _write(
-        source, "artifacts/design/artifact.toml",
+        source,
+        "artifacts/design/artifact.toml",
         b'# authored header\nsource = "artifacts/design/artifact.svg" # working copy\n'
         b'original = "originals/design.svg"\n'
         b'[realizations.coaster]\nvariant = "shape.coaster"\nshape_size = 89.0 # keep this\n'
@@ -67,7 +68,7 @@ def test_copy_migration_preserves_originals_working_files_products_and_authored_
     _write(source, "artifacts/design/coaster.3mf", b"published 3mf")
     _write(source, "artifacts/design/notes.txt", b"artifact notes")
     _write(source, "artifacts/configured/artifact.toml", b'model = "shape"\n')
-    _write(source, "workspace.toml", b'# shared defaults\n[parameters]\nshape_size = 95.0\n')
+    _write(source, "workspace.toml", b"# shared defaults\n[parameters]\nshape_size = 95.0\n")
     _write(source, "unrelated.txt", b"private library note")
     _write(source, "originals/unrelated.txt", b"unrelated")
     _write(source, "artifacts/unrelated/keep.txt", b"unrelated directory")
@@ -76,14 +77,22 @@ def test_copy_migration_preserves_originals_working_files_products_and_authored_
 
     plan = preview_migration(source, destination)
     assert tuple(item.artifact_id for item in plan.artifacts) == (
-        "blank", "configured", "design", "producer",
+        "blank",
+        "configured",
+        "design",
+        "producer",
     )
     assert _snapshot(source) == before
     assert not destination.exists()
     assert apply_migration(plan) == destination
     assert _snapshot(source) == before
     assert resolve_context(source).kind is ContextKind.LEGACY_LIBRARY
-    assert resolve_context(destination).artifact_ids == ("blank", "configured", "design", "producer")
+    assert resolve_context(destination).artifact_ids == (
+        "blank",
+        "configured",
+        "design",
+        "producer",
+    )
 
     design = destination / "design"
     assert (design / "originals" / "design.svg").read_bytes() == _SVG
@@ -91,7 +100,9 @@ def test_copy_migration_preserves_originals_working_files_products_and_authored_
     assert (design / "coaster.svg").read_bytes() == b"published shape"
     assert (design / "coaster.3mf").read_bytes() == b"published 3mf"
     assert (design / "notes.txt").read_bytes() == b"artifact notes"
-    assert (design / "shape" / "coaster" / "20-compose" / "artifact.svg").read_bytes() == b"canonical shape"
+    assert (
+        design / "shape" / "coaster" / "20-compose" / "artifact.svg"
+    ).read_bytes() == b"canonical shape"
     assert not (design / "shape" / "coaster" / "20-compose" / ".completion.json").exists()
 
     authored = (design / "artifact.toml").read_text(encoding="utf-8")
@@ -123,12 +134,16 @@ def test_copy_migration_preserves_originals_working_files_products_and_authored_
 
     build = create_build_plan("design", realization="coaster", project_root=destination)
     dependency = next(
-        item for item in build.planned_product_dependencies
+        item
+        for item in build.planned_product_dependencies
         if item.binding.dependency.product == "manifest"
     )
     assert dependency.binding.artifact == "producer"
     assert dependency.binding.realization == "artwork_default"
-    assert dependency.path == destination / "producer" / "artwork" / "artwork_default" / "30-vector" / "products.json"
+    assert (
+        dependency.path
+        == destination / "producer" / "artwork" / "artwork_default" / "30-vector" / "products.json"
+    )
 
 
 def test_migrated_product_is_not_current_without_completion_evidence(tmp_path: Path) -> None:
@@ -140,8 +155,12 @@ def test_migrated_product_is_not_current_without_completion_evidence(tmp_path: P
     write_stage_completion(
         source / stage,
         StageCompletion(
-            artifact_id="design", model_name="shape", realization="shape_default",
-            stage_name="compose", products=("artifact",), fingerprint=fingerprint,
+            artifact_id="design",
+            model_name="shape",
+            realization="shape_default",
+            stage_name="compose",
+            products=("artifact",),
+            fingerprint=fingerprint,
         ),
     )
     legacy_resolver = create_product_state_resolver(
@@ -181,8 +200,12 @@ def test_migration_rewrites_explicit_local_source_at_realization_scope(tmp_path:
     assert "# alternative" in (target / "artifact.toml").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("conflict", ["case", "malformed", "partial", "external", "workspace", "missing"])
-def test_migration_preflight_rejects_conflicts_without_writes(tmp_path: Path, conflict: str) -> None:
+@pytest.mark.parametrize(
+    "conflict", ["case", "malformed", "partial", "external", "workspace", "missing"]
+)
+def test_migration_preflight_rejects_conflicts_without_writes(
+    tmp_path: Path, conflict: str
+) -> None:
     source = _legacy(tmp_path)
     _write(source, "originals/design.svg", _SVG)
     if conflict == "case":

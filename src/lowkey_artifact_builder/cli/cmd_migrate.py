@@ -20,7 +20,9 @@ from lowkey_artifact_builder.config import ConfigError
     help="New Library directory outside the current legacy Library.",
 )
 @click.option("--apply", is_flag=True, help="Copy the verified migration into the destination.")
-@click.option("--allow-git", is_flag=True, help="Acknowledge a destination inside a Git working tree.")
+@click.option(
+    "--allow-git", is_flag=True, help="Acknowledge a destination inside a Git working tree."
+)
 def cli(destination: Path, apply: bool, allow_git: bool) -> None:
     """Preview (default) or explicitly copy a legacy Library into a flat Library."""
     try:

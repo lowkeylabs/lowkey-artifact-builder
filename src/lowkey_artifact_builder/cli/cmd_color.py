@@ -18,7 +18,7 @@ from lowkey_artifact_builder.application.recolor import (
     PrinterColorReconciliationError,
     reconcile_printer_colors,
 )
-from lowkey_artifact_builder.cli.context import LegacyContextCommand
+from lowkey_artifact_builder.cli.context import ContextCommand, command_project_root
 from lowkey_artifact_builder.cli.display import (
     display_color_analysis,
 )
@@ -127,7 +127,7 @@ def analyze_artifact_colors(
     according to the Model that owns that Realization.
     """
 
-    project_root = Path.cwd()
+    project_root = command_project_root()
 
     if realization is not None:
         plan = _resolve_color_realization(
@@ -1023,7 +1023,7 @@ def run_colors(
                 realization=realization,
             )
 
-        project_root = Path.cwd()
+        project_root = command_project_root()
 
         artifacts = discover_artifacts(
             project_root=project_root,
@@ -1044,7 +1044,7 @@ def run_colors(
         )
 
     if artifact_id is None:
-        project_root = Path.cwd()
+        project_root = command_project_root()
 
         artifact_ids = _resolve_color_artifact_ids(
             project_root=project_root,
@@ -1303,7 +1303,7 @@ def run_colors(
         )
 
     if recolor == "printer":
-        project_root = Path.cwd()
+        project_root = command_project_root()
 
         plan = _resolve_recolor_scope(
             artifact_id,
@@ -1406,7 +1406,7 @@ def run_colors(
         )
 
     if recolor == "library":
-        project_root = Path.cwd()
+        project_root = command_project_root()
 
         plan = _resolve_recolor_scope(
             artifact_id,
@@ -1535,7 +1535,7 @@ def run_colors(
         )
 
     if recolor == "reset":
-        project_root = Path.cwd()
+        project_root = command_project_root()
 
         prepared_plans: tuple[BuildPlan, ...] = ()
 
@@ -1582,7 +1582,7 @@ def run_colors(
                 "--recolor=reset-all-realizations cannot be combined with --realization."
             )
 
-        project_root = Path.cwd()
+        project_root = command_project_root()
 
         prepared_plans = _prepare_artifact_recolor(
             artifact_id,
@@ -1614,7 +1614,7 @@ def run_colors(
 # =========================================================
 
 
-@click.command("colors", cls=LegacyContextCommand)
+@click.command("colors", cls=ContextCommand)
 @click.argument(
     "artifact_id",
     required=False,
@@ -1658,7 +1658,7 @@ def cli(
 
     if artifact_id is not None:
         artifacts = discover_artifacts(
-            project_root=Path.cwd(),
+            project_root=command_project_root(),
         )
 
         artifact = next(

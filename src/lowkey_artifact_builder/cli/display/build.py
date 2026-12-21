@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from lowkey_artifact_builder.cli.context import invocation_directory
 from lowkey_artifact_builder.cli.display.common import (
     console,
     create_table,
@@ -280,7 +281,7 @@ def _display_path(
 
     path = Path(path)
 
-    root = Path(root)
+    root = invocation_directory(Path(root))
 
     try:
         return str(path.relative_to(root))

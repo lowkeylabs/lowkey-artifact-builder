@@ -58,12 +58,14 @@ artifact init
 artifact create --source=surfer.svg --artifact-id=leonard-surfer
 cd leonard-surfer
 # Edit artifact.toml beside artifact.svg and originals/
+artifact build --realization=shape_coaster --product=svg
 ```
 
 Flat intake copies the selected bytes and preserves the filename, leaving the
 input file intact. Explicitly confirmed standalone CREATE works without a
-Library. The remaining Phase 7.0 slices add context-aware BUILD,
-interactive file selection, and default annotation. The following complete
+Library. Context-aware BUILD, SHOW, CONFIG, COLORS and CLEAN can now operate
+directly from an Artifact folder. The remaining Phase 7.0 slices add
+interactive file selection, default annotation and end-to-end verification. The following complete
 workflow is the target, not yet fully implemented:
 
 ```bash

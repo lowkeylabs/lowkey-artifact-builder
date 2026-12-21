@@ -28,13 +28,14 @@ from lowkey_artifact_builder.application.configuration import (
 from lowkey_artifact_builder.cli.bindings import (
     parse_parameter_bindings,
 )
-from lowkey_artifact_builder.cli.context import LegacyContextCommand
+from lowkey_artifact_builder.cli.context import ContextCommand, command_project_root
 from lowkey_artifact_builder.cli.display import (
     display_artifact_definition,
     display_realization_configuration,
 )
 from lowkey_artifact_builder.config import (
     ConfigError,
+    artifact_config_path,
     configure_realization,
     configure_realization_across_artifacts,
     create_realization,
@@ -43,13 +44,14 @@ from lowkey_artifact_builder.config import (
     list_artifacts,
     load_artifact_config,
 )
+from lowkey_artifact_builder.messaging import display_path
 
 # =========================================================
 # CLI
 # =========================================================
 
 
-@click.command("config", cls=LegacyContextCommand)
+@click.command("config", cls=ContextCommand)
 @click.argument(
     "artifact_ids",
     nargs=-1,
@@ -100,7 +102,7 @@ def cli(
     if parameters and realization is None:
         raise click.UsageError("--parameters requires --realization.")
 
-    project_root = Path.cwd()
+    project_root = command_project_root()
 
     if annotate and (realization is not None or create or parameters):
         raise click.UsageError(
@@ -174,7 +176,7 @@ def cli(
         project_root=project_root,
     )
 
-    if not existing:
+    if not existing and not artifact_config_path(artifact_id, project_root=project_root).is_file():
         raise click.ClickException(f"Artifact {artifact_id!r} is not defined.")
 
     # =====================================================
@@ -190,7 +192,7 @@ def cli(
         except ConfigError as exc:
             raise click.ClickException(str(exc)) from exc
 
-        click.echo(f"Annotated {path.relative_to(project_root)}")
+        click.echo(f"Annotated {display_path(path, project_root=Path.cwd())}")
         return
 
     # =====================================================
@@ -276,7 +278,7 @@ def _display_artifact(
         project_root=project_root,
     )
 
-    if not existing:
+    if not existing and not artifact_config_path(artifact_id, project_root=project_root).is_file():
         raise click.ClickException(f"Artifact {artifact_id!r} is not defined.")
 
     try:

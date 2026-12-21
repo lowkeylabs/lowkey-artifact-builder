@@ -116,18 +116,24 @@ def test_unknown_context_cannot_mutate(
     assert source.read_bytes() == b"customer artwork"
 
 
-@pytest.mark.parametrize("args", [["build", "customer"], ["clean", "--force"]])
-def test_new_context_never_runs_legacy_mutation(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, args: list[str]
+def test_empty_flat_library_never_creates_legacy_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source = tmp_path / "customer.svg"
     source.write_bytes(b"customer artwork")
     marker = tmp_path / ".artifact-library.toml"
     marker.write_text("schema_version = 1\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(cli, args)
+    runner = CliRunner()
+    result = runner.invoke(cli, ["build", "customer"])
     assert result.exit_code != 0
-    assert "legacy Library layout" in result.output
+    assert "not defined" in result.output
+    for args in (["build"], ["show"], ["clean", "--force"]):
+        result = runner.invoke(cli, args)
+        assert result.exit_code == 0, result.output
+        if args == ["show"]:
+            assert "No Artifacts found" in result.output
+            assert "originals" not in result.output
     assert set(tmp_path.iterdir()) == {marker, source}
 
 

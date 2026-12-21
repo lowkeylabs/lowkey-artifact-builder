@@ -77,17 +77,23 @@ def _digest(path: Path) -> str:
 
 def _validate_destination(source: Path, destination: Path, allow_git: bool) -> None:
     if destination != destination.resolve():
-        raise ConfigError(f"Migration destination must not traverse a symlink or '..': {destination}")
+        raise ConfigError(
+            f"Migration destination must not traverse a symlink or '..': {destination}"
+        )
     if destination.is_relative_to(source) or source.is_relative_to(destination):
         raise ConfigError("Migration destination must be outside the legacy Library.")
     if not destination.parent.is_dir():
         raise ConfigError(f"Migration destination parent does not exist: {destination.parent}")
-    if any(path.name.casefold() == destination.name.casefold() for path in destination.parent.iterdir()):
+    if any(
+        path.name.casefold() == destination.name.casefold() for path in destination.parent.iterdir()
+    ):
         raise ConfigError(f"Migration destination already exists: {destination}")
     if resolve_context(destination.parent).kind is not ContextKind.UNRECOGNIZED:
         raise ConfigError("Migration destination cannot be nested inside a managed context.")
     if git_working_tree(destination.parent) is not None and not allow_git:
-        raise ConfigError("Migration destination is in a Git working tree; use --allow-git to acknowledge.")
+        raise ConfigError(
+            "Migration destination is in a Git working tree; use --allow-git to acknowledge."
+        )
 
 
 def _regular_owned(root: Path, path: Path) -> None:
@@ -136,7 +142,9 @@ class _Inventory:
         previous = self.files.get(relative)
         if previous is not None:
             if previous.digest != digest:
-                raise ConfigError(f"Conflicting migration files at {relative}: {previous.source} and {source}")
+                raise ConfigError(
+                    f"Conflicting migration files at {relative}: {previous.source} and {source}"
+                )
             return
         self.files[relative] = CopyFile(source, relative, digest)
 
@@ -198,9 +206,13 @@ def _rewrite_values(
         source = _legacy_input(root, artifact_dir, table[key], registration)
         if key == "original":
             if registration is not None and source != registration:
-                raise ConfigError(f"Configured original conflicts with registered original: {source}")
+                raise ConfigError(
+                    f"Configured original conflicts with registered original: {source}"
+                )
             relative = Path("originals") / source.name
-        elif source.is_relative_to(artifact_dir) and not source.is_relative_to(artifact_dir / "originals"):
+        elif source.is_relative_to(artifact_dir) and not source.is_relative_to(
+            artifact_dir / "originals"
+        ):
             relative = source.relative_to(artifact_dir)
         elif top_level:
             relative = Path(f"artifact{source.suffix.lower()}")
@@ -223,16 +235,24 @@ def _rewrite_paths(
     Logical dependency bindings and arbitrary table/Realization identities
     (including a Realization named 'source') remain unchanged.
     """
+
     def rewrite(scope: MutableMapping[str, Any], *, top_level: bool = False) -> None:
         _rewrite_values(
-            scope, root=root, artifact_dir=artifact_dir, registration=registration,
-            inventory=inventory, top_level=top_level,
+            scope,
+            root=root,
+            artifact_dir=artifact_dir,
+            registration=registration,
+            inventory=inventory,
+            top_level=top_level,
         )
         parameters = scope.get("parameters", {})
         if not isinstance(parameters, MutableMapping):
             raise ConfigError("Artifact parameters must be a TOML table.")
         _rewrite_values(
-            parameters, root=root, artifact_dir=artifact_dir, registration=registration,
+            parameters,
+            root=root,
+            artifact_dir=artifact_dir,
+            registration=registration,
             inventory=inventory,
         )
 
@@ -263,7 +283,12 @@ def _prepare_artifact(root: Path, artifact_id: str, registration: Path | None) -
     config_source = None
     config_digest = None
     if _present(directory):
-        if not directory.is_dir() or directory.is_symlink() or not marker.is_file() or marker.is_symlink():
+        if (
+            not directory.is_dir()
+            or directory.is_symlink()
+            or not marker.is_file()
+            or marker.is_symlink()
+        ):
             raise ConfigError(f"Legacy Artifact workspace is incomplete or unsafe: {directory}")
         data = marker.read_bytes()
         config_source = marker
@@ -276,9 +301,16 @@ def _prepare_artifact(root: Path, artifact_id: str, registration: Path | None) -
 
     # Reserve the generated configuration name even on case-sensitive hosts.
     inventory._identity(Path(ARTIFACT_MARKER))
-    original = registration if registration is not None and registration.suffix.lower() in _SOURCE_SUFFIXES else None
+    original = (
+        registration
+        if registration is not None and registration.suffix.lower() in _SOURCE_SUFFIXES
+        else None
+    )
     _rewrite_paths(
-        document, root=root, artifact_dir=directory, registration=original,
+        document,
+        root=root,
+        artifact_dir=directory,
+        registration=original,
         inventory=inventory,
     )
     if original is not None:
@@ -321,7 +353,9 @@ def _registrations(root: Path) -> dict[str, tuple[str, Path | None]]:
             _validate_artifact_id(artifact_id)
             key = artifact_id.casefold()
             if key in identities:
-                raise ConfigError(f"Conflicting legacy registrations: {identities[key][1]} and {path}")
+                raise ConfigError(
+                    f"Conflicting legacy registrations: {identities[key][1]} and {path}"
+                )
             if path.suffix.lower() == ".artifact" and path.stat().st_size:
                 raise ConfigError(f"Source-less registration must be empty: {path}")
             identities[key] = artifact_id, path
@@ -338,7 +372,9 @@ def _registrations(root: Path) -> dict[str, tuple[str, Path | None]]:
             _validate_artifact_id(directory.name)
             previous = identities.get(key)
             if previous is not None and previous[0] != directory.name:
-                raise ConfigError(f"Conflicting Artifact IDs {previous[0]!r} and {directory.name!r}")
+                raise ConfigError(
+                    f"Conflicting Artifact IDs {previous[0]!r} and {directory.name!r}"
+                )
             if previous is None:
                 identities[key] = directory.name, None
     return identities
@@ -351,7 +387,9 @@ def preview_migration(source: Path, destination: Path, *, allow_git: bool = Fals
         supplied_destination = destination.absolute()
         destination = Path(os.path.abspath(supplied_destination))
         if supplied_destination.resolve() != destination:
-            raise ConfigError(f"Migration destination must not traverse a symlink: {supplied_destination}")
+            raise ConfigError(
+                f"Migration destination must not traverse a symlink: {supplied_destination}"
+            )
         if resolve_context(source).kind is not ContextKind.LEGACY_LIBRARY:
             raise ConfigError(f"Migration requires a recognized legacy Library: {source}")
         _validate_destination(source, destination, allow_git)
@@ -359,7 +397,11 @@ def preview_migration(source: Path, destination: Path, *, allow_git: bool = Fals
         reserved = {LIBRARY_MARKER.casefold(), ARTIFACT_MARKER.casefold(), "workspace.toml"}
         artifacts: list[MigratedArtifact] = []
         for artifact_id, registration in sorted(registrations.values()):
-            if not artifact_id.strip() or artifact_id.casefold() in reserved or PureWindowsPath(artifact_id).drive:
+            if (
+                not artifact_id.strip()
+                or artifact_id.casefold() in reserved
+                or PureWindowsPath(artifact_id).drive
+            ):
                 raise ConfigError(f"Artifact ID collides with flat Library metadata: {artifact_id}")
             artifact = _prepare_artifact(source, artifact_id, registration)
             validate_artifact_paths(
@@ -376,7 +418,9 @@ def preview_migration(source: Path, destination: Path, *, allow_git: bool = Fals
             if not isinstance(parameters, MutableMapping):
                 raise ConfigError("Legacy workspace parameters must be a table.")
             if "source" in parameters or "original" in parameters:
-                raise ConfigError("Shared workspace input paths require explicit Artifact-local configuration before migration.")
+                raise ConfigError(
+                    "Shared workspace input paths require explicit Artifact-local configuration before migration."
+                )
             workspace = CopyFile(workspace_path, Path("workspace.toml"), _digest(workspace_path))
 
         return MigrationPlan(source, destination, tuple(artifacts), workspace, allow_git)
@@ -406,8 +450,12 @@ def apply_migration(plan: MigrationPlan) -> Path:
         # Recheck plan before a write, including changes to registrations,
         # authored TOML, source bytes, and the workspace configuration.
         if preview_migration(plan.source, destination, allow_git=plan.allow_git) != plan:
-            raise ConfigError("Legacy Library changed since migration preview; regenerate the plan.")
-        with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".artifact-migration-") as temporary:
+            raise ConfigError(
+                "Legacy Library changed since migration preview; regenerate the plan."
+            )
+        with tempfile.TemporaryDirectory(
+            dir=destination.parent, prefix=".artifact-migration-"
+        ) as temporary:
             staged = Path(temporary)
             if plan.workspace is not None:
                 _copy_verified(plan.workspace, staged)
@@ -420,7 +468,9 @@ def apply_migration(plan: MigrationPlan) -> Path:
                     _copy_verified(item, target)
                 if artifact.config_source is not None:
                     if _digest(artifact.config_source) != artifact.config_digest:
-                        raise ConfigError(f"Authored configuration changed: {artifact.config_source}")
+                        raise ConfigError(
+                            f"Authored configuration changed: {artifact.config_source}"
+                        )
                 document = tomlkit.parse(artifact.configuration)
                 validate_artifact_paths(target, document.unwrap())
                 (target / ARTIFACT_MARKER).write_text(artifact.configuration, encoding="utf-8")
@@ -438,7 +488,10 @@ def apply_migration(plan: MigrationPlan) -> Path:
                     child.rename(destination / child.name)
             (staged / LIBRARY_MARKER).rename(destination / LIBRARY_MARKER)
             resolved = resolve_context(destination)
-            if resolved.kind is not ContextKind.LIBRARY or resolved.artifact_ids != context.artifact_ids:
+            if (
+                resolved.kind is not ContextKind.LIBRARY
+                or resolved.artifact_ids != context.artifact_ids
+            ):
                 raise ConfigError("Migrated Library failed destination ownership verification.")
     except (OSError, ConfigError, ParseError, KeyboardInterrupt) as exc:
         if created:

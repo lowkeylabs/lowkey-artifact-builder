@@ -8,10 +8,10 @@ System terminology, relationships, and invariants are defined by
 
 `ARCHITECTURE.md`. This document does not redefine them.
 
-**Transition:** the Library/standalone layout and context-aware command contract
-below define the Phase 7.0 target, not capabilities already implemented at HEAD.
-Until migration and implementation are verified, use the existing legacy
-Library-root commands documented in the repository README.
+**Transition:** flat and standalone ownership, explicit migration and context-aware
+commands are implemented. Interactive source selection, default CREATE annotation
+and end-to-end manufacturing verification remain Phase 7.0 work. Existing
+recognized legacy Library-root workflows remain supported.
 
 ## Operator goal
 
@@ -97,7 +97,7 @@ from its Library root. An explicit conflicting ID or a Library-wide selector
 in a focused context is rejected rather than expanding the scope.
 Output paths must be resolvable from the operator's current directory.
 
-### Phase 7.0.3 transition
+### Phase 7.0 transition
 
 `artifact init` establishes the version-1 Library marker only. It is idempotent
 and rejects conflicting, malformed, nested and legacy contexts. In a Git
@@ -115,10 +115,12 @@ legacy Libraries retain their registration-only intake and move semantics.
 
 The low-level configuration, input and Product paths now support flat ownership.
 MIGRATE explicitly copies a legacy Library into a new flat Library while
-retaining the legacy source as a recovery copy. The remaining manufacturing
-and inspection CLI commands still refuse flat contexts until context-aware
-routing is implemented. Interactive source aliases and default annotation
-remain subsequent slices.
+retaining the legacy source as a recovery copy. SHOW, CONFIG, COLORS, BUILD
+and CLEAN work at the Library root or directly inside an Artifact. Focused
+commands select that Artifact, while build dependencies use the owning Library
+scope. Interactive source aliases and default annotation remain subsequent slices.
+Read-only diagnostics in unrecognized directories retain transitional compatibility
+without establishing ownership.
 
 ## Presentation
 
@@ -274,8 +276,7 @@ identities and shared workspace input paths must be reconciled before migration.
 Ordinary workspace parameters remain unchanged.
 
 Copied Stage and published Products are **unverified**. Completion evidence is
-not migrated; rebuild from the new Library after context-aware BUILD is
-available, before using its Products for manufacturing. If migration fails the
+not migrated; rebuild from the new Library before using its Products for manufacturing. If migration fails the
 legacy Library remains recoverable. Existing destinations are not overwritten.
 A repeat migration requires a different new destination.
 
@@ -673,6 +674,9 @@ artifact build baird-lilo --realization shape_ornament --product 3mf
 An SVG-only request must not execute unrelated extrusion or packaging. An
 
 explicitly requested inapplicable Product produces an actionable diagnostic.
+When BUILD selects all effective Realizations, a Realization without a declared
+Product in the requested format is skipped with a diagnostic. Invalid configuration,
+dependency failures and execution errors are still reported.
 
 For SHAPE incorporating Artwork, configuration identifies the required raster
 
@@ -801,6 +805,10 @@ For unattended Library-wide cleaning:
 artifact clean --force
 
 ```
+
+In flat Artifacts, CLEAN refuses generated coordinates that overlap authored
+source/original paths or ownership markers, or that traverse symlinks. This
+also protects generated-directory removal during REBUILD.
 
 Cleaning is a maintenance operation rather than part of the normal path
 

@@ -10,13 +10,12 @@ and Artifact-owned inputs.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import click
 
-from lowkey_artifact_builder.cli.context import LegacyContextCommand
+from lowkey_artifact_builder.cli.context import ContextCommand, command_project_root
 from lowkey_artifact_builder.config import (
     ConfigError,
+    artifact_config_path,
     clean_artifact,
     clean_realization_across_artifacts,
     list_artifacts,
@@ -28,7 +27,7 @@ from lowkey_artifact_builder.config import (
 # =========================================================
 
 
-@click.command("clean", cls=LegacyContextCommand)
+@click.command("clean", cls=ContextCommand)
 @click.argument(
     "artifact_ids",
     nargs=-1,
@@ -65,7 +64,7 @@ def cli(
     confirmation. Use --force to permit unattended project-wide cleaning.
     """
 
-    project_root = Path.cwd()
+    project_root = command_project_root()
 
     # =====================================================
     # All-Artifact scope
@@ -131,7 +130,7 @@ def cli(
         project_root=project_root,
     )
 
-    if not existing:
+    if not existing and not artifact_config_path(artifact_id, project_root=project_root).is_file():
         raise click.ClickException(f"Artifact {artifact_id!r} is not defined.")
 
     try:
