@@ -30,7 +30,7 @@ Phases 1–6 established independently buildable ARTWORK and SHAPE SVG and appli
 
 Realizations are independently configured applications of Model-scoped Variants. Reuse current registered Products through logical dependency references; the planner owns producer selection and minimal execution. Illustrative Realization names are not declarations of catalog Variants.
 
-Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. The next priorities are Perimeter, business-card geometry, reusable decorations, remaining commercial blanks and native XS assembly. Phase 11 adds a NEEDLEPOINT Model consuming registered ARTWORK. External applications and operators own equipment, materials, operation assignment and calibration. XS assembly consumes existing Products at the application boundary, not within Model execution.
+Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native XS assembly is the next development priority. Phase 11 adds a NEEDLEPOINT Model consuming registered ARTWORK. External applications and operators own equipment, materials, operation assignment and calibration. XS assembly consumes existing Products at the application boundary, not within Model execution.
 
 Keep broader SHAPE Z-raise, optional Base and physical component partitioning work in FUTURE. Preserve existing residual Base behavior and omission of empty residual Base components. Do not introduce physical extrusion merely to support planar SVG features.
 
@@ -54,259 +54,78 @@ semantics merely to support planar SVG features.
 
 | Order | Phase | Primary result |
 | --- | --- | --- |
-| 1 | 8 — SHAPE Perimeter Region and SVG Fill | Independently dimensioned and colored perimeter region |
-| 2 | 7A — Business Cards and Rectangular Blank Geometry | Measured business-card SVG, independent width/height and decoration-only manufacturing |
-| 3 | 9 — SHAPE Placement and Reusable SVG Decorations | Reusable scrollwork and multiple independently transformed motif instances |
-| 4 | 7B — Remaining Commercial Blank Geometry and SHAPE Variants | Reusable circular, rectangular and custom-outline blank catalog |
-| 5 | 10 — Native xTool Studio XS Creation and Multi-Canvas Assembly | One valid XS document containing independently selectable manufacturing Products on separate canvases |
-| 6 | 11 — NEEDLEPOINT Model and Counted-Stitch Products | Editable OXS and pixel-exact PNG |
-| 7 | 12 — SHAPE Clipping and Deterministic Planar Composition | Manufacturing-correct planar clipping and precedence |
-| 8 | 13 — Artwork Scaling and Boundary Policies | Explicit enlargement with fixed outer SHAPE boundary |
-| 9 | 14 — Hierarchical SVG Manufacturing Project Assembly | Grouped SVG containing independently manufacturable Products |
+| 1 | 10 — Native xTool Studio XS Creation and Multi-Canvas Assembly | One valid XS document containing independently selectable manufacturing Products on separate canvases |
+| 2 | 11 — NEEDLEPOINT Model and Counted-Stitch Products | Editable OXS and pixel-exact PNG |
+| 3 | 12 — SHAPE Clipping and Deterministic Planar Composition | Manufacturing-correct planar clipping and precedence |
+| 4 | 13 — Artwork Scaling and Boundary Policies | Explicit enlargement with fixed outer SHAPE boundary |
+| Conditional | 14 — Hierarchical SVG Manufacturing Project Assembly | Grouped SVG containing independently manufacturable Products, if still needed after XS acceptance |
 
 **Dependency policy:** Execution order is the table order, not Phase numbering.
-Phase 8 establishes Perimeter geometry on existing supported Shapes. Phase 7A
-extends that foundation to the business-card rectangle without duplicating
-offset or composition mechanisms. Phase 9 adds reusable decorations, initially
-on existing circular Shapes and the supported rectangular geometry where
-applicable. Phase 7B retains the remaining commercial blanks and reuses Phase
-7A's geometry; it is not a prerequisite for Phase 9. Phase 10 assembles
-neutral Products into XS without depending on later general clipping or SVG
-assembly. Phase 11 is an independent consumer of registered ARTWORK and does
-not require SHAPE or XS. Phase 12 defines clipping and precedence; Phase 13
-reuses Phases 9 and 12 for Artwork enlargement. Phase 14 remains a distinct
-neutral assembly capability; reassess its practical need after XS acceptance.
-Independent defects may be corrected earlier without changing Product or
-dependency contracts.
+Phase 10 assembles neutral Products using the implemented ARTWORK and SHAPE
+capabilities; it does not depend on additional blank Variants, general clipping,
+or hierarchical SVG assembly. Phase 11 is an independent consumer of registered
+ARTWORK and does not require SHAPE or XS. Phase 12 defines clipping and precedence
+for existing registered geometry and decorations; Phase 13 reuses those
+contracts for Artwork enlargement. Execute Phases 12 and 13 consecutively.
+Reassess Phase 14 after actual XS acceptance: a neutral single-workspace SVG
+assembly may still be valuable for jigs or interchange, but do not develop it
+merely to duplicate native XS capabilities. Independent defects may be corrected
+earlier without changing Product or dependency contracts.
 
 ---
 
-## Phase 8 — SHAPE Perimeter Region and SVG Fill
+## Prior Development Closeout — Outstanding Verification
 
-**Status:** FAST VERIFIED — 2,960 non-slow tests, Pyright and Ruff pass at HEAD `6017b4d`. Slow suite and manual SVG verification have not yet been reported. Physical extrusion remains deferred.
+Development scope for Phases 8, 7A, 9.1 and 7B.1 is closed. The operator
+reported the applicable non-slow suite, Pyright and Ruff passing at the
+following baselines. This is not evidence of slow-suite or manufacturing
+acceptance, and no additional blank catalog development is scheduled.
 
-### Purpose
+| Capability | Operator-reported fast verification |
+| --- | --- |
+| Phase 8 — planar Perimeter | 2,960 non-slow tests, Pyright and Ruff at `6017b4d` |
+| Slice 7A.1 — rectangular geometry and SVG presentation | 2,980 non-slow tests, Pyright and Ruff at `96c3534` |
+| Slice 7A.2 — business card, contact fields and vCard | 3,004 non-slow tests, Pyright and Ruff at `b21f1e2` |
+| Slice 9.1 — reusable SVG decorations | 3,029 non-slow tests, Pyright and Ruff at `198bc9d` |
+| Slice 7B.1 — circular coin blank | All non-slow tests, Pyright and Ruff pass; committed at `d00f0f76` (count not reported) |
 
-Establish `shape_perimeter` as a first-class SHAPE planar region, alongside the Outer Ridge, Border Label, Inner Ridge, and Artwork regions. The Perimeter is not an incidental remainder of Outer Ridge placement. It has independently specified geometry, component identity, and logical fill color.
+Retain the following consolidated acceptance checklist until evidence is
+reported. These are verification obligations, not additional implementation
+phases or prerequisites for starting Phase 10 feasibility. Resolve observed
+defects at the appropriate owning boundary; verify any relevant SVG behavior
+before relying on it in an XS compatibility claim.
 
-Introduce `shape_perimeter_width` to define the region measured inward from the authoritative Shape boundary, and `shape_perimeter_fill_color` to define its SVG fill. The Outer Ridge, when present, begins immediately inside the Perimeter. Preserve `shape_size` and the outer manufacturing cut contour. Defer `shape_perimeter_fill_raise`, Z-dimensionalization, and physical extrusion to `FUTURE.md`.
-
-### Contract
-1. Define the Perimeter as the planar band bounded externally by the complete Shape envelope and internally by the inward offset specified by `shape_perimeter_width`. Its registration and existence do not depend on an Outer Ridge being present.
-2. Establish `shape_perimeter_width` as the single authoritative width parameter for this region. Use the same physical measurement conventions already established for inset geometry, including perpendicular offsets for polygon edges. Require finite, nonnegative width and specify geometric bounds and empty-region behavior, including zero width.
-3. Define Outer Ridge placement relative to the inner Perimeter boundary. When an Outer Ridge exists, its outer boundary begins at that boundary and its own width is controlled by `shape_outer_ridge_width`. Specify behavior for absent ridges and for dimensions that cannot fit inside the Shape envelope.
-4. Introduce `shape_perimeter_fill_color` as an independently configurable logical color, not an alias for `shape_base_color` or `shape_outer_ridge_color`. Resolve its default/inheritance behavior so existing artifacts retain their established appearance unless explicitly customized.
-5. Explicitly reconcile the existing `shape_outer_ridge_inset` parameter with the new first-class `shape_perimeter_width`. Preserve legacy artifact geometry through a documented compatibility/migration policy; do not leave two independently effective parameters controlling the same region. Specify precedence, conflict diagnostics, and whether the old name is accepted as a deprecated alias before implementing tests. Do not silently reinterpret existing configurations.
-6. Register Perimeter geometry and identity independently in SHAPE Compose, and emit it as a distinct canonical SVG component with stable logical color and physical dimensions. Reuse established geometric offset helpers where appropriate, without making Perimeter ownership depend on the Outer Ridge.
-7. Define planar interactions with Outer Ridge, Border Fill, Artwork Region Fill, labels, and other registered geometry. Preserve deterministic component boundaries and avoid prohibited positive-area color overlaps. Do not infer xTool Studio processing settings from visual colors alone.
-8. Preserve existing 3MF behavior and all unrelated SHAPE geometry. Do not modify Extrude, introduce new Base partitioning, or implement new Z-height semantics in this phase.
-
-**Compatibility decision:** Width defaults to the deprecated
-`shape_outer_ridge_inset` only with a positive-width Outer Ridge, otherwise
-zero. A nonzero legacy inset and different effective width conflict when
-the ridge participates; equal values are permitted, and zero legacy inset
-is treated as absent. The default SVG fill is empty (unpainted), so existing
-artifacts retain their appearance. Explicit positive width works without
-a ridge. See SHAPE DEFINITION for migration and boundary semantics.
-
-### TDD Work
-
-**RED:** Establish the normative contract, then test independent Perimeter geometry and fill color for circle, square, and polygon Shapes. Cover zero and nonzero width, absent and present Outer Ridge, distinct Perimeter and Base colors, fixed outer cut contour, component identity, geometric bounds, invalid dimensions, and deterministic SVG output. Add compatibility tests for legacy `shape_outer_ridge_inset` configurations and the selected migration/precedence policy.
-
-**GREEN:** Extend SHAPE configuration, derived geometry as needed, Compose registration, and canonical SVG output. Make `shape_perimeter_width` authoritative while preserving legacy input through the specified compatibility boundary. Reuse existing planar offset calculations; do not add a competing width mechanism or change Extrude.
-
-**VERIFY:** Inspect generated SVG and import representative cases into xTool Studio. Verify physical size, distinct Perimeter grouping and fill, correct ridge placement, stable cut contour, legacy configuration compatibility, and unchanged existing 3MF workflows. Run focused and complete applicable quality checks.
-
-### Completion
-
-Perimeter is a first-class, independently registered SHAPE planar region controlled by `shape_perimeter_width` and `shape_perimeter_fill_color`. It remains well-defined without an Outer Ridge, existing configurations have an explicit compatibility path, and canonical SVG manufacturing works without new physical extrusion behavior.
-
----
-
-## Phase 7A — Business Cards and Rectangular Blank Geometry
-
-**Status:** FAST VERIFIED — 7A.1: 2,980 non-slow tests, Pyright and Ruff at `96c3534`; 7A.2: 3,004 non-slow tests, Pyright and Ruff at `b21f1e2`. Slow and measured manufacturing acceptance remain open.
-
-### Purpose
-
-Support engraving or printing on an existing commercially available
-business-card blank, without requiring the operator to recreate the artwork
-or accidentally include an actionable cutting outline. Establish reusable
-rectangular geometry, not a business-card-specific manufacturing Model.
-
-### Slice 7A.1 — Reusable rectangle and SVG presentation
-
-Define `shape_geometry = "rectangle"`, positive `shape_width` and
-`shape_height` in millimeters, and nonnegative `shape_corner_radius`
-bounded by half the smaller dimension. Width and height are required;
-`shape_size` remains authoritative only for the legacy geometry modes.
-Portrait and landscape are expressed by width/height. Existing square
-and polygon Artwork fitting remains unchanged. New rectangle fitting
-uniformly scales occupied bounds within the registered interior, using
-a conservative corner-safe rectangle for rounded corners.
-
-Reuse Perimeter and ridge offsets, decreasing circular corner radius by
-each inward offset. Reject collapsed partitions and circular labels.
-The rectangle is SVG-only and Extrude rejects it explicitly.
-
-Add independent Boolean Compose controls `shape_svg_cut_contour` and
-`shape_svg_background_fills`, both defaulting true to preserve existing
-SVG output. Explicit false values omit the relevant presentation paths
-without modifying the registered geometry. This makes a generic
-rectangle usable for decoration without emitting a cut path or default
-background fills. A named Variant is not introduced until actual dimensions
-are confirmed.
-
-**RED/GREEN:** Validate dimensions and normalized aspect ratio, canonical
-SVG width/height, both orientations, rounded-corner offsets and manifest
-boundaries, fitting and containment, unsupported extrusion, and omission
-of cut/background paths while retaining decoration and registration.
-
-### Slice 7A.2 — Business-card Variant, contact fields and vCard intake
-
-Add sparse `shape.business_card` defaults (86.36 × 53.34 mm advertised stock,
-provisional 3 mm radius, decoration-only SVG). Provide `artifact config
---vcard` intake for a single selected SHAPE Realization. Imported snapshots
-and explicit `shape_field` overrides remain distinct; reimport replaces only
-the snapshot. Use the effective fields for independently registered text
-blocks and generated website/vCard QR modes. Preserve explicit QR payloads,
-ordinary Artwork and the existing QR quiet-zone contract. Fit the text column
-inside the corner-safe interior while excluding QR and Artwork occupied
-bounds. Reject insufficient space at the minimum font size. No new engine
-input, Model, 3MF behavior or external media retrieval is introduced.
-
-**RED/GREEN:** Variant resolution and override behavior; UTF-8 vCard 3/4
-intake, repeated fields, folding, escaping, malformed input, CLI reimport
-and authored precedence; QR payload modes and free-rectangle placement;
-slow SVG manufacturing acceptance for both orientations.
-
-**Remaining verification:** Fast suite, Pyright and Ruff passed at
-`b21f1e2`. Run slow tests and confirm measured dimensions and corner radius on actual
-stock. Import representative SVGs into xTool Studio, verify independent
-outline blocks, decoration-only behavior, optional CUT, logical colors,
-QR contrast and phone scanning. Confirm Artwork plus contact text with
-explicit Artwork scale/offset. Phase 8 slow/manual verification remains open.
-
-Independent Logo/Photograph instances, per-block style and placement controls,
-and richer templates remain follow-on work; ordinary single Artwork placement
-is available now. Do not close these extensions as implemented by this slice.
-
-### Completion
-
-A measured business-card blank has reusable rectangular registered geometry
-and a manufacturing-ready decoration-only SVG through ordinary SHAPE BUILD.
-The rectangular geometry is available for later commercial blank Variants.
-
----
-
-## Phase 9 — SHAPE Placement and Reusable SVG Decorations
-
-**Status:** FAST VERIFIED — 3,029 non-slow tests, Pyright and Ruff at `198bc9d`. Slow-suite and xTool Studio manufacturing verification remain pending.
-
-### Purpose
-
-Allow SHAPE to incorporate externally authored decorative SVG motifs—stars, diamonds, flourishes, serifs, filigree, scrollwork, and similar geometry—as independently positioned instances. Reuse one source at multiple positions without copying source files or creating separate ARTWORK Realizations.
-
-This combines the former placement-contract and reusable-decoration phases: placement should be defined only to the extent needed by a real decoration use case. A bounded, authored scrollwork SVG on an existing circular coaster is a useful first acceptance fixture; reuse a source at multiple positions without requiring a new BANNER Model. Boundary-crossing or overlapping decoration behavior belongs to Phase 12.
-
-### Architectural Boundaries
-- SHAPE owns source references, instance identity, placement, and registered planar composition. Existing physical manufacturing ownership is unchanged; new decoration extrusion is deferred.
-- ARTWORK owns the reusable SVG source interpretation contract; SHAPE must not invoke another Model's Stage implementation directly.
-- Reuse registered coordinate space and existing SHAPE Structure/Compose boundaries. Do not extend Extrude or 3MF packaging for decoration support in this phase.
-- Keep source interpretation, instance transforms, and color overrides separate.
-- Preserve authored geometry, logical colors, and source proportions unless explicitly overridden.
-- Do not introduce a generalized component-instance or dependency framework merely for anticipated future Models.
-
-### Slice 9.1 — Bounded reusable motif instances
-
-One optional local SVG source reused through named placement tables in
-one SHAPE Realization. Reuse ARTWORK native SVG interpretation, an
-optional Realization-scoped declared filesystem input, and source-byte
-fingerprinting. Define physical uniform size, offsets, clockwise rotation,
-optional color override, conservative bounds, independent groups in
-composition and SVG, and manifest identity and transform. Reject
-unsupported sources, crossing the interior or foreground bounding boxes,
-and decoration extrusion. Contact layout excludes decoration bounds.
-No generalized instance framework, multi-source catalog or new Model.
-
-**RED/GREEN:** Test source/instance validation, solid vector and stroke
-interpretation, distinct transforms, authored/overridden colors,
-physical size and identity, source preservation, determinism, optional
-input, Realization isolation, source-content invalidation of Compose
-only, QR clearance, and rejection of overlaps and extrusion.
-
-**VERIFY:** Run focused decoration tests, fast suite, Pyright and Ruff.
-Import a representative bounded scrollwork source reused on a circular
-coaster (and a rectangle) into xTool Studio. Observe independent groups
-and processing assignments, dimensions, colors and unchanged cut contour.
-Inspect source edit/rebuild and undecorated SVG/3MF regression. Record
-actual manufacturing acceptance. Clipping and general foreground overlap
-remain Phase 12. Additional sources or finer placement controls require
-demonstrated operator use cases rather than automatic expansion.
-
-### Completion
-
-Reusable SVG decorations participate in SHAPE manufacturing with independent transforms and semantic identities, without speculative infrastructure or regressions.
-
----
-
-## Phase 7B — Remaining Commercial Blank Geometry and SHAPE Variants
-
-**Status:** IN PROGRESS — Slice 7B.1 combined source and tests supplied; local verification pending.
-
-### Purpose
-
-Complete the remaining readily available planar commercial blanks using
-Phase 7A's reusable geometry and sparse Variant configuration. Preserve
-the distinction between decorating an existing blank and manufacturing an
-object from stock. Do not introduce material-specific Models, new physical
-extrusion semantics or machine operation assignment.
-
-### Work and TDD slices
-
-1. **Slice 7B.1 — circular coin blank.** Add sparse `shape.coin` using
-   existing circular geometry, operator-selected 89 mm diameter (same as
-   coaster), and false CUT/background-fill defaults. The coin is
-   commercially available stock; one face is a SHAPE SVG, not a new
-   material-specific Model or the two-sided COIN Model. Override diameter
-   for different measured stock. RED/GREEN covers Variant resolution,
-   ordinary override, independent SVG Product selection, registered
-   circle size, independently preserved decoration and opt-in CUT.
-   VERIFY focused and regression tests, Pyright/Ruff and slow SVG build,
-   then observe actual blank dimensions and processing in xTool Studio.
-2. Add sparse `shape.pendant_military` and `shape.necklace_bar` Variants
-   using measured dimensions, reusable rectangular geometry, applicable
-   rounded corners and attachment exclusions.
-3. Specify reusable closed vector outlines, including validation,
-   normalization, physical dimensions, placement and attachment exclusions.
-   Reuse ARTWORK interpretation and established SHAPE geometry where applicable.
-   Review compatibility with the existing Perimeter, ridge and decoration
-   contracts; do not promise unsupported offsets or clipping.
-4. Add `shape.necklace_heart`, `shape.pendant_bone` and `shape.keychain`
-   Variants using supported outlines or existing geometry as appropriate.
-5. Verify representative measured blanks in xTool Studio: dimensions,
-   registration, Artwork placement, reference-only geometry exclusion and
-   independently assignable manufacturing content. Preserve existing 3MF
-   workflows; new geometry need not support 3MF until separately specified.
-
-For each slice establish the normative contract before RED, implement only
-the missing reusable behavior in GREEN, and VERIFY focused and applicable
-regression tests, Ruff, Pyright and manufacturing acceptance. Avoid
-duplicating geometry implementation or Feature tests for configuration-only
-Variants.
-
-### Completion
-
-The planar blank catalog is independently buildable using registered SVG
-Products, with measured geometry and explicit decoration versus stock-cutting
-semantics. Ring and curved-surface manufacturing remain deferred to FUTURE.md.
+- [ ] Run applicable slow tests, including registered SVG builds for Perimeter,
+  rectangular/business-card geometry and the circular coin blank; confirm
+  existing undecorated SVG and applicable 3MF workflows.
+- [ ] **Perimeter:** Import representative SVGs into xTool Studio; confirm
+  physical size, distinct Perimeter grouping and fill, correct ridge
+  placement with and without an Outer Ridge, stable cut contour and legacy
+  inset compatibility.
+- [ ] **Business card:** Measure actual stock against the advertised
+  86.36 × 53.34 mm defaults and provisional 3 mm radius. Import both
+  orientations; confirm registration, independent text/QR/Artwork content,
+  decoration-only behavior, optional CUT, logical colors, QR contrast and
+  phone scanning. Confirm Artwork plus contact text with explicit Artwork
+  scale and offset.
+- [ ] **Reusable decorations:** Import repeated bounded scrollwork on a circle
+  and rectangle; confirm independent group selection and processing assignments,
+  physical dimensions, authored/overridden colors and unchanged cut contour.
+  Confirm source edit/rebuild and undecorated SVG/3MF regression.
+- [ ] **Circular coin blank:** Verify the 89 mm default (same as coaster) and
+  actual measured stock dimensions, preserved registration, independently
+  selectable QR or Artwork, decoration-only defaults and optional CUT in
+  xTool Studio. Confirm the separate two-sided COIN workflow is unchanged.
+- [ ] Record the applicable test results, observed importer/software
+  compatibility and manufacturing acceptance evidence; remove this section
+  once all remaining checks are resolved.
 
 ---
 
 ## Phase 10 — Native xTool Studio XS Creation and Multi-Canvas Assembly
 
-**Status:** OPEN — Feasibility, normative packaging contract, implementation,
-and xTool Studio verification pending.
+**Status:** NEXT — Begin Slice 10.1 (format feasibility and authentic fixtures).
+Normative packaging contract, implementation, and xTool Studio verification pending.
 
 ### Purpose
 
@@ -356,7 +175,7 @@ leonard-coasters.xs
   not invalidate neutral Products.
 
 ### Work and TDD slices
-1. **Feasibility and fixtures.** Reload the existing read-only `lowkey_xs`
+1. **Slice 10.1 — Feasibility and fixtures.** Reload the existing read-only `lowkey_xs`
    investigation in `lowkeylabs/studies`. Examine authentic operator-provided
    single- and multi-canvas XS fixtures, separately selectable object groups
    and SVG/raster content. Establish the actual format/version, object identity,
@@ -364,21 +183,21 @@ leonard-coasters.xs
    round-trip. Compare template-based assembly with independent generation;
    select a feasible capability before implementation. Do not invent a format
    or claim compatibility merely because an archive can be opened.
-2. **Normative packaging and selection contract.** Define the smallest explicit
+2. **Slice 10.2 — Normative packaging and selection contract.** Define the smallest explicit
    CLI/application assembly operation, selected Product references, default and
    explicit canvas names, order, destination/output ownership, overwrite
    behavior, supported XS version and validation. Update permanent architecture
    and CLI specifications before RED. Keep optional format-adapter dependencies
    outside Model execution. Start with canonical SVG; 3MF or other embedded
    manufacturing payloads require a distinct demonstrated contract.
-3. **RED / GREEN assembly.** Use controlled fixtures to test correct selection,
+3. **Slice 10.3 — RED / GREEN assembly.** Use controlled fixtures to test correct selection,
    one canvas per Product, stable names/order, aspect ratio and dimensions,
    independent registered component identities, supported vector/raster payload
    preservation, embedded resource completeness, incremental input build/reuse,
    no unrelated manufacturing, invalid selection/version, output collision and
    failure without a partial published project. Implement only missing packaging
    behavior using the existing Product resolver and application boundaries.
-4. **VERIFY.** Operator opens the two-coaster XS in the targeted xTool Studio
+4. **Slice 10.4 — VERIFY.** Operator opens the two-coaster XS in the targeted xTool Studio
    version, switches canvases, verifies each design's physical dimensions
    (including representative 89 mm coasters), position/orientation, independent
    object selection, source colors and expected cut/engrave/print preparation.
@@ -563,7 +382,7 @@ The initial policy is **clip**. More expansive boundary behavior is deferred.
 - Artwork scaling, clipping, nominal SHAPE boundary, and manufactured envelope are separate concepts.
 - Preserve aspect ratio, logical color identity, and registration.
 - Do not automatically enlarge the authoritative Shape envelope, alter `shape_size`, or change the outer cut contour when Artwork grows.
-- Reuse the placement, clipping, and composition contracts from Phases 9 and 12.
+- Reuse the implemented SHAPE placement contract and the clipping and composition contracts from Phase 12.
 - Do not implement `extend` or `expand` without a separate manufacturing specification.
 
 ### Work
@@ -596,7 +415,8 @@ Explicit Artwork enlargement is manufacturing-correct under the `clip` policy, a
 
 ## Phase 14 — Hierarchical SVG Manufacturing Project Assembly
 
-**Status:** OPEN — Architectural review, specification, and implementation pending.
+**Status:** CONDITIONAL — Reassess after actual Phase 10 acceptance; proceed
+only if a distinct neutral single-workspace SVG assembly need remains.
 
 ### Purpose
 
@@ -707,6 +527,7 @@ These are not additional active phases. Revisit them only when a real manufactur
 - Native height-field-to-mesh or 3MF relief generation, if future manufacturing needs it. Ordinary raster-preserving SHAPE SVG composition must not depend on it.
 - Advanced XS processing-profile assignment, machine automation and unsupported native payloads remain deferred beyond Phase 10.
 - Physical needlepoint canvas scanning, mesh registration, image warping and calibrated direct printing (see FUTURE.md); fractional stitches and additional chart formats beyond the initial Phase 11 contract.
+- Additional commercial blank Variants, reusable closed custom outlines and attachment exclusions, richer contact layouts, independent logo/photo instances and expanded decoration catalogs (see FUTURE.md).
 - Ring and curved-surface manufacturing; additional 3D formats or crystal-specific geometry unless a demonstrated requirement justifies them.
 - A generalized component-instance framework or new BANNER Model.
 - Multiple embedded raster images, mixed image/vector SVG input, external image links, or arbitrary SVG rendering beyond the supported ARTWORK source interpretation contract.
@@ -716,7 +537,7 @@ These are not additional active phases. Revisit them only when a real manufactur
 - Broader project management, nesting optimization, or machine-specific manufacturing orchestration.
 - Broader SHAPE physical realization changes, including explicitly configurable absence of Base, generalized zero-volume component omission beyond existing behavior, uniform Z-raise semantics, revised raised/inlaid component partitioning, and additional independent 3MF objects. Preserve implemented residual Base participation and agreed future design considerations in `FUTURE.md`.
 - Physical extrusion of new reusable decorations, clipping behaviors, and enlarged Artwork beyond existing supported 3MF capabilities.
-- Perimeter physical realization, including `shape_perimeter_fill_raise`, physical Base partitioning, and independent 3MF geometry. First-class planar Perimeter registration, `shape_perimeter_width`, and `shape_perimeter_fill_color` remain active in Phase 8.
+- Perimeter physical realization, including `shape_perimeter_fill_raise`, physical Base partitioning, and independent 3MF geometry. First-class planar Perimeter registration, `shape_perimeter_width`, and `shape_perimeter_fill_color` are implemented.
 
 ## Phase Execution Checklist
 
@@ -732,17 +553,24 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action
+## Next Action — Slice 10.1
 
-Verify Slice 7B.1 locally with focused Variant tests, fast suite,
-Pyright and Ruff, and the slow coin-blank SVG build. Verify actual blank
-diameter, unchanged registered boundary, QR or Artwork processing and
-optional CUT in xTool Studio. Slice 9.1 fast verification is recorded at
-`198bc9d`; its slow/manual acceptance remains pending, along with
-Phase 7A and 8 manufacturing acceptance. The next implementation slice
-is 7B.2, measured rectangular military pendant and necklace-bar blanks.
-Independent logo/photo media and richer contact layouts are deferred
-pending demonstrated need. Clipping remains Phase 12.
+Reload HEAD and inspect the relevant application, Product resolution,
+publication and SVG contracts. Review the existing read-only `lowkey_xs`
+investigation in `lowkeylabs/studies` alongside authentic operator-provided
+single- and multi-canvas XS fixtures, including independently selectable
+vector and raster content where available. Establish whether a minimal
+native XS writer can preserve physical coordinates, object identity,
+embedded resources and required metadata, and whether template-based
+assembly or independent generation is feasible. Identify fixture or
+compatibility gaps explicitly. Do not define a CLI contract or implement
+a writer based on an unverified format hypothesis.
+
+The immediate deliverable is the feasibility assessment, including evidence
+from the existing reader and fixtures, the proposed supported XS format and
+construction approach, and any operator-provided fixtures or actual xTool
+Studio acceptance observations needed to establish the contract. Proceed to
+Slice 10.2 once feasibility is established.
 
 Deliver complete repository-relative files in one ZIP per requested coherent
 slice. The operator runs all tests and quality checks locally and owns commits.

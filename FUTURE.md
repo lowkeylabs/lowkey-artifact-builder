@@ -47,8 +47,8 @@ manufacturing pipelines.
 
 ****Unresolved:**** Geometry and typography contract, parameters, Products,
 registration, and integration. No detailed BANNER implementation is planned.
-Externally authored scrollwork and flourish SVGs are covered by the active
-SHAPE reusable-decoration phase instead; do not require a BANNER Model merely
+Bounded externally authored scrollwork and flourish SVGs are supported by
+SHAPE reusable-decoration instances; do not require a BANNER Model merely
 to place existing SVG geometry.
 
 ## Representation, color, and manufacturing outputs
@@ -122,6 +122,54 @@ where demonstrated), layout/nesting automation, and broader version or template
 support. The operator and external manufacturing applications own these
 decisions. Preserve neutral SVG and 3MF outputs, physical dimensions, object
 identity, independent cut-contour selection and print/cut registration.
+
+### Additional commercial blank Variants and custom outlines
+
+**Status:** Deferred from Phase 7B; no further commercial blank catalog
+implementation is scheduled. Existing circular and rectangular SHAPE
+geometry, sparse Variants, Perimeter and ridge offsets, and independent
+SVG CUT/background-fill controls provide the reusable foundation. The
+business-card and circular coin Variants are implemented; do not repeat
+their development.
+
+Candidate offerings, to be prioritized by actual stock and manufacturing
+requirements rather than catalog completeness:
+
+- Military pendant and necklace bar (candidate Variant names
+  `shape.pendant_military` and `shape.necklace_bar`): measured rectangular
+  dimensions, suitable rounded corners and attachment exclusions.
+- Heart-shaped necklace pendant, bone-shaped pendant and keychain
+  (candidate names `shape.necklace_heart`, `shape.pendant_bone`, and
+  `shape.keychain`): use existing geometry when sufficient; otherwise
+  establish reusable outline support first.
+
+**Reusable custom outlines are a separate geometric capability.** Before
+adding arbitrary-outline Variants, specify closed vector outline validation,
+normalization, physical dimensions, placement, registration, attachment
+holes and exclusions. Reuse ARTWORK interpretation and established SHAPE
+geometry as appropriate. Determine which offset, Perimeter, ridge, label,
+decoration and clipping behaviors are actually supported; do not promise
+general offsets or extrusion without evidence.
+
+**Manufacturing boundary:** Verify measured stock and registration in actual
+xTool Studio use. Preserve independently assignable decoration, exclude
+reference-only geometry from manufacturing paths, and distinguish optional
+stock-cutting contours from decorating an existing blank. Preserve existing
+3MF workflows; new outlines need not support 3MF without a separate
+specification. Physical material properties and machine operations are not
+implied by a SHAPE Variant.
+
+### Extended business-card and decoration layouts
+
+Independent logo/photo media instances, richer contact templates, per-block
+style and placement controls, and additional motif sources or finer
+placement controls remain possible extensions. Existing vCard intake,
+contact fields, QR modes, ordinary single Artwork placement and one local
+SVG source reused through named decoration instances are implemented.
+Introduce extensions only for demonstrated use cases; preserve authored
+overrides, source identity, registration, incremental execution and existing
+layout/clearance rules. General clipping and planar precedence remain
+scheduled in CHANGEPLAN Phase 12 rather than being duplicated here.
 
 ### Coin stock and calibrated deep engraving
 
@@ -311,9 +359,9 @@ Parameter defaults, inheritance, and backward compatibility must be established 
 
 Perimeter Fill occupies the independently registered planar region between
 the authoritative Shape boundary and the inner Perimeter boundary.
-Phase 8 owns the planar registration, `shape_perimeter_width`, and
-`shape_perimeter_fill_color` for SVG; physical realization remains future
-work. Zero effective Perimeter width leaves no region. The region does
+First-class planar registration, `shape_perimeter_width`, and
+`shape_perimeter_fill_color` for SVG are implemented; physical realization
+remains future work. Zero effective Perimeter width leaves no region. The region does
 not depend on Outer Ridge participation.
 
 **8. Compose and Extrude Responsibilities**
