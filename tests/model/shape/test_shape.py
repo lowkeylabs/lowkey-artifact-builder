@@ -300,6 +300,9 @@ def test_shape_compose_consumes_structural_partition_parameters() -> None:
     expected_parameters = {
         "shape_size",
         "shape_outer_ridge_width",
+        "shape_outer_ridge_inset",
+        "shape_perimeter_width",
+        "shape_perimeter_fill_color",
         "shape_outer_ridge_style",
         "shape_inner_ridge_width",
         "shape_inner_to_outer_ridge_dist",

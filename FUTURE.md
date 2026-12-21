@@ -285,18 +285,18 @@ Future configuration work will introduce:
 
 - `shape_border_fill_raise`
 - `shape_artwork_region_fill_raise`
-- `shape_perimeter_fill_color`
 - `shape_perimeter_fill_raise`
 
 Parameter defaults, inheritance, and backward compatibility must be established during implementation.
 
 **7. Perimeter Fill**
 
-Perimeter Fill occupies the region between the authoritative Shape boundary and the outer boundary of the inset Outer Ridge.
-
-Unlike Border Fill and Artwork Region Fill, this region requires additional registration work in Compose.
-
-The region may be empty when the Outer Ridge inset is zero.
+Perimeter Fill occupies the independently registered planar region between
+the authoritative Shape boundary and the inner Perimeter boundary.
+Phase 8 owns the planar registration, `shape_perimeter_width`, and
+`shape_perimeter_fill_color` for SVG; physical realization remains future
+work. Zero effective Perimeter width leaves no region. The region does
+not depend on Outer Ridge participation.
 
 **8. Compose and Extrude Responsibilities**
 

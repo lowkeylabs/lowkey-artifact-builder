@@ -115,6 +115,19 @@ shape_base_color = "white"
 
 
 # =========================================================
+# Perimeter
+# =========================================================
+
+# Physical width in millimeters; zero disables the region.
+# Defaults to the legacy Outer Ridge inset when a ridge participates,
+# otherwise zero. Explicit values override this derivation.
+## shape_perimeter_width = 0.0
+
+# Logical SVG fill color; empty leaves the Perimeter unpainted.
+# No physical color or raise is assigned to this region.
+shape_perimeter_fill_color = ""
+
+# =========================================================
 # Outer ridge
 # =========================================================
 
@@ -132,6 +145,7 @@ shape_outer_ridge_width = 0.0
 
 
 #
+# Deprecated compatibility input: use shape_perimeter_width instead.
 # Physical distance from the complete Shape boundary inward to the
 # outside edge of a participating Outer Ridge, in millimeters.
 #

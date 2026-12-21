@@ -2096,7 +2096,7 @@ def test_compose_stage_resolves_geometry_and_svg_appearance_parameters(
     assert resolver.call_args_list == [
         call("shape_size"),
         call("shape_outer_ridge_width"),
-        call("shape_outer_ridge_inset"),
+        call("shape_perimeter_width"),
         call("shape_outer_ridge_style"),
         call("shape_inner_ridge_width"),
         call("shape_inner_to_outer_ridge_dist"),
@@ -2126,6 +2126,7 @@ def test_compose_stage_resolves_geometry_and_svg_appearance_parameters(
         call("shape_bottom_border_label_color"),
         call("shape_qr_light_color"),
         call("shape_qr_dark_color"),
+        call("shape_perimeter_fill_color"),
     ]
 
 

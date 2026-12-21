@@ -83,7 +83,7 @@ dependency contracts.
 
 ## Phase 8 — SHAPE Perimeter Region and SVG Fill
 
-**Status:** OPEN — Normative specification review, migration contract, and SVG implementation pending. Physical extrusion is deferred.
+**Status:** IMPLEMENTATION SUPPLIED — RED/GREEN combined; local quality checks and manual SVG verification pending. Physical extrusion is deferred.
 
 ### Purpose
 
@@ -91,7 +91,7 @@ Establish `shape_perimeter` as a first-class SHAPE planar region, alongside the 
 
 Introduce `shape_perimeter_width` to define the region measured inward from the authoritative Shape boundary, and `shape_perimeter_fill_color` to define its SVG fill. The Outer Ridge, when present, begins immediately inside the Perimeter. Preserve `shape_size` and the outer manufacturing cut contour. Defer `shape_perimeter_fill_raise`, Z-dimensionalization, and physical extrusion to `FUTURE.md`.
 
-### Contract to Resolve
+### Contract
 1. Define the Perimeter as the planar band bounded externally by the complete Shape envelope and internally by the inward offset specified by `shape_perimeter_width`. Its registration and existence do not depend on an Outer Ridge being present.
 2. Establish `shape_perimeter_width` as the single authoritative width parameter for this region. Use the same physical measurement conventions already established for inset geometry, including perpendicular offsets for polygon edges. Require finite, nonnegative width and specify geometric bounds and empty-region behavior, including zero width.
 3. Define Outer Ridge placement relative to the inner Perimeter boundary. When an Outer Ridge exists, its outer boundary begins at that boundary and its own width is controlled by `shape_outer_ridge_width`. Specify behavior for absent ridges and for dimensions that cannot fit inside the Shape envelope.
@@ -100,6 +100,14 @@ Introduce `shape_perimeter_width` to define the region measured inward from the 
 6. Register Perimeter geometry and identity independently in SHAPE Compose, and emit it as a distinct canonical SVG component with stable logical color and physical dimensions. Reuse established geometric offset helpers where appropriate, without making Perimeter ownership depend on the Outer Ridge.
 7. Define planar interactions with Outer Ridge, Border Fill, Artwork Region Fill, labels, and other registered geometry. Preserve deterministic component boundaries and avoid prohibited positive-area color overlaps. Do not infer xTool Studio processing settings from visual colors alone.
 8. Preserve existing 3MF behavior and all unrelated SHAPE geometry. Do not modify Extrude, introduce new Base partitioning, or implement new Z-height semantics in this phase.
+
+**Compatibility decision:** Width defaults to the deprecated
+`shape_outer_ridge_inset` only with a positive-width Outer Ridge, otherwise
+zero. A nonzero legacy inset and different effective width conflict when
+the ridge participates; equal values are permitted, and zero legacy inset
+is treated as absent. The default SVG fill is empty (unpainted), so existing
+artifacts retain their appearance. Explicit positive width works without
+a ridge. See SHAPE DEFINITION for migration and boundary semantics.
 
 ### TDD Work
 
@@ -683,13 +691,10 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Begin Phase 8 — SHAPE Perimeter Region and SVG Fill. Reload HEAD, review
-the existing `shape_outer_ridge_inset` behavior and offset geometry,
-and resolve the Perimeter width, color/default, compatibility and migration
-contracts before RED. Preserve the fixed outer Shape boundary, existing
-SVG appearance and 3MF behavior unless explicitly changed by an agreed
-contract. The first slice is normative specification, not speculative
-implementation.
+Verify the combined Phase 8 RED/GREEN slice locally. Confirm focused
+Perimeter tests, the full fast and slow suites, Pyright, Ruff, and
+representative SVG imports into xTool Studio. Confirm existing 3MF
+workflows remain green. Close Phase 8 after acceptance.
 
 After Perimeter acceptance, proceed to Phase 7A (measured business cards and
 rectangular geometry), then Phase 9 (reusable scrollwork and decorations).

@@ -200,23 +200,23 @@ def test_explicit_raster_coaster_with_authored_ridges_and_labels(
     # source-preserving raster acceptance tests. No implicit vector fallback.
     with config.open("a", encoding="utf-8") as stream:
         stream.write(
-            '\n[realizations.artwork_raster]\n'
+            "\n[realizations.artwork_raster]\n"
             'variant = "artwork.default"\n'
             'artwork_representation = "raster"\n'
             'artwork_processing = "none"\n'
-            '\n[realizations.coaster_print]\n'
+            "\n[realizations.coaster_print]\n"
             'variant = "shape.coaster"\n'
-            'shape_outer_ridge_width = 2.0\n'
-            'shape_inner_ridge_width = 0.5\n'
-            'shape_border_label_max_glyph_height = 4.0\n'
+            "shape_outer_ridge_width = 2.0\n"
+            "shape_inner_ridge_width = 0.5\n"
+            "shape_border_label_max_glyph_height = 4.0\n"
             'shape_border_label_font_family = "DejaVu Sans"\n'
             'shape_top_border_label_text = "RICHMOND"\n'
             'shape_bottom_border_label_text = "VIRGINIA"\n'
-            '\n[realizations.coaster_print.product_dependencies.manifest]\n'
+            "\n[realizations.coaster_print.product_dependencies.manifest]\n"
             'artifact = "design"\nrealization = "artwork_raster"\n'
-            '\n[realizations.coaster_print.product_dependencies.raster_artwork]\n'
+            "\n[realizations.coaster_print.product_dependencies.raster_artwork]\n"
             'artifact = "design"\nrealization = "artwork_raster"\n'
-            '\n[realizations.coaster_print.product_dependencies.raster_metadata]\n'
+            "\n[realizations.coaster_print.product_dependencies.raster_metadata]\n"
             'artifact = "design"\nrealization = "artwork_raster"\n'
         )
     before = config.read_bytes()
@@ -348,8 +348,7 @@ def test_flat_coin_builds_cross_artifact_faces_from_focused_context(
         _invoke("create", f"--artifact-id={name}")
         with (tmp_path / name / "artifact.toml").open("a", encoding="utf-8") as stream:
             stream.write(
-                '\nmodel = "shape"\n[realizations.shape_default]\n'
-                f'shape_base_color = "{color}"\n'
+                f'\nmodel = "shape"\n[realizations.shape_default]\nshape_base_color = "{color}"\n'
             )
             if name == "face-b":
                 stream.write('shape_raise_style = "inlaid"\n')
@@ -358,10 +357,10 @@ def test_flat_coin_builds_cross_artifact_faces_from_focused_context(
     with (coin / "artifact.toml").open("a", encoding="utf-8") as stream:
         stream.write(
             '\nmodel = "coin"\n'
-            '\n[product_dependencies.faceA]\n'
+            "\n[product_dependencies.faceA]\n"
             'model = "shape"\nstage = "package"\nproduct = "artifact"\n'
             'artifact = "face-a"\nrealization = "shape_default"\n'
-            '\n[product_dependencies.faceB]\n'
+            "\n[product_dependencies.faceB]\n"
             'model = "shape"\nstage = "package"\nproduct = "artifact"\n'
             'artifact = "face-b"\nrealization = "shape_default"\n'
         )
@@ -385,8 +384,9 @@ def test_flat_coin_builds_cross_artifact_faces_from_focused_context(
         expected.update(f"{prefix}-{component.name}" for component in face_components)
     assert names == expected
     before = _canonical_mtimes(face_a, face_b, coin / "coin")
-    assert "current coin_default.3mf" in _invoke(
-        "build", "--realization=coin_default", "--product=3mf"
-    ).output
+    assert (
+        "current coin_default.3mf"
+        in _invoke("build", "--realization=coin_default", "--product=3mf").output
+    )
     assert _canonical_mtimes(face_a, face_b, coin / "coin") == before
     assert not (tmp_path / "artifacts").exists()

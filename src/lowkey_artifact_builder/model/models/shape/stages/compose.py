@@ -198,8 +198,8 @@ def registered_interior_region(
     Inner Ridge takes precedence when it participates. Otherwise, the
     Border Label inner boundary defines the interior when Border Labels
     participate. When neither exists, the Outer Ridge inside boundary
-    defines the interior when present, falling back to the complete Shape
-    boundary.
+    defines the interior when present, followed by the Perimeter inner
+    boundary and finally the complete Shape boundary.
     """
 
     root = ET.parse(
@@ -229,6 +229,13 @@ def registered_interior_region(
 
     if outer_ridge_boundary is not None:
         return outer_ridge_boundary
+
+    perimeter_boundary = next(
+        (element for element in root if element.get("id") == "perimeter-inner-boundary"),
+        None,
+    )
+    if perimeter_boundary is not None:
+        return perimeter_boundary
 
     shape_boundary = next(
         (element for element in root if element.get("id") == "shape-boundary"),
@@ -360,7 +367,7 @@ def _registered_border_fill_region(
     structural partition boundaries.
 
     The outside reference is the inside edge of a participating
-    Outer Ridge, or the complete Shape boundary otherwise.
+    Outer Ridge, the Perimeter inner boundary, or the complete Shape boundary.
 
     The inside reference is the outside edge of a participating
     Inner Ridge. When no Inner Ridge participates, the Border
@@ -377,6 +384,9 @@ def _registered_border_fill_region(
     outer_boundary = boundaries.get(
         "ridge-inner-boundary",
     )
+
+    if outer_boundary is None:
+        outer_boundary = boundaries.get("perimeter-inner-boundary")
 
     if outer_boundary is None:
         outer_boundary = boundaries.get(
@@ -491,7 +501,7 @@ def execute(
 
     shape_size = float(context.resolver("shape_size"))
     ridge_width = float(context.resolver("shape_outer_ridge_width"))
-    ridge_inset = float(context.resolver("shape_outer_ridge_inset"))
+    perimeter_width = float(context.resolver("shape_perimeter_width"))
     ridge_style = str(context.resolver("shape_outer_ridge_style"))
     inner_ridge_width = float(context.resolver("shape_inner_ridge_width"))
     inner_to_outer_ridge_dist = float(context.resolver("shape_inner_to_outer_ridge_dist"))
@@ -526,7 +536,7 @@ def execute(
             composition_output,
             shape_size=shape_size,
             ridge_width=ridge_width,
-            ridge_inset=ridge_inset,
+            perimeter_width=perimeter_width,
             inner_ridge_width=inner_ridge_width,
             inner_to_outer_ridge_dist=inner_to_outer_ridge_dist,
             border_label_width=border_label_width,
@@ -664,6 +674,9 @@ def execute(
         }.items()
     }
 
+    if context.resolver("shape_perimeter_fill_color"):
+        svg_colors["perimeter"] = svg_color("shape_perimeter_fill_color")
+
     _write_artifact_svg(
         artifact_output,
         composition=composition_output,
@@ -758,6 +771,23 @@ def _write_artifact_svg(
     )
 
     # Background regions precede ridges in SVG painter order.
+    perimeter_inner = boundaries.get("perimeter-inner-boundary")
+    perimeter_color = svg_colors.get("perimeter")
+    if perimeter_inner is not None and perimeter_color:
+        ET.SubElement(
+            structural_group,
+            SVG_PATH,
+            {
+                "id": "perimeter",
+                "d": (
+                    _svg_boundary_path(shape_boundary) + " " + _svg_boundary_path(perimeter_inner)
+                ),
+                "fill": perimeter_color,
+                "fill-rule": "evenodd",
+                "stroke": "none",
+            },
+        )
+
     if border_fill is not None:
         ET.SubElement(
             structural_group,
@@ -1255,6 +1285,17 @@ def _write_composition_manifest(
         ),
     }
 
+    boundaries = {element.get("id"): element for element in ET.parse(composition).getroot()}
+    perimeter_outer = boundaries.get("shape-boundary")
+    perimeter_inner = boundaries.get("perimeter-inner-boundary")
+    if perimeter_outer is not None and perimeter_inner is not None:
+        manifest["perimeter"] = _registered_artwork_fill_manifest(
+            RegisteredArtworkFillRegion(
+                outer_boundary=perimeter_outer,
+                inner_boundary=perimeter_inner,
+            )
+        )
+
     if qr is not None:
         if shape_size is None:
             raise ValueError("Participating QR requires Shape size.")
@@ -1463,6 +1504,7 @@ def _compose_ridge(
     shape_size: float,
     ridge_width: float,
     ridge_inset: float = 0.0,
+    perimeter_width: float | None = None,
     inner_ridge_width: float = 0.0,
     inner_to_outer_ridge_dist: float = 10.0,
     border_label_width: float = 1.0,
@@ -1489,14 +1531,13 @@ def _compose_ridge(
 
     The complete Shape boundary remains unchanged.
 
-    A participating Outer Ridge has an outside boundary inset from the
-    Shape perimeter and an inside boundary inset by the additional
-    physical ridge width.
+    Perimeter is an independent inward offset of the Shape boundary.
+    A participating Outer Ridge starts at the Perimeter inner boundary
+    and ends an additional physical ridge width inward.
 
-    Border Labels and the Inner Ridge use the Outer Ridge inside boundary
-    as their positioning reference when the Outer Ridge participates.
-
-    Zero-width Outer Ridges remain absent regardless of inset.
+    Labels and the Inner Ridge use the innermost available boundary.
+    Zero-width Outer Ridges remain absent regardless of Perimeter width.
+    The legacy helper inset argument applies only to participating ridges.
     """
 
     if not math.isfinite(shape_size) or shape_size <= 0.0:
@@ -1528,68 +1569,49 @@ def _compose_ridge(
 
     outer_boundary.set("id", "shape-boundary")
 
-    if ridge_width > 0.0:
-        registered_outer_inset = ridge_inset / shape_size
-        registered_inner_inset = (ridge_inset + ridge_width) / shape_size
+    if perimeter_width is None:
+        perimeter_width = ridge_inset if ridge_width > 0.0 else 0.0
+    if not math.isfinite(perimeter_width) or perimeter_width < 0.0:
+        raise ValueError("shape_perimeter_width must be nonnegative and finite.")
 
-        def compose_offset(
-            destination_root: ET.Element,
-            boundary: ET.Element,
-            offset: float,
-        ) -> ET.Element:
-            if boundary.tag == SVG_CIRCLE:
-                _compose_circle_ridge(
-                    destination_root,
-                    boundary,
-                    registered_inset=offset,
-                )
-            elif boundary.tag == SVG_RECT:
-                _compose_square_ridge(
-                    destination_root,
-                    boundary,
-                    registered_inset=offset,
-                )
-            else:
-                _compose_polygon_ridge(
-                    destination_root,
-                    boundary,
-                    registered_inset=offset,
-                )
+    perimeter_inset = perimeter_width / shape_size
+    total_inset = (perimeter_width + ridge_width) / shape_size
 
-            return next(
-                element
-                for element in destination_root
-                if element.get("id") == "ridge-inner-boundary"
-            )
+    if perimeter_width > 0.0 or ridge_width > 0.0:
+        available_radius = artwork_placement_circle(outer_boundary).radius
+        if perimeter_inset > 0.0 and perimeter_inset >= available_radius - 1.0e-12:
+            raise ValueError("Perimeter width leaves no usable Shape interior.")
+        if ridge_width > 0.0 and total_inset >= available_radius - 1.0e-12:
+            raise ValueError("Outer Ridge inset and width leave no Shape interior.")
 
-        # Only register an additional outside boundary when the inset
-        # is positive. With zero inset, the complete Shape boundary
-        # remains the existing Outer Ridge outside boundary.
-        if ridge_inset > 0.0:
-            temporary_root = ET.Element(root.tag)
-            temporary_boundary = ET.fromstring(ET.tostring(outer_boundary))
-            temporary_root.append(temporary_boundary)
+    def compose_offset(offset: float, boundary_id: str) -> ET.Element:
+        destination_root = ET.Element(root.tag)
+        boundary = ET.fromstring(ET.tostring(outer_boundary))
+        if boundary.tag == SVG_CIRCLE:
+            _compose_circle_ridge(destination_root, boundary, registered_inset=offset)
+        elif boundary.tag == SVG_RECT:
+            _compose_square_ridge(destination_root, boundary, registered_inset=offset)
+        else:
+            _compose_polygon_ridge(destination_root, boundary, registered_inset=offset)
 
-            ridge_outer = compose_offset(
-                temporary_root,
-                temporary_boundary,
-                registered_outer_inset,
-            )
+        result = next(
+            element for element in destination_root if element.get("id") == "ridge-inner-boundary"
+        )
+        result.set("id", boundary_id)
+        root.append(result)
+        return result
 
-            if artwork_placement_circle(ridge_outer).radius <= 1.0e-12:
-                raise ValueError("Outer Ridge inset leaves no usable Shape interior.")
-
+    perimeter_boundary = outer_boundary
+    if perimeter_width > 0.0:
+        perimeter_boundary = compose_offset(perimeter_inset, "perimeter-inner-boundary")
+        if ridge_width > 0.0:
+            # Preserve the existing downstream ridge-boundary identity.
+            ridge_outer = ET.fromstring(ET.tostring(perimeter_boundary))
             ridge_outer.set("id", "ridge-outer-boundary")
             root.append(ridge_outer)
 
-        ridge_inner = compose_offset(
-            root,
-            outer_boundary,
-            registered_inner_inset,
-        )
-
-        if artwork_placement_circle(ridge_inner).radius <= 1.0e-12:
-            raise ValueError("Outer Ridge inset and width leave no Shape interior.")
+    if ridge_width > 0.0:
+        compose_offset(total_inset, "ridge-inner-boundary")
 
     top_participates = bool(top_border_label_text.strip())
     bottom_participates = bool(bottom_border_label_text.strip())
@@ -1603,7 +1625,7 @@ def _compose_ridge(
 
     inner_reference_boundary = next(
         (element for element in root if element.get("id") == "ridge-inner-boundary"),
-        outer_boundary,
+        perimeter_boundary,
     )
 
     if border_labels_participate:

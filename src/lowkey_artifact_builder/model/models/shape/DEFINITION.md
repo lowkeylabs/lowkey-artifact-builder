@@ -1116,7 +1116,9 @@ shape_raise_style
 shape_base_raise
 shape_base_color
 shape_label_color
+shape_perimeter_fill_color
 shape_outer_ridge_width
+shape_perimeter_width
 shape_outer_ridge_inset
 shape_outer_ridge_raise
 shape_outer_ridge_style
@@ -1289,6 +1291,7 @@ The dimensional parameters are:
 shape_size
 shape_base_raise
 shape_outer_ridge_width
+shape_perimeter_width
 shape_outer_ridge_inset
 shape_outer_ridge_raise
 shape_inner_ridge_width
@@ -1573,6 +1576,61 @@ Region does not remove the underlying full-depth region from the 3MF; SVG
 may express its visible foreground footprint without implying a physical
 through-cut.
 
+### Perimeter
+
+Perimeter is a first-class registered planar Shape region. Its outer
+boundary is the authoritative complete Shape boundary; its inner boundary
+is the inward offset specified by `shape_perimeter_width` in physical
+millimeters. It is independent of Outer Ridge participation. Circle,
+square and regular-polygon geometry use the same registered perpendicular
+offset convention as Outer Ridge. Compose converts millimeters to
+registered coordinates using `shape_size`.
+
+Width must be a finite nonnegative number (not a Boolean). Zero means no
+Perimeter component. A positive width must leave a nondegenerate interior;
+the combined Perimeter and Outer Ridge widths must also leave an interior.
+The complete Shape envelope, `shape_size`, and manufacturing cut contour
+are unchanged.
+
+When present, the Outer Ridge begins at the Perimeter inner boundary.
+Otherwise, labels, Inner Ridge, Border Fill and Artwork Region Fill use
+the Perimeter inner boundary as their available outer reference, subject
+to existing precedence for participating inner structural features.
+Artwork and QR placement consequently use the remaining registered
+interior.
+
+Compose persists the boundary as `perimeter-inner-boundary`, and its
+manifest records the `perimeter` region's outer and inner boundaries.
+An enabled ridge retains its existing outer-boundary identity at the
+same registered coordinates.
+
+`shape_perimeter_fill_color` is an independent logical SVG catalog color.
+The default empty string leaves this region unpainted (transparent).
+A nonempty value must identify a catalog color; Compose emits a stable
+`perimeter` compound path with even-odd fill and no stroke only when the
+width is positive and a color is selected. This is not a separate CUT
+contour. The fill color does not define geometry or physical material.
+Perimeter Z-height, Base partitioning, and independent printable
+components remain deferred.
+
+#### Legacy inset compatibility
+
+`shape_outer_ridge_inset` is deprecated but accepted. When no explicit
+`shape_perimeter_width` is resolved, the effective width derives from the
+old inset if a positive-width Outer Ridge participates; otherwise the
+effective width is zero, preserving the previously inactive inset.
+The legacy default is zero. When a participating ridge has a nonzero
+legacy inset, an explicit unequal effective Perimeter width (including
+zero) is rejected as conflicting. Equal values are accepted, and zero
+legacy inset is treated as absent. With no ridge, the old inset remains
+inactive and an explicit Perimeter width is independent.
+
+Migrate an active inset by replacing its key with `shape_perimeter_width`
+at the same configuration scope. Remove an inactive legacy inset rather
+than renaming it unless a new, independent Perimeter is intended.
+Configurations are not automatically rewritten. Existing active legacy
+insets retain the unpainted SVG band and Base material in 3MF.
+
 ### Outer Ridge
 
 The Outer Ridge Feature provides an optional perimeter ridge within the complete assembled Shape envelope.
@@ -1585,7 +1643,7 @@ The ridge is controlled by:
 
 ```text
 shape_outer_ridge_width
-shape_outer_ridge_inset
+shape_perimeter_width
 shape_outer_ridge_raise
 shape_outer_ridge_style
 shape_outer_ridge_color
@@ -1606,21 +1664,15 @@ applied.
 
 Ridge width is measured inward from the Outer Ridge outer boundary.
 
-The optional `shape_outer_ridge_inset` is measured inward from the complete
-Shape/Base boundary to the Outer Ridge outer boundary. Its default is `0 mm`.
-The inset must be finite and nonnegative. A zero inset preserves the existing
-Outer Ridge boundaries. An inset does not change `shape_size` or the complete
-Shape envelope.
+The Outer Ridge starts at the inner Perimeter boundary, or at the
+complete Shape boundary when the Perimeter width is zero. The exposed
+Perimeter remains Base material in physical realization. Its SVG fill
+is independently configurable as described in Perimeter.
 
-The exposed perimeter between the complete Shape boundary and an inset Outer
-Ridge is Base material and retains `shape_base_color`. This perimeter exists
-only when an Outer Ridge participates; a nonzero inset alone does not create
-a ridge or a separate perimeter component.
-
-For polygon geometry, both the inset and ridge width are perpendicular
+For polygon geometry, both Perimeter and ridge widths are perpendicular
 distances between corresponding parallel polygon edges. The ridge outer
-boundary is inset from the complete Shape boundary by
-`shape_outer_ridge_inset`; its inner boundary is a further
+boundary is offset from the complete Shape boundary by
+`shape_perimeter_width`; its inner boundary is a further
 `shape_outer_ridge_width` inward.
 
 The inner ridge boundary therefore consists of edges parallel to the
@@ -1703,7 +1755,7 @@ A ridge raise less than:
 
 is invalid because it would imply a negative physical ridge height.
 
-`shape_outer_ridge_width` and `shape_outer_ridge_inset` are physical
+`shape_outer_ridge_width` and `shape_perimeter_width` are physical
 dimensions measured in millimeters. A participating ridge requires a
 nondegenerate outer and inner boundary after both offsets. Invalid inset
 and width combinations, including those that collapse the interior, are
@@ -1923,7 +1975,7 @@ shape_outer_ridge_style = separate
 the ridge is an independently printable structural component.
 
 The ridge retains its own outer boundary inset from the complete Shape
-boundary by `shape_outer_ridge_inset`. The exposed outer perimeter remains
+boundary by `shape_perimeter_width`. The exposed outer perimeter remains
 Base material.
 
 Its inner boundary is inset from the ridge outer boundary by:
@@ -2219,8 +2271,8 @@ A conforming Outer Ridge Feature satisfies the following:
 33. Inlaid Outer-Ridge material occupies a nonoverlapping physical partition of the Shape rather than layering on or overlapping the Base.
 34. An inlaid Outer Ridge remains a distinct printable component through the complete Base thickness regardless of whether `shape_outer_ridge_style` resolves to `integrated` or `separate`.
 35. `shape_outer_ridge_raise` and `shape_outer_ridge_style` retain their resolved values and raised-style meanings but do not change the full-depth Z extent or nonoverlapping Base partition of an inlaid Outer Ridge.
-36. The default `shape_outer_ridge_inset` is zero and preserves existing geometry.
-37. A positive inset exposes Base material outside a participating Outer Ridge without changing the complete Shape envelope.
+36. The effective Perimeter width defaults to the legacy active inset or zero.
+37. A positive Perimeter width reserves the outer region without changing the complete Shape envelope; physical material remains Base.
 38. Zero ridge width disables the ridge regardless of inset.
 39. Invalid inset and ridge-width combinations are rejected rather than producing collapsed or overlapping regions.
 

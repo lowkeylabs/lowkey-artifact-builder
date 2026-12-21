@@ -26,6 +26,14 @@ if TYPE_CHECKING:
 # =========================================================
 
 
+def derive_shape_perimeter_width(resolver: Resolver) -> float:
+    """Preserve historical inset geometry only with a participating ridge."""
+    ridge_width = resolver("shape_outer_ridge_width")
+    if isinstance(ridge_width, int | float) and ridge_width > 0:
+        return resolver("shape_outer_ridge_inset")
+    return 0.0
+
+
 def derive_shape_outer_ridge_color(
     resolver: Resolver,
 ) -> str:
@@ -292,6 +300,7 @@ def derive_shape_loop_color(
 
 
 DERIVED = {
+    "shape_perimeter_width": derive_shape_perimeter_width,
     "shape_outer_ridge_color": derive_shape_outer_ridge_color,
     "shape_inner_ridge_color": derive_shape_inner_ridge_color,
     "shape_border_fill_color": derive_shape_border_fill_color,
@@ -331,6 +340,7 @@ __all__ = [
     "derive_shape_loop_color",
     "derive_shape_loop_raise",
     "derive_shape_outer_ridge_color",
+    "derive_shape_perimeter_width",
     "derive_shape_top_border_label_arc_degrees",
     "derive_shape_top_border_label_color",
     "derive_shape_top_border_label_font_family",

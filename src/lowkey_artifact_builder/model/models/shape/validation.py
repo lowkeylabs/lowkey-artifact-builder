@@ -761,6 +761,32 @@ def _validate_artwork_adjustments(
         raise ConfigError("shape_artwork_scale must be a positive finite number.")
 
 
+def _validate_perimeter_configuration(resolver: ConfigurationResolver) -> None:
+    width = resolver("shape_perimeter_width")
+    legacy = resolver("shape_outer_ridge_inset")
+    for parameter, value in (
+        ("shape_perimeter_width", width),
+        ("shape_outer_ridge_inset", legacy),
+    ):
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int | float)
+            or not math.isfinite(value)
+            or value < 0
+        ):
+            raise ConfigError(f"{parameter} must be nonnegative and finite.")
+
+    ridge_width = resolver("shape_outer_ridge_width")
+    if isinstance(ridge_width, int | float) and ridge_width > 0 and legacy != 0 and legacy != width:
+        raise ConfigError(
+            "shape_perimeter_width conflicts with deprecated shape_outer_ridge_inset."
+        )
+
+    color = resolver("shape_perimeter_fill_color")
+    if not isinstance(color, str) or (color and not color.strip()):
+        raise ConfigError("shape_perimeter_fill_color must be empty or a logical color name.")
+
+
 VALIDATORS = (
     ConfigurationValidator(
         parameters=("shape_geometry",),
@@ -913,6 +939,15 @@ VALIDATORS = (
             "shape_artwork_scale",
         ),
         validate=_validate_artwork_adjustments,
+    ),
+    ConfigurationValidator(
+        parameters=(
+            "shape_perimeter_width",
+            "shape_perimeter_fill_color",
+            "shape_outer_ridge_inset",
+            "shape_outer_ridge_width",
+        ),
+        validate=_validate_perimeter_configuration,
     ),
 )
 
