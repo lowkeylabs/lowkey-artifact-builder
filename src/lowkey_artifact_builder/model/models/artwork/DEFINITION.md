@@ -589,6 +589,17 @@ artwork_raise
 printer_colors
 ```
 
+### Bounded reusable SVG motif interpretation
+
+ARTWORK exposes native SVG interpretation helpers independently of Stage
+execution. SHAPE may use the bounded motif reader for separately authored
+local SVG decorations; it reuses primitive and stroke normalization,
+affine interpretation and color-overlap validation without invoking an
+ARTWORK Stage or creating an ARTWORK Realization. It returns occupied
+bounds and filled paths with effective RGB and fill rule, not a Product.
+SHAPE owns its source input and registration; the stricter motif subset
+and placement contract are defined in the SHAPE Model definition.
+
 ## Registered Artwork
 
 The vector-stage products, together with the registered Artwork envelope, form the reusable registered representation of Artwork.

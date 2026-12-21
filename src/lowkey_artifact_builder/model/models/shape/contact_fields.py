@@ -13,12 +13,30 @@ from lowkey_artifact_builder.model.validation import ConfigurationResolver
 type FieldValue = str | list[str] | list[list[str]]
 type ContactFields = dict[str, FieldValue]
 
-_SCALARS = frozenset({
-    "formatted_name", "family_name", "given_name", "additional_name",
-    "honorific_prefix", "honorific_suffix", "title", "role", "logo", "photograph",
-})
-_LISTS = frozenset({"organization", "telephone", "mobile", "fax", "email", "website", "social", "custom"})
-_NAME_PARTS = ("family_name", "given_name", "additional_name", "honorific_prefix", "honorific_suffix")
+_SCALARS = frozenset(
+    {
+        "formatted_name",
+        "family_name",
+        "given_name",
+        "additional_name",
+        "honorific_prefix",
+        "honorific_suffix",
+        "title",
+        "role",
+        "logo",
+        "photograph",
+    }
+)
+_LISTS = frozenset(
+    {"organization", "telephone", "mobile", "fax", "email", "website", "social", "custom"}
+)
+_NAME_PARTS = (
+    "family_name",
+    "given_name",
+    "additional_name",
+    "honorific_prefix",
+    "honorific_suffix",
+)
 
 
 def _strings(value: object, field: str) -> list[str]:
@@ -86,7 +104,13 @@ def addresses(fields: ContactFields) -> list[list[str]]:
 def display_name(fields: ContactFields) -> str:
     return scalar(fields, "formatted_name").strip() or " ".join(
         scalar(fields, key).strip()
-        for key in ("honorific_prefix", "given_name", "additional_name", "family_name", "honorific_suffix")
+        for key in (
+            "honorific_prefix",
+            "given_name",
+            "additional_name",
+            "family_name",
+            "honorific_suffix",
+        )
         if scalar(fields, key).strip()
     )
 
@@ -136,7 +160,7 @@ def _property(line: str) -> tuple[str, str, str]:
         elif char == ":" and not quoted:
             header = line[:index]
             name = header.split(";", 1)[0].rsplit(".", 1)[-1].upper()
-            return name, header.upper(), line[index + 1:]
+            return name, header.upper(), line[index + 1 :]
     raise ValueError("vCard contains a property without a value separator.")
 
 
@@ -169,8 +193,14 @@ def parse_vcard(text: str) -> ContactFields:
     repeated: dict[str, list[str]] = {}
     address_rows: list[list[str]] = []
     scalar_names = {"FN": "formatted_name", "TITLE": "title", "ROLE": "role"}
-    list_names = {"TEL": "telephone", "EMAIL": "email", "URL": "website",
-                  "IMPP": "social", "SOCIALPROFILE": "social", "X-SOCIALPROFILE": "social"}
+    list_names = {
+        "TEL": "telephone",
+        "EMAIL": "email",
+        "URL": "website",
+        "IMPP": "social",
+        "SOCIALPROFILE": "social",
+        "X-SOCIALPROFILE": "social",
+    }
     for name, header, raw in properties:
         if name in scalar_names or name in list_names or name in {"N", "ORG", "ADR"}:
             if "ENCODING=QUOTED-PRINTABLE" in header or (
@@ -186,7 +216,9 @@ def parse_vcard(text: str) -> ContactFields:
             for key, part in zip(_NAME_PARTS, parts, strict=True):
                 result.setdefault(key, part)
         elif name == "ORG":
-            result.setdefault("organization", [_unescape(part) for part in _split_escaped(raw, ";")])
+            result.setdefault(
+                "organization", [_unescape(part) for part in _split_escaped(raw, ";")]
+            )
         elif name == "ADR":
             parts = [_unescape(part) for part in _split_escaped(raw, ";")]
             if len(parts) != 7:
@@ -215,7 +247,9 @@ def parse_vcard(text: str) -> ContactFields:
     result.update(repeated)
     if address_rows:
         result["address"] = address_rows
-    if not display_name(result) and not any(part.strip() for part in values(result, "organization")):
+    if not display_name(result) and not any(
+        part.strip() for part in values(result, "organization")
+    ):
         raise ValueError("vCard requires a name or organization for contact identification.")
     return result
 
@@ -231,8 +265,14 @@ def read_vcard(path: Path) -> ContactFields:
 
 
 def _escape(value: str) -> str:
-    return (value.replace("\\", "\\\\").replace("\r\n", "\n").replace("\r", "\n")
-            .replace("\n", "\\n").replace(";", "\\;").replace(",", "\\,"))
+    return (
+        value.replace("\\", "\\\\")
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .replace("\n", "\\n")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+    )
 
 
 def _fold(line: str) -> str:
@@ -254,7 +294,9 @@ def _fold(line: str) -> str:
 
 def serialize_vcard(fields: ContactFields) -> str:
     """Generate a deterministic vCard 4.0 from the effective contact data."""
-    name = display_name(fields) or next((part.strip() for part in values(fields, "organization") if part.strip()), "")
+    name = display_name(fields) or next(
+        (part.strip() for part in values(fields, "organization") if part.strip()), ""
+    )
     if not name:
         raise ValueError("vCard QR requires a contact name or organization.")
     lines = ["BEGIN:VCARD", "VERSION:4.0", f"FN:{_escape(name)}"]
@@ -270,10 +312,14 @@ def serialize_vcard(fields: ContactFields) -> str:
     for row in addresses(fields):
         if any(row):
             lines.append("ADR:" + ";".join(map(_escape, row)))
-    for field, prop in (("telephone", "TEL;VALUE=text"),
-                        ("mobile", "TEL;TYPE=cell;VALUE=text"),
-                        ("fax", "TEL;TYPE=fax;VALUE=text"), ("email", "EMAIL"),
-                        ("website", "URL"), ("social", "X-SOCIALPROFILE")):
+    for field, prop in (
+        ("telephone", "TEL;VALUE=text"),
+        ("mobile", "TEL;TYPE=cell;VALUE=text"),
+        ("fax", "TEL;TYPE=fax;VALUE=text"),
+        ("email", "EMAIL"),
+        ("website", "URL"),
+        ("social", "X-SOCIALPROFILE"),
+    ):
         for value in values(fields, field):
             if value:
                 # URL is URI-valued in vCard 4.0; reject line injection.
@@ -299,7 +345,9 @@ def qr_payload(resolver: ConfigurationResolver, fields: ContactFields) -> str:
         return raw
     if mode == "website":
         return next((value for value in values(fields, "website") if value.strip()), "")
-    if not any(value for key, value in fields.items() if key not in {"custom", "logo", "photograph"}):
+    if not any(
+        value for key, value in fields.items() if key not in {"custom", "logo", "photograph"}
+    ):
         return ""
     return serialize_vcard(fields)
 
@@ -308,11 +356,17 @@ def contact_blocks(fields: ContactFields) -> dict[str, list[str]]:
     """Ordered semantic text blocks; omit empty lines and non-text media."""
     blocks = {
         "identity": [display_name(fields)],
-        "organization": [*values(fields, "organization"), scalar(fields, "title"), scalar(fields, "role")],
+        "organization": [
+            *values(fields, "organization"),
+            scalar(fields, "title"),
+            scalar(fields, "role"),
+        ],
         "address": [part for row in addresses(fields) for part in row],
-        "telephone": [*values(fields, "telephone"),
-                      *(f"Mobile: {value}" for value in values(fields, "mobile") if value.strip()),
-                      *(f"Fax: {value}" for value in values(fields, "fax") if value.strip())],
+        "telephone": [
+            *values(fields, "telephone"),
+            *(f"Mobile: {value}" for value in values(fields, "mobile") if value.strip()),
+            *(f"Fax: {value}" for value in values(fields, "fax") if value.strip()),
+        ],
         "electronic": [*values(fields, "email"), *values(fields, "website")],
         "social": values(fields, "social"),
         "custom": values(fields, "custom"),

@@ -859,6 +859,75 @@ Artwork placement.
 Neutral adjustment values preserve existing placement behavior.
 
 
+## Reusable SVG Decorations
+
+SHAPE Compose may consume one separately authored local SVG motif and
+reuse it as named, independently positioned instances, independent of
+the optional ordinary ARTWORK Product dependency. ARTWORK owns native
+SVG interpretation helpers; SHAPE owns placement, registration and identity.
+Neither invokes another Model's Stages. Decorations are SVG-only.
+
+### Configuration
+
+- `shape_decoration_source`: one local SVG path using normal Artifact
+  input conventions (Artifact-relative in the flat layout; project-root
+  relative or absolute in legacy layout).
+- `shape_decoration_instances`: a table of named instances. Names begin
+  with an ASCII letter and contain only letters, digits, underscore or
+  hyphen. Require positive finite `size` in millimeters. Optional `x`,
+  `y`, `rotation` and `color` default to zero, zero, zero and empty string.
+  Unrecognized keys are invalid.
+- Set both parameters together, or leave both empty to disable decorations.
+  Multiple distinct source files remain outside the initial contract.
+
+The source is a declared optional Realization-scoped filesystem input.
+The engine fingerprints the original bytes and materializes a copy under
+the consuming Model/Realization. Source-byte or instance-table changes
+invalidate Compose but not Structure. The original remains unchanged.
+
+### Supported source
+
+Reuse ARTWORK native SVG path, primitive, solid stroke and affine geometry
+helpers. Accept a self-contained SVG root with groups, paths, circles,
+ellipses, rects, polygons, polylines and lines, opaque solid RGB paints,
+inherited fill and fill-rule, supported inline paint styles, and affine
+transforms. Solid strokes become filled paths through existing ARTWORK
+normalization. Preserve the authored filled paths and logical colors;
+reject unsupported attributes, linked content, raster images, text, nested
+SVGs, gradients, transparency, clipping, filters, malformed geometry,
+and different-color positive-area overlap within the motif. Export a
+simplified outline SVG when source authoring constructs are unsupported.
+A supplied viewBox must contain the conservative occupied bounds; viewport
+sizes do not determine physical millimeters.
+
+### Registration and placement
+
+The conservative occupied rectangle combines affine-transformed path
+bounds. Its longest dimension becomes `size` millimeters before rotation.
+Center it, uniformly scale, rotate clockwise by `rotation` degrees in SVG
+visual coordinates, and translate by `x` mm rightward and `y` mm upward
+from the Shape center. Use the existing Shape physical-to-registered scale.
+Process names in sorted order. An empty color preserves authored RGB;
+otherwise resolve the named logical catalog color for all paths in the
+instance. No physical printer-color assignment is involved.
+
+Require the rotated axis-aligned occupied rectangle to fit inside the
+registered Shape interior (corner-safe rectangle or existing inscribed
+placement circle). Reject positive-area bounding-box overlap among
+instances, Artwork occupied bounds and QR footprint including quiet zone.
+Contact text layout treats decorations as occupied obstacles. Conservative
+bounds may reject visually disjoint arrangements; clipping and finer
+overlap/precedence semantics are deferred. Background fills retain their
+existing SVG presentation order beneath foreground decorations, not new
+material partitions. The cut boundary remains unchanged.
+
+Each instance survives as a self-contained independent group named
+`decoration-<name>` in registered composition and canonical SVG. The
+composition manifest records the name, ID, registered bounds, transform
+and optional logical color override. Extrude rejects registered decorations
+explicitly rather than silently omitting them from 3MF. Undecorated
+Artifacts retain current SVG/3MF behavior.
+
 ## Registered Composition
 
 Shape composition operates on registered geometry and incorporated
@@ -1250,6 +1319,8 @@ shape_height
 shape_corner_radius
 shape_svg_cut_contour
 shape_svg_background_fills
+shape_decoration_source
+shape_decoration_instances
 shape_raise_style
 shape_base_raise
 shape_base_color

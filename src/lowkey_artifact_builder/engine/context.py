@@ -479,6 +479,8 @@ def _stage_inputs(
 
     _add_explicit_inputs(
         artifact_id=artifact_id,
+        model_name=model.name,
+        realization_name=realization_name,
         stage=stage,
         resolver=resolver,
         project_root=project_root,
@@ -615,6 +617,8 @@ def _apply_output_paths(
 def _add_explicit_inputs(
     *,
     artifact_id: str,
+    model_name: str,
+    realization_name: str,
     stage: StageSpec,
     resolver,
     project_root: Path,
@@ -640,6 +644,9 @@ def _add_explicit_inputs(
                 "must resolve to a string path."
             )
 
+        if input_spec.optional and value == "":
+            continue
+
         source_path = artifact_source_path(project_root, artifact_dir, value)
 
         destination = Path(input_spec.path)
@@ -651,6 +658,9 @@ def _add_explicit_inputs(
             and source_path.suffix.lower() in {".svg", ".jpg", ".jpeg"}
         ):
             destination = destination.with_suffix(source_path.suffix.lower())
+
+        if input_spec.realization_scoped:
+            destination = Path(model_name) / realization_name / destination
 
         _add_input(
             artifact_id=artifact_id,

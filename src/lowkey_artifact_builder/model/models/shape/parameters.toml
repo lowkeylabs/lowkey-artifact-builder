@@ -653,3 +653,14 @@ shape_field_min_font_size = 1.5
 shape_field_margin = 2.5
 shape_field_gap = 2.0
 shape_field_color = "black"
+
+# =========================================================
+# Reusable SVG decorations
+# =========================================================
+
+# One local SVG source; empty string and empty table disable decorations.
+shape_decoration_source = ""
+# Named instances: size (mm, longest conservative occupied extent), x/y (mm,
+# positive X right and positive Y up), rotation
+# (clockwise degrees), optional logical color. All except size are optional.
+shape_decoration_instances = {}

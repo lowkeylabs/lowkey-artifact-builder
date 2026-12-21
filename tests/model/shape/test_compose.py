@@ -1986,6 +1986,7 @@ def test_compose_stage_materializes_registered_composition(
         call("artwork.vector.manifest"),
         call("raster_artwork"),
         call("raster_metadata"),
+        call("decoration_source"),
     ]
 
     assert context.output.call_args_list == [
@@ -3435,6 +3436,7 @@ def test_compose_stage_succeeds_without_registered_artwork(
         call("artwork.vector.manifest"),
         call("raster_artwork"),
         call("raster_metadata"),
+        call("decoration_source"),
     ]
 
 

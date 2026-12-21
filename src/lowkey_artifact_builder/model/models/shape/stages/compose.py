@@ -37,6 +37,11 @@ from lowkey_artifact_builder.model.models.shape.contact_fields import (
 from lowkey_artifact_builder.model.models.shape.contact_fields import (
     qr_payload as resolve_contact_qr_payload,
 )
+from lowkey_artifact_builder.model.models.shape.decorations import (
+    RegisteredDecoration,
+    compose_decorations,
+    decoration_configuration,
+)
 from lowkey_artifact_builder.model.models.shape.field_layout import (
     FieldBox,
     RegisteredFieldLayout,
@@ -659,25 +664,54 @@ def execute(
             interior=_qr_registered_interior(composition_output),
         )
 
+    # Resolve ordinary Artwork/QR occupied bounds once for new foreground
+    # placement. Background surface fills remain SVG presentation.
+    obstacles: list[FieldBox] = []
+    has_decoration = context.has_input("decoration_source")
+    has_contact = is_rectangle and context.resolver("shape_field_layout") == "contact"
+    if has_decoration or has_contact:
+        if qr is not None:
+            footprint = qr.footprint
+            obstacles.append(FieldBox(footprint.x, footprint.y, footprint.width, footprint.height))
+        if artwork_transform is not None:
+            transform = artwork_transform
+            x, y = transform.translate_x, transform.translate_y
+            if artwork is not None:
+                occupied = registered_artwork_envelope_bounds(artwork)
+                x += occupied.x * transform.scale
+                y += occupied.y * transform.scale
+            obstacles.append(FieldBox(x, y, transform.width, transform.height))
+
+    def logical_rgb(name: str) -> str:
+        red, green, blue = context.resolver.color(name)["rgb"]
+        return f"#{red:02x}{green:02x}{blue:02x}"
+
+    decorations: tuple[RegisteredDecoration, ...] = ()
+    if has_decoration:
+        instances = decoration_configuration(
+            context.resolver("shape_decoration_source"),
+            context.resolver("shape_decoration_instances"),
+        )
+        decorations = compose_decorations(
+            context.input("decoration_source"),
+            instances,
+            shape_size=shape_size,
+            contains=lambda box: _decoration_inside(artwork_region_fill, box),
+            obstacles=tuple(obstacles),
+            resolve_color=logical_rgb,
+        )
+        obstacles.extend(item.bounds for item in decorations)
+        if decorations:
+            tree = ET.parse(composition_output)
+            tree.getroot().extend(item.group for item in decorations)
+            ET.register_namespace("", SVG_NAMESPACE)
+            tree.write(composition_output, encoding="unicode", xml_declaration=True)
+
     field_layout: RegisteredFieldLayout | None = None
-    if is_rectangle and context.resolver("shape_field_layout") == "contact":
+    if has_contact:
         blocks = contact_blocks(fields)
         if blocks:
             safe = _safe_rectangle_bounds(registered_interior_region(composition_output))
-            obstacles: list[FieldBox] = []
-            if qr is not None:
-                footprint = qr.footprint
-                obstacles.append(
-                    FieldBox(footprint.x, footprint.y, footprint.width, footprint.height)
-                )
-            if artwork_transform is not None:
-                transform = artwork_transform
-                x, y = transform.translate_x, transform.translate_y
-                if artwork is not None:
-                    occupied = registered_artwork_envelope_bounds(artwork)
-                    x += occupied.x * transform.scale
-                    y += occupied.y * transform.scale
-                obstacles.append(FieldBox(x, y, transform.width, transform.height))
             field_layout = compose_fields(
                 manifest_output.parent,
                 blocks=blocks,
@@ -694,6 +728,7 @@ def execute(
     _write_composition_manifest(
         manifest_output,
         fields=field_layout,
+        decorations=decorations,
         composition=composition_output,
         border_labels=border_labels,
         border_fill=border_fill,
@@ -710,9 +745,7 @@ def execute(
     # not from physical printer-color assignments.
     def svg_color(parameter: str) -> str:
         name = str(context.resolver(parameter))
-        entry = context.resolver.color(name)
-        red, green, blue = entry["rgb"]
-        return f"#{red:02x}{green:02x}{blue:02x}"
+        return logical_rgb(name)
 
     svg_colors = {
         component: svg_color(parameter)
@@ -737,6 +770,7 @@ def execute(
     _write_artifact_svg(
         artifact_output,
         fields=field_layout,
+        decorations=decorations,
         composition=composition_output,
         border_labels=border_labels,
         border_fill=border_fill,
@@ -749,6 +783,25 @@ def execute(
         svg_colors=svg_colors,
         include_cut_contour=context.resolver("shape_svg_cut_contour"),
         include_background_fills=context.resolver("shape_svg_background_fills"),
+    )
+
+
+def _decoration_inside(interior: ET.Element, box: FieldBox) -> bool:
+    """Require a conservative occupied box inside the registered interior."""
+    tolerance = 1e-9
+    if interior.tag == SVG_RECT:
+        safe = _safe_rectangle_bounds(interior)
+        return (
+            box.x >= safe.x - tolerance
+            and box.y >= safe.y - tolerance
+            and box.right <= safe.x + safe.width + tolerance
+            and box.bottom <= safe.y + safe.height + tolerance
+        )
+    circle = artwork_placement_circle(interior)
+    return all(
+        math.hypot(x - circle.center_x, y - circle.center_y) <= circle.radius + tolerance
+        for x in (box.x, box.right)
+        for y in (box.y, box.bottom)
     )
 
 
@@ -768,6 +821,7 @@ def _write_artifact_svg(
     include_cut_contour: bool = True,
     include_background_fills: bool = True,
     fields: RegisteredFieldLayout | None = None,
+    decorations: tuple[RegisteredDecoration, ...] = (),
 ) -> None:
     """
     Write the canonical, physically dimensioned Shape SVG.
@@ -1080,6 +1134,9 @@ def _write_artifact_svg(
                     fill=fill,
                 )
 
+    for decoration in decorations:
+        root.append(decoration.group)
+
     # Contact blocks are registered independently and occupy a region that
     # excludes the complete QR footprint and occupied Artwork bounds.
     if fields is not None:
@@ -1292,6 +1349,7 @@ def _write_composition_manifest(
     shape_size: float | None = None,
     raster_artwork: RegisteredRasterArtwork | None = None,
     fields: RegisteredFieldLayout | None = None,
+    decorations: tuple[RegisteredDecoration, ...] = (),
 ) -> None:
     """
     Write the persistent registered Shape composition manifest.
@@ -1429,6 +1487,22 @@ def _write_composition_manifest(
             "components": {
                 name: {"path": component.name} for name, component in fields.components.items()
             },
+        }
+
+    if decorations:
+        manifest["decorations"] = {
+            item.name: {
+                "id": f"decoration-{item.name}",
+                "bounds": {
+                    "x": item.bounds.x,
+                    "y": item.bounds.y,
+                    "width": item.bounds.width,
+                    "height": item.bounds.height,
+                },
+                "matrix": list(item.matrix),
+                "color": item.color,
+            }
+            for item in decorations
         }
 
     path.write_text(

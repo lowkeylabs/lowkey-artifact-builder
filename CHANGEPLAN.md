@@ -125,7 +125,7 @@ Perimeter is a first-class, independently registered SHAPE planar region control
 
 ## Phase 7A — Business Cards and Rectangular Blank Geometry
 
-**Status:** IN PROGRESS — 7A.1 fast verified (2,980 non-slow tests, Pyright and Ruff at `96c3534`). 7A.2 combined source/tests supplied; local verification and manufacturing acceptance pending.
+**Status:** FAST VERIFIED — 7A.1: 2,980 non-slow tests, Pyright and Ruff at `96c3534`; 7A.2: 3,004 non-slow tests, Pyright and Ruff at `b21f1e2`. Slow and measured manufacturing acceptance remain open.
 
 ### Purpose
 
@@ -180,8 +180,8 @@ intake, repeated fields, folding, escaping, malformed input, CLI reimport
 and authored precedence; QR payload modes and free-rectangle placement;
 slow SVG manufacturing acceptance for both orientations.
 
-**Remaining verification:** Run focused tests, full fast and slow suites,
-Pyright and Ruff. Confirm measured dimensions and corner radius on actual
+**Remaining verification:** Fast suite, Pyright and Ruff passed at
+`b21f1e2`. Run slow tests and confirm measured dimensions and corner radius on actual
 stock. Import representative SVGs into xTool Studio, verify independent
 outline blocks, decoration-only behavior, optional CUT, logical colors,
 QR contrast and phone scanning. Confirm Artwork plus contact text with
@@ -201,7 +201,7 @@ The rectangular geometry is available for later commercial blank Variants.
 
 ## Phase 9 — SHAPE Placement and Reusable SVG Decorations
 
-**Status:** OPEN — Specification and implementation pending.
+**Status:** IN PROGRESS — Slice 9.1 combined source and tests supplied; local RED/GREEN and manufacturing verification pending.
 
 ### Purpose
 
@@ -217,23 +217,32 @@ This combines the former placement-contract and reusable-decoration phases: plac
 - Preserve authored geometry, logical colors, and source proportions unless explicitly overridden.
 - Do not introduce a generalized component-instance or dependency framework merely for anticipated future Models.
 
-### Work
-1. Inspect current registered Artwork placement, SHAPE composition, component identities, and existing transformation helpers.
-2. Specify the smallest SHAPE configuration for a decoration source and multiple named instances.
-3. Define translation, uniform scaling, rotation, transform order, and registered-to-physical placement.
-4. Preserve independent instance identities when two instances share one SVG source.
-5. Define optional logical color overrides without silently replacing authored colors.
-6. Carry registered decoration geometry through canonical SVG manufacturing, preserving independent instance identities, transforms, and logical colors. Do not introduce new 3MF realization behavior in this phase.
-7. Validate unsupported source constructs, invalid references, transforms, and colors clearly.
-8. Preserve all existing SHAPE behavior when decorations are absent.
+### Slice 9.1 — Bounded reusable motif instances
 
-### TDD Work
+One optional local SVG source reused through named placement tables in
+one SHAPE Realization. Reuse ARTWORK native SVG interpretation, an
+optional Realization-scoped declared filesystem input, and source-byte
+fingerprinting. Define physical uniform size, offsets, clockwise rotation,
+optional color override, conservative bounds, independent groups in
+composition and SVG, and manifest identity and transform. Reject
+unsupported sources, crossing the interior or foreground bounding boxes,
+and decoration extrusion. Contact layout excludes decoration bounds.
+No generalized instance framework, multi-source catalog or new Model.
 
-**RED:** One motif reused at two or more locations with different transforms, stable registration, separate identities, correct colors, and validation failures.
+**RED/GREEN:** Test source/instance validation, solid vector and stroke
+interpretation, distinct transforms, authored/overridden colors,
+physical size and identity, source preservation, determinism, optional
+input, Realization isolation, source-content invalidation of Compose
+only, QR clearance, and rejection of overlaps and extrusion.
 
-**GREEN:** Implement placement and decoration incorporation together using existing mechanisms.
-
-**VERIFY:** Build a representative decorated SHAPE into canonical SVG. Check registration, dimensions, independent instance identities, logical colors, and xTool Studio import behavior. Confirm existing 3MF workflows remain compatible without requiring new decoration extrusion support. Run required tests and quality checks.
+**VERIFY:** Run focused decoration tests, fast suite, Pyright and Ruff.
+Import a representative bounded scrollwork source reused on a circular
+coaster (and a rectangle) into xTool Studio. Observe independent groups
+and processing assignments, dimensions, colors and unchanged cut contour.
+Inspect source edit/rebuild and undecorated SVG/3MF regression. Record
+actual manufacturing acceptance. Clipping and general foreground overlap
+remain Phase 12. Additional sources or finer placement controls require
+demonstrated operator use cases rather than automatic expansion.
 
 ### Completion
 
@@ -718,13 +727,14 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Verify Slice 7A.2 locally with focused contact/Variant tests, fast and slow
-suites, Pyright and Ruff, and representative xTool Studio imports and phone
-QR scans. Confirm physical blank dimensions and provisional corner radius.
-Phase 8 fast checks are green; its slow-suite and manual SVG verification
-remain to be recorded. Resolve the remaining contact layout extensions or
-explicitly defer them before closing Phase 7A and proceeding to Phase 9.
-Leave other commercial blank work in Phase 7B.
+Verify Slice 9.1 locally with focused decoration tests, fast and slow
+suites as applicable, Pyright and Ruff, and representative xTool Studio
+imports. Confirm source-byte changes invalidate Compose but not Structure.
+Record Phase 7A.2 fast verification at `b21f1e2`; measured card dimensions,
+QR scans and slow/manual acceptance for Phases 7A and 8 remain open.
+Independent logo/photo media and richer contact layouts are deferred
+pending demonstrated need. Leave commercial blank work in Phase 7B and
+clipping in Phase 12.
 
 Deliver complete repository-relative files in one ZIP per requested coherent
 slice. The operator runs all tests and quality checks locally and owns commits.

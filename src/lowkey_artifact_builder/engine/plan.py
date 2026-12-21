@@ -1106,6 +1106,8 @@ def _plan_stage(
         resolver,
         project_root,
         artifact_dir,
+        model_name,
+        realization_name,
     )
 
     products = _plan_stage_products(
@@ -1184,6 +1186,8 @@ def _plan_stage_inputs(
     resolver: Resolver,
     project_root: Path,
     artifact_dir: Path,
+    model_name: str,
+    realization_name: str,
 ) -> tuple[PlannedInput, ...]:
     """
     Materialize external filesystem input locations for one stage.
@@ -1204,8 +1208,11 @@ def _plan_stage_inputs(
             resolver,
             project_root,
             artifact_dir,
+            model_name,
+            realization_name,
         )
         for input_spec in stage.inputs
+        if not (input_spec.optional and resolver(input_spec.parameter) == "")
     )
 
 
@@ -1215,6 +1222,8 @@ def _plan_input(
     resolver: Resolver,
     project_root: Path,
     artifact_dir: Path,
+    model_name: str,
+    realization_name: str,
 ) -> PlannedInput:
     """
     Plan one external filesystem input.
@@ -1245,6 +1254,9 @@ def _plan_input(
         and source_path.suffix.lower() in {".svg", ".jpg", ".jpeg"}
     ):
         destination = destination.with_suffix(source_path.suffix.lower())
+
+    if input_spec.realization_scoped:
+        destination = Path(model_name) / realization_name / destination
 
     return PlannedInput(
         spec=input_spec,

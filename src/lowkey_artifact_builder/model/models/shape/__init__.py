@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from lowkey_artifact_builder.model.registry import ModelRegistry
 from lowkey_artifact_builder.model.specs import (
+    InputSpec,
     ModelSpec,
     ProductDependencySpec,
     ProductSpec,
@@ -37,6 +38,10 @@ MODEL = ModelSpec(
     title="Shape",
     description=("Parameterized geometric body that may consume registered Artwork geometry."),
     parameter_reference={
+        "shape_decoration_instances": (
+            "Named tables: size (mm), x/y (mm from center), rotation (degrees), color (optional).",
+            "Example: shape_decoration_instances = { left = { size = 10, x = -20 } }",
+        ),
         "shape_field": (
             "Identity: formatted_name, family_name, given_name, additional_name (strings).",
             "Identity: honorific_prefix, honorific_suffix (strings).",
@@ -119,6 +124,16 @@ MODEL = ModelSpec(
             name="compose",
             description=("Compose registered structural Shape and Artwork geometry."),
             dependencies=("structure",),
+            inputs=(
+                InputSpec(
+                    name="decoration_source",
+                    parameter="shape_decoration_source",
+                    path="decoration-source.svg",
+                    description="One reusable authored SVG motif.",
+                    optional=True,
+                    realization_scoped=True,
+                ),
+            ),
             product_dependencies=(
                 ProductDependencySpec(
                     name="raster_svg", model="artwork", stage="raster_source", product="svg"
@@ -174,6 +189,7 @@ MODEL = ModelSpec(
                 "shape_bottom_border_label_font_style",
                 "shape_top_border_label_arc_degrees",
                 "shape_bottom_border_label_arc_degrees",
+                "shape_decoration_instances",
                 "shape_field",
                 "shape_field_imported",
                 "shape_field_layout",

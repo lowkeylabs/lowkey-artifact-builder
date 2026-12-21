@@ -17,6 +17,7 @@ from lowkey_artifact_builder.model.models.shape.contact_fields import (
     effective_fields,
     qr_payload,
 )
+from lowkey_artifact_builder.model.models.shape.decorations import decoration_configuration
 from lowkey_artifact_builder.model.validation import (
     ConfigurationResolver,
     ConfigurationValidator,
@@ -878,6 +879,15 @@ def _validate_perimeter_configuration(resolver: ConfigurationResolver) -> None:
         raise ConfigError("shape_perimeter_fill_color must be empty or a logical color name.")
 
 
+def _validate_decorations(resolver: ConfigurationResolver) -> None:
+    try:
+        decoration_configuration(
+            resolver("shape_decoration_source"), resolver("shape_decoration_instances")
+        )
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from exc
+
+
 VALIDATORS = (
     ConfigurationValidator(
         parameters=("shape_geometry",),
@@ -1065,6 +1075,10 @@ VALIDATORS = (
     ConfigurationValidator(
         parameters=("shape_svg_cut_contour", "shape_svg_background_fills"),
         validate=_validate_svg_presentation,
+    ),
+    ConfigurationValidator(
+        parameters=("shape_decoration_source", "shape_decoration_instances"),
+        validate=_validate_decorations,
     ),
 )
 

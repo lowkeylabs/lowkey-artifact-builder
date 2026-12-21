@@ -1238,3 +1238,42 @@ To omit QR, set custom mode and an empty payload. The Variant omits CUT and
 background fills by default; explicitly enable `shape_svg_cut_contour` only
 when cutting stock. Confirm dimensions and QR readability in xTool Studio
 and on the actual material before manufacturing.
+
+
+## Reuse a decorative SVG motif
+
+Put a self-contained SVG motif (vector outlines or supported solid
+strokes) beside the Artifact's artifact.toml. In the flat layout,
+configure a Realization with an Artifact-relative source and instances:
+
+```toml
+[realizations.decorated]
+variant = "shape.coaster"
+
+[realizations.decorated.parameters]
+shape_decoration_source = "scrollwork.svg"
+shape_artwork_scale = 0.5
+
+[realizations.decorated.parameters.shape_decoration_instances.left]
+size = 12.0
+x = -28.0
+
+[realizations.decorated.parameters.shape_decoration_instances.right]
+size = 12.0
+x = 28.0
+rotation = 180.0
+color = "black"
+```
+
+```bash
+artifact build --realization=decorated --product=svg
+```
+
+The size is the longest occupied source dimension before rotation, in
+millimeters. X/Y are millimeters right/up from the Shape center; rotation
+is clockwise. Omit color to keep authored fills. The same source is
+reused without creating separate ARTWORK Realizations. Keep conservative
+occupied bounds inside the registered interior and clear of Artwork,
+other decorations and QR. Select SVG explicitly; decorated 3MF is
+unsupported. Clear both parameters to disable decorations. In xTool
+Studio verify imported size, group identities and separate editability.

@@ -48,8 +48,10 @@ def test_business_card_variant_uses_measured_decoration_defaults(tmp_path: Path)
     assert resolver("shape_field_layout") == "contact"
     assert resolver("shape_qr_mode") == "vcard"
     assert resolver.source("shape_width") == "variant 'business_card'"
-    portrait = resolver.with_values({"shape_width": 53.34, "shape_height": 86.36,
-                                     "shape_svg_cut_contour": True}, provenance="test")
+    portrait = resolver.with_values(
+        {"shape_width": 53.34, "shape_height": 86.36, "shape_svg_cut_contour": True},
+        provenance="test",
+    )
     assert portrait("shape_width") == pytest.approx(53.34)
     assert portrait("shape_svg_cut_contour") is True
 
@@ -70,27 +72,40 @@ def test_vcard_intake_unfolds_and_preserves_repeated_fields(tmp_path: Path, exte
 
 
 def test_vcard_3_and_escaped_text() -> None:
-    fields = parse_vcard("BEGIN:VCARD\nVERSION:3.0\nFN:Example\\, Jane\n"
-                         "N:Example;Jane;;;\nORG:A\\;B\nEND:VCARD\n")
+    fields = parse_vcard(
+        "BEGIN:VCARD\nVERSION:3.0\nFN:Example\\, Jane\nN:Example;Jane;;;\nORG:A\\;B\nEND:VCARD\n"
+    )
     assert fields["formatted_name"] == "Example, Jane"
     assert fields["organization"] == ["A;B"]
 
 
-@pytest.mark.parametrize("text", [CARD + CARD, CARD.replace("4.0", "2.1"),
-                                   CARD.replace("END:VCARD", ""),
-                                   CARD.replace("FN:", "FN;ENCODING=QUOTED-PRINTABLE:")])
+@pytest.mark.parametrize(
+    "text",
+    [
+        CARD + CARD,
+        CARD.replace("4.0", "2.1"),
+        CARD.replace("END:VCARD", ""),
+        CARD.replace("FN:", "FN;ENCODING=QUOTED-PRINTABLE:"),
+    ],
+)
 def test_invalid_vcard_is_rejected(text: str) -> None:
     with pytest.raises(ValueError):
         parse_vcard(text)
 
 
 def test_explicit_toml_fields_override_import_and_drive_both_text_and_qr() -> None:
-    resolver = model_test_resolver("shape", overrides={
-        "shape_field_imported": parse_vcard(CARD),
-        "shape_field": {"formatted_name": "Jane Custom", "telephone": [],
-                        "email": ["custom@example.test"]},
-        "shape_qr_mode": "vcard",
-    })
+    resolver = model_test_resolver(
+        "shape",
+        overrides={
+            "shape_field_imported": parse_vcard(CARD),
+            "shape_field": {
+                "formatted_name": "Jane Custom",
+                "telephone": [],
+                "email": ["custom@example.test"],
+            },
+            "shape_qr_mode": "vcard",
+        },
+    )
     fields = effective_fields(resolver)
     blocks = contact_blocks(fields)
     assert blocks["identity"] == ["Jane Custom"]
@@ -130,8 +145,9 @@ def test_field_fit_reserves_qr_and_artwork_without_stretching() -> None:
     interior = FieldBox(-0.45, -0.25, 0.9, 0.5)
     qr = FieldBox(0.15, -0.15, 0.3, 0.3)
     artwork = FieldBox(-0.45, -0.25, 0.15, 0.15)
-    box, factor = fit_field_box(interior, (qr, artwork), width_mm=45, height_mm=20,
-                                shape_size=86.36)
+    box, factor = fit_field_box(
+        interior, (qr, artwork), width_mm=45, height_mm=20, shape_size=86.36
+    )
     assert not box.overlaps(qr)
     assert not box.overlaps(artwork)
     assert 0 < factor <= 1
@@ -150,33 +166,59 @@ def test_contact_field_reference_is_inactive_and_discoverable() -> None:
     assert all(not line or line.startswith("#") for line in reference.splitlines())
 
 
-@pytest.mark.parametrize(("parameter", "value"), [
-    ("shape_field", {"unknown": "value"}),
-    ("shape_field", {"telephone": "not an array"}),
-    ("shape_field", {"address": [["not seven parts"]]}),
-    ("shape_field_font_size", 0),
-    ("shape_field_min_font_size", 5),
-    ("shape_field_gap", -1),
-    ("shape_qr_mode", "unsupported"),
-])
+@pytest.mark.parametrize(
+    ("parameter", "value"),
+    [
+        ("shape_field", {"unknown": "value"}),
+        ("shape_field", {"telephone": "not an array"}),
+        ("shape_field", {"address": [["not seven parts"]]}),
+        ("shape_field_font_size", 0),
+        ("shape_field_min_font_size", 5),
+        ("shape_field_gap", -1),
+        ("shape_qr_mode", "unsupported"),
+    ],
+)
 def test_invalid_contact_configuration_is_rejected(parameter: str, value: object) -> None:
-    resolver = model_test_resolver("shape", overrides={
-        "shape_geometry": "rectangle", "shape_width": 86.36, "shape_height": 53.34,
-        "shape_field_layout": "contact", parameter: value,
-    })
+    resolver = model_test_resolver(
+        "shape",
+        overrides={
+            "shape_geometry": "rectangle",
+            "shape_width": 86.36,
+            "shape_height": 53.34,
+            "shape_field_layout": "contact",
+            parameter: value,
+        },
+    )
     with pytest.raises(ConfigError):
         validate_configuration(resolver, validators=VALIDATORS)
 
 
 def test_contact_changes_invalidate_compose_not_structure(tmp_path: Path) -> None:
     def fingerprints(name: str) -> dict[str, str]:
-        write_artifact_config("card", {"model": "shape", "shape_field_imported": {
-            "formatted_name": name,
-        }}, project_root=tmp_path)
+        write_artifact_config(
+            "card",
+            {
+                "model": "shape",
+                "shape_field_imported": {
+                    "formatted_name": name,
+                },
+            },
+            project_root=tmp_path,
+        )
         plans = create_build_plans(
-            "card", model_name="shape", variant_name="business_card", project_root=tmp_path,
-            targets=(ProductRef(artifact="card", model="shape", realization="shape_business_card",
-                                stage="compose", product="artifact"),),
+            "card",
+            model_name="shape",
+            variant_name="business_card",
+            project_root=tmp_path,
+            targets=(
+                ProductRef(
+                    artifact="card",
+                    model="shape",
+                    realization="shape_business_card",
+                    stage="compose",
+                    product="artifact",
+                ),
+            ),
         )
         assert len(plans) == 1
         return {key: value.value for key, value in create_required_fingerprints(plans[0]).items()}
@@ -188,9 +230,11 @@ def test_contact_changes_invalidate_compose_not_structure(tmp_path: Path) -> Non
 
 
 def test_mobile_and_fax_are_distinct_semantic_fields() -> None:
-    fields = parse_vcard("BEGIN:VCARD\nVERSION:4.0\nFN:Jane Example\n"
-                         "TEL;TYPE=work,cell:tel:+15551234567\n"
-                         "TEL;TYPE=fax:tel:+15557654321\nEND:VCARD\n")
+    fields = parse_vcard(
+        "BEGIN:VCARD\nVERSION:4.0\nFN:Jane Example\n"
+        "TEL;TYPE=work,cell:tel:+15551234567\n"
+        "TEL;TYPE=fax:tel:+15557654321\nEND:VCARD\n"
+    )
     assert fields["mobile"] == ["+15551234567"]
     assert fields["fax"] == ["+15557654321"]
     assert contact_blocks(fields)["telephone"] == ["Mobile: +15551234567", "Fax: +15557654321"]

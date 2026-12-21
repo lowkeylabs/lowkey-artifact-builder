@@ -34,13 +34,19 @@ class FieldBox:
         return self.y + self.height
 
     def inset(self, distance: float) -> FieldBox:
-        return FieldBox(self.x + distance, self.y + distance,
-                        self.width - 2 * distance, self.height - 2 * distance)
+        return FieldBox(
+            self.x + distance,
+            self.y + distance,
+            self.width - 2 * distance,
+            self.height - 2 * distance,
+        )
 
     def overlaps(self, other: FieldBox) -> bool:
         return (
-            self.x < other.right - 1e-10 and self.right > other.x + 1e-10
-            and self.y < other.bottom - 1e-10 and self.bottom > other.y + 1e-10
+            self.x < other.right - 1e-10
+            and self.right > other.x + 1e-10
+            and self.y < other.bottom - 1e-10
+            and self.bottom > other.y + 1e-10
         )
 
 
@@ -80,8 +86,12 @@ def available_boxes(interior: FieldBox, obstacles: tuple[FieldBox, ...]) -> list
 
 
 def fit_field_box(
-    interior: FieldBox, obstacles: tuple[FieldBox, ...],
-    *, width_mm: float, height_mm: float, shape_size: float,
+    interior: FieldBox,
+    obstacles: tuple[FieldBox, ...],
+    *,
+    width_mm: float,
+    height_mm: float,
+    shape_size: float,
 ) -> tuple[FieldBox, float]:
     """Choose the largest feasible uniform text scale, preferring top/left ties."""
     if not all(math.isfinite(v) and v > 0 for v in (width_mm, height_mm, shape_size)):
@@ -91,26 +101,32 @@ def fit_field_box(
         raise ValueError("No free rectangle remains for contact fields; adjust Artwork or QR.")
 
     def factor(box: FieldBox) -> float:
-        return min(1.0, box.width * shape_size / width_mm,
-                   box.height * shape_size / height_mm)
+        return min(1.0, box.width * shape_size / width_mm, box.height * shape_size / height_mm)
 
-    box = max(candidates, key=lambda item: (factor(item), -item.y, -item.x, item.width * item.height))
+    box = max(
+        candidates, key=lambda item: (factor(item), -item.y, -item.x, item.width * item.height)
+    )
     return box, factor(box)
 
 
 def _bounds_union(boxes: list[FieldBox]) -> FieldBox:
     x = min(box.x for box in boxes)
     y = min(box.y for box in boxes)
-    return FieldBox(x, y, max(box.right for box in boxes) - x,
-                    max(box.bottom for box in boxes) - y)
+    return FieldBox(x, y, max(box.right for box in boxes) - x, max(box.bottom for box in boxes) - y)
 
 
 def compose_fields(
     output_directory: Path,
-    *, blocks: dict[str, list[str]], interior: FieldBox,
-    obstacles: tuple[FieldBox, ...], shape_size: float,
-    font_family: str, font_size: float, min_font_size: float,
-    margin: float, gap: float,
+    *,
+    blocks: dict[str, list[str]],
+    interior: FieldBox,
+    obstacles: tuple[FieldBox, ...],
+    shape_size: float,
+    font_family: str,
+    font_size: float,
+    min_font_size: float,
+    margin: float,
+    gap: float,
 ) -> RegisteredFieldLayout:
     """Measure real glyphs, fit one contact column, and persist outline blocks.
 
@@ -127,10 +143,14 @@ def compose_fields(
     # Use a physical measurement document whose user units are millimeters.
     # All output blocks reuse this exact document coordinate system.
     page_size = 1000.0
-    root = ET.Element(f"{{{SVG}}}svg", {
-        "width": f"{page_size:g}mm", "height": f"{page_size:g}mm",
-        "viewBox": f"0 0 {page_size:g} {page_size:g}",
-    })
+    root = ET.Element(
+        f"{{{SVG}}}svg",
+        {
+            "width": f"{page_size:g}mm",
+            "height": f"{page_size:g}mm",
+            "viewBox": f"0 0 {page_size:g} {page_size:g}",
+        },
+    )
     y = 10.0
     line_ids: list[str] = []
     for block, lines in blocks.items():
@@ -142,11 +162,18 @@ def compose_fields(
             y += size
             line_id = f"field-line-{len(line_ids)}"
             line_ids.append(line_id)
-            node = ET.SubElement(group, f"{{{SVG}}}text", {
-                "id": line_id, "x": "10", "y": f"{y:.12g}",
-                "font-family": font_family, "font-size": f"{size:.12g}",
-                "font-weight": weight,
-            })
+            node = ET.SubElement(
+                group,
+                f"{{{SVG}}}text",
+                {
+                    "id": line_id,
+                    "x": "10",
+                    "y": f"{y:.12g}",
+                    "font-family": font_family,
+                    "font-size": f"{size:.12g}",
+                    "font-weight": weight,
+                },
+            )
             node.text = line
             y += size * 0.4
         y += font_size * 0.25
@@ -170,18 +197,23 @@ def compose_fields(
         free, scale = fit_field_box(
             interior.inset(margin / shape_size),
             tuple(box.inset(-gap / shape_size) for box in obstacles),
-            width_mm=measured.width, height_mm=measured.height, shape_size=shape_size,
+            width_mm=measured.width,
+            height_mm=measured.height,
+            shape_size=shape_size,
         )
         if font_size * scale < min_font_size - 1e-9:
-            raise ValueError("Contact fields cannot fit at shape_field_min_font_size; reduce data or adjust layout.")
+            raise ValueError(
+                "Contact fields cannot fit at shape_field_min_font_size; reduce data or adjust layout."
+            )
         export_text_to_path(source, outlines)
         outlined = ET.parse(outlines).getroot()
         viewbox = outlined.get("viewBox", "").replace(",", " ").split()
         if [float(value) for value in viewbox] != [0.0, 0.0, page_size, page_size]:
             raise ValueError("Inkscape changed the contact field measurement coordinate system.")
 
-    occupied = FieldBox(free.x, free.y, measured.width * scale / shape_size,
-                        measured.height * scale / shape_size)
+    occupied = FieldBox(
+        free.x, free.y, measured.width * scale / shape_size, measured.height * scale / shape_size
+    )
     transform = (
         f"translate({occupied.x:.12g} {occupied.y:.12g}) "
         f"scale({scale / shape_size:.12g}) "

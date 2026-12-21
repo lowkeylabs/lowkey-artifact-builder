@@ -122,6 +122,10 @@ class InputSpec:
     materializes that resource as "artifact.png" in the artifact
     working directory.
 
+    Optional inputs are omitted only for an empty string value. A
+    realization-scoped input is materialized under the consuming Model/
+    Realization directory rather than the Artifact root.
+
     InputSpec is declarative. It does not interpret the configuration
     value, resolve relative paths, determine project layout, verify
     filesystem existence, copy files, or otherwise materialize the
@@ -142,6 +146,8 @@ class InputSpec:
     path: str
 
     description: str = ""
+    optional: bool = False
+    realization_scoped: bool = False
 
 
 # =========================================================

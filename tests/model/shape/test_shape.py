@@ -327,6 +327,7 @@ def test_shape_compose_consumes_structural_partition_parameters() -> None:
         "shape_artwork_offset_x",
         "shape_artwork_offset_y",
         "shape_artwork_scale",
+        "shape_decoration_instances",
         "shape_field",
         "shape_field_imported",
         "shape_field_layout",

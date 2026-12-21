@@ -5153,6 +5153,8 @@ def _load_shape_boundary(
     )
 
     root = tree.getroot()
+    if any(element.get("id", "").startswith("decoration-") for element in root):
+        raise ValueError("Reusable decorations support SVG only; physical extrusion is deferred.")
     if root.get("data-shape-geometry") == "rectangle":
         raise ValueError("Rectangle geometry supports SVG only; physical extrusion is deferred.")
 
