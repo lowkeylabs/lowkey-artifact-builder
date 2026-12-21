@@ -41,10 +41,12 @@ from lowkey_artifact_builder.config import (
     create_realization,
     create_realization_across_artifacts,
     get_realization_names,
+    get_resolver,
     list_artifacts,
     load_artifact_config,
 )
 from lowkey_artifact_builder.messaging import display_path
+from lowkey_artifact_builder.model.models.shape.contact_fields import read_vcard
 
 # =========================================================
 # CLI
@@ -73,6 +75,11 @@ from lowkey_artifact_builder.messaging import display_path
     help="Customize a parameter for the selected Realization.",
 )
 @click.option(
+    "--vcard",
+    type=click.Path(path_type=Path, exists=True, dir_okay=False, readable=True),
+    help="Import one UTF-8 .vcf or .vcard into the selected SHAPE Realization.",
+)
+@click.option(
     "--annotate",
     is_flag=True,
     help="Append or refresh commented Model parameter references.",
@@ -82,6 +89,7 @@ def cli(
     realization: str | None,
     create: bool,
     parameters: tuple[str, ...],
+    vcard: Path | None,
     annotate: bool,
 ) -> None:
     """
@@ -101,10 +109,14 @@ def cli(
 
     if parameters and realization is None:
         raise click.UsageError("--parameters requires --realization.")
+    if vcard is not None and realization is None:
+        raise click.UsageError("--vcard requires --realization.")
+    if vcard is not None and len(artifact_ids) != 1:
+        raise click.UsageError("--vcard requires exactly one Artifact.")
 
     project_root = command_project_root()
 
-    if annotate and (realization is not None or create or parameters):
+    if annotate and (realization is not None or create or parameters or vcard is not None):
         raise click.UsageError(
             "--annotate cannot be combined with --realization, --create, or --parameters."
         )
@@ -200,12 +212,27 @@ def cli(
     # =====================================================
 
     if realization is not None:
-        if parameters:
+        if parameters or vcard is not None:
             try:
-                parsed_parameters = parse_parameter_bindings(
-                    parameters,
-                )
-            except ValueError as exc:
+                parsed_parameters = parse_parameter_bindings(parameters)
+                if vcard is not None:
+                    if "shape_field_imported" in parsed_parameters:
+                        raise ValueError("--vcard cannot be combined with shape_field_imported.")
+                    parsed_parameters["shape_field_imported"] = read_vcard(vcard)
+                    if create:
+                        variant = parsed_parameters.get("variant")
+                        if not isinstance(variant, str) or not variant.startswith("shape."):
+                            raise ValueError("--vcard requires a SHAPE Variant.")
+                    elif (
+                        get_resolver(
+                            artifact_id,
+                            realization=realization,
+                            project_root=project_root,
+                        )("model")
+                        != "shape"
+                    ):
+                        raise ValueError("--vcard requires a SHAPE Realization.")
+            except (ValueError, ConfigError) as exc:
                 raise click.ClickException(str(exc)) from exc
 
             if create:

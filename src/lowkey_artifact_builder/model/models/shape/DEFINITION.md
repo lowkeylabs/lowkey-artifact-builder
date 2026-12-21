@@ -261,13 +261,86 @@ physical fill policy. Perimeter, ridges, Artwork, labels and QR retain
 their independent participation and color rules. Both controls are
 Boolean Compose parameters. For decorating a preexisting blank, set both
 false; a stock-cutting SVG may explicitly enable the CUT path. The
-business-card Variant will establish measured defaults in a later slice.
+business-card Variant establishes configurable decoration-only defaults below.
+
+### Business-card Variant and contact fields
+
+`shape.business_card` is a sparse SHAPE Variant, not a new Model. Its default
+rectangle is 86.36 × 53.34 mm (advertised 3.4 × 2.1 inch stock), with a
+provisional 3 mm circular corner radius. Confirm the actual blank before
+manufacture. Width, height, radius, CUT and background presentation remain
+ordinary overridable parameters. CUT and background fills default false.
+Rectangle remains SVG-only. Swapping dimensions changes orientation.
+
+`shape_field_imported` is a contact snapshot table, and `shape_field` is the
+operator-authored table. Resolve both through ordinary configuration scopes,
+then overlay authored keys on imported keys. An explicitly empty value
+suppresses the imported value for that key. A formatted name may fall back to
+its structured name components. Reimport replaces only the selected
+Realization's snapshot; it never edits the supplied vCard or authored fields.
+The build consumes the stored snapshot, not a live external path. Reimport
+when the external contact changes. This keeps contact data deterministic and
+within ordinary Compose parameter fingerprinting without an optional file
+input contract or external network access.
+
+Field vocabulary:
+
+- Identity: `formatted_name`, `family_name`, `given_name`, `additional_name`,
+  `honorific_prefix`, `honorific_suffix` (strings).
+- Organization: `organization` (array of strings), `title`, `role` (strings).
+- Address: `address` (array of seven-string ADR arrays in vCard order: PO box,
+  extended address, street, locality, region, postal code, country).
+- Telephone: `telephone`, `mobile`, `fax` (arrays of strings).
+- Electronic: `email`, `website` (arrays of strings).
+- Social: `social` (array of strings).
+- Custom: `custom` (array of strings, visible only).
+- Logo and Photograph: `logo`, `photograph` (URI strings, metadata only in this
+  slice; never dereferenced). Use ordinary Artwork for a placed logo or photo.
+
+The importer accepts one UTF-8 vCard 3.0 or 4.0 (`.vcf` or `.vcard`), including
+folded lines, escaped text, grouped properties and repeated phone, email, URL,
+address and social values in source order. It does not preserve every vCard
+property, TYPE/PREF metadata beyond mobile/fax classification, embedded media,
+notes or birthdays; unsupported
+legacy encodings and multi-contact files are rejected. The generated QR is a
+new deterministic vCard 4.0 contact, not a byte-for-byte reproduction. No
+remote URI is fetched. Contact data is persisted in artifact.toml and encoded
+in the SVG QR; only import and distribute information intended for the card.
+
+`shape_field_layout = "contact"` enables the reusable rectangular text layout;
+`"none"` disables visible fields. The business-card Variant selects contact.
+The text blocks have independent registered sidecar identities in the Compose
+manifest. The layout uses actual font measurements and outline paths, not
+live SVG text. It uniformly fits one ordered column into a corner-safe
+interior rectangle, excluding the complete QR footprint and occupied Artwork
+bounds, with `shape_field_margin` and `shape_field_gap` in millimeters.
+`shape_field_font_family`, `shape_field_font_size`, `shape_field_min_font_size`
+and `shape_field_color` control shared typography and logical SVG color.
+Sizes are CSS em sizes in millimeters; identity is bold at 1.3× the common
+size. The column shrinks uniformly only to the configured minimum, otherwise
+Compose fails explicitly. No automatic line wrapping, truncation or independent
+block positioning is introduced. Existing Artwork offsets and scale can
+reserve space for the text column. Independent Logo and Photograph instances,
+per-block style/position overrides and multi-column templates remain future
+work; they are not silently substituted by external image retrieval.
+
+`shape_qr_mode` is `custom`, `website` or `vcard`. A nonempty explicit
+`shape_qr_payload` always wins. With an empty explicit payload, custom disables
+QR, website uses the first nonempty website, and vcard generates a vCard 4.0
+from the effective contact fields (no contact data, or only custom/media fields,
+disables QR). The generated
+contact requires a name or organization. Custom fields and media are not
+encoded. The business-card Variant defaults to vcard, outer-aligned at 90°;
+all other QR size, quiet-zone, alignment and color contracts remain unchanged.
+Generated contact QR modes and contact text layout require rectangle geometry.
+The operator verifies QR contrast, physical module size and actual phone
+scanning on the selected stock. No 3MF behavior is added.
 
 ### Commercial blank geometry (planned extension)
 
 The commercial blank catalog extends the existing geometry contract without
 changing existing circle, square or regular polygon configurations. The target
-SHAPE Variants are `coin`, `business_card`, `pendant_military`, `necklace_bar`,
+SHAPE Variants beyond the implemented `business_card` are `coin`, `pendant_military`, `necklace_bar`,
 `necklace_heart`, `keychain` and `pendant_bone`. A SHAPE coin describes one
 circular design or blank, not the separate two-sided COIN Model.
 
@@ -1206,6 +1279,7 @@ Its supported values are:
 ```text
 circle
 square
+rectangle
 polygon
 ```
 
@@ -3947,6 +4021,7 @@ The QR Code is controlled by:
 
 ```text
 shape_qr_payload
+shape_qr_mode
 shape_qr_size
 shape_qr_alignment
 shape_qr_position
@@ -3955,23 +4030,17 @@ shape_qr_dark_color
 shape_qr_light_color
 ```
 
-QR Code participation is determined solely by:
-
-```text
-shape_qr_payload
-```
-
-A QR Code participates when `shape_qr_payload` contains a nonempty payload.
-
-The default payload is empty.
-
-The QR Code therefore does not participate by default.
+QR Code participation is determined by the nonempty effective payload.
+For legacy geometry and custom mode this is `shape_qr_payload`. Rectangular
+SVG also supports generated website and vCard modes as specified in
+Business-card Variant and contact fields. An explicit nonempty payload
+always takes precedence. Ordinary Model defaults do not participate.
 
 When the QR Code does not participate, its size, alignment, position, raise, and colors do not cause QR geometry to be produced.
 
 #### QR Encoding
 
-`shape_qr_payload` is encoded as a QR Code according to the QR encoding policy implemented by the Shape model.
+The effective QR payload is encoded according to the QR encoding policy implemented by the Shape model.
 
 Encoding produces a two-dimensional matrix of dark and light modules.
 
@@ -4235,14 +4304,14 @@ The QR Code does not produce an independently materialized QR product and does n
 
 A Shape containing a QR Code may be produced without incorporated Artwork.
 
-A participating QR Code contributes its dark and light physical components to the final packaged Shape 3MF.
+For geometry supporting physical extrusion, a participating QR Code contributes its dark and light physical components to the final packaged Shape 3MF. Rectangle remains SVG-only.
 
 #### QR Code Invariants
 
 A conforming QR Code Feature satisfies the following:
 
 1. QR Code is an optional Shape-owned Feature.
-2. QR Code participation is determined solely by nonempty `shape_qr_payload`.
+2. QR Code participation is determined solely by the nonempty effective payload; legacy geometry uses `shape_qr_payload`.
 3. QR Code participation does not require Artwork.
 4. QR Code generation does not require a raster source or the Artwork model.
 5. The configured payload determines the encoded QR module matrix.

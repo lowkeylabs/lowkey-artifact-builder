@@ -641,6 +641,10 @@ class ModelSpec:
 
     defined_in: str | None = None
 
+    # Optional Model-owned inactive reference notes for structured parameters.
+    # They are presentation metadata, not configuration defaults.
+    parameter_reference: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
     def __post_init__(
         self,
     ) -> None:
@@ -648,6 +652,13 @@ class ModelSpec:
         Normalize variants and validate model-level invariants.
         """
 
+        object.__setattr__(
+            self,
+            "parameter_reference",
+            MappingProxyType(
+                {name: tuple(notes) for name, notes in self.parameter_reference.items()}
+            ),
+        )
         variants = self.variants
 
         if not any(variant.name == "default" for variant in variants):

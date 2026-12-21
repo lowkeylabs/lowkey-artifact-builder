@@ -1,208 +1,54 @@
-# lowkey-artifact-builder
+# LAB Phase 7A.2 — source delivery and local materialization
 
-`lowkey-artifact-builder` is a dependency-driven build system for turning source artwork into reusable, reproducible planar and multicolor 2.5D manufacturing Products. Register customer artwork once and reuse it for coasters, ornaments, plaques, charms, earrings, and other manufactured objects without changing the original source.
+Baseline: `96c3534657ecd133b9648c3fe8bc32b720497362` (`feat(shape): Reusable rectangular geometry`).
 
-The project is developed by **lowkeylabs** and distributed under the Apache License, Version 2.0.
+This archive contains complete new source/test files and a deterministic materializer for the existing files. The GitHub connector could read the exact baseline, but the file container could not retrieve the repository's raw bytes. Therefore this is **not** a direct repository overlay. The materializer reconstructs the complete replacement files from your local baseline and creates a separate repository-relative ZIP. It verifies every existing file against its Git blob SHA before generating any output, rejects conflicting new files, and does not modify the working tree or run project tests.
 
-## Status and capabilities
+## Generate and install the whole-file replacement ZIP
 
-The project is under active development. Three Models provide the current manufacturing capabilities:
-
-| Model | Responsibility | Manufacturing Products |
-| --- | --- | --- |
-| ARTWORK | Source preservation, registered raster or color-separated vector artwork, standalone charms and earrings | SVG, applicable 3MF |
-| SHAPE | Parameterized structural geometry, labels, ridges, attachments and incorporated Artwork | SVG, applicable 3MF |
-| COIN | Two complete packaged Shape faces | 3MF |
-
-Representative SVGs have been imported into xTool Studio and representative 3MFs inspected and sliced in PrusaSlicer. External manufacturing applications own machine settings, operation assignment, material selection and slicing. Product generation does not replace manufacturing acceptance.
-
-See [CHANGEPLAN.md](CHANGEPLAN.md) for remaining work and [FUTURE.md](FUTURE.md) for deferred ideas. Proposed capabilities are not necessarily implemented.
-
-## Typical workflow
-
-### Flat Library and standalone Artifacts
-
-LAB uses flat, explicitly initialized Artifact Libraries
-and standalone Artifacts with identical internal layouts. Each Artifact owns
-its original artwork, working source, annotated configuration and Products.
-Keep private manufacturing Libraries separate from the LAB source repository
-and public Studio notebook. Within a new Library directory, for example:
+From the repository root in WSL (adjust the first archive path to your download location):
 
 ```bash
-artifact init
-artifact create --source=surfer.svg --artifact-id=leonard-surfer
-cd leonard-surfer
-# Edit artifact.toml beside artifact.svg and originals/
-artifact build --realization=shape_coaster --product=svg
+unzip -o /path/to/7A.2-materializer.zip -d /tmp/lab-7a2
+python /tmp/lab-7a2/materialize_7a2.py --repo . --output /tmp/7A.2-replacements.zip
+unzip -o /tmp/7A.2-replacements.zip
+git diff --stat
+git status --short
 ```
 
-Flat intake copies the selected bytes and preserves the filename, leaving the
-input file intact. Explicitly confirmed standalone CREATE works without a
-Library. Context-aware BUILD, SHOW, CONFIG, COLORS and CLEAN operate
-directly from an Artifact folder. On Windows or WSL, the following workflow
-opens a native file dialog in the Windows Downloads folder (use
-`--source=pictures` for Pictures). It requires Windows PowerShell
-(`pwsh.exe` or `powershell.exe`), and `wslpath` on WSL. CREATE includes an
-inactive Model parameter reference by default in newly initialized Artifacts;
-use `--no-annotate` to omit it:
+The output ZIP contains 12 complete replacement files and 5 new files. The materializer refuses an existing output path. Use a clean 7A.1 baseline; do not bypass the hash check if the repository has changed. No GitHub writes or commits are performed.
+
+## Intended operator workflow
+
+For an existing source-less or source-backed Artifact:
 
 ```bash
-mkdir leonard-coasters
-cd leonard-coasters
-artifact init
-artifact create --source=downloads --artifact-id=leonard-surfer
-cd leonard-surfer
-artifact build --realization=shape_coaster --product=svg
+artifact config customer --realization=shape_business_card --vcard=/path/to/contact.vcf
+artifact build customer --realization=shape_business_card --product=svg
 ```
 
-Edit `artifact.toml` before BUILD when customization is needed. Copy selected
-reference assignments into the appropriate configuration scope, replacing
-`None` with a valid value rather than activating every default. The reference
-shows Model defaults, which can differ from Variant defaults. In a directory
-that is not a Library or Artifact, CREATE with a source may instead initialize
-a standalone Artifact after explicit confirmation.
-
-### Migrating a legacy Library
-
-Existing legacy Libraries can be previewed and explicitly copied to a new
-flat Library from their root:
-
-```bash
-artifact migrate --destination=../my-flat-library
-artifact migrate --destination=../my-flat-library --apply
-```
-
-The source Library is retained unchanged. The destination must be new.
-Copied Products have no transferable completion evidence and must be rebuilt
-before manufacturing.
-
-### Existing legacy Libraries
-
-An existing recognized legacy manufacturing Library remains supported. Keep
-manufacturing Libraries separate from the LAB source repository and public
-Studio notebook. Place customer artwork in the legacy Library and register it:
-
-```bash
-artifact create --source smith-dog.png
-```
-
-Alternatively, assign a specific Artifact ID:
-
-```bash
-artifact create --artifact-id smith-dog --source dog.png
-```
-
-Inspect the Library and build the required Product:
-
-```bash
-artifact build
-artifact build smith-dog --realization shape_coaster --product svg
-artifact build smith-dog --realization shape_coaster --product 3mf
-```
-
-The two Product requests are alternatives according to the manufacturing requirement. A Shape using raster Artwork supports planar SVG manufacturing, not implicit vector conversion for 3MF. SVG-only builds do not require unrelated extrusion or packaging.
-
-Use `artifact build --build-all` to bring all effective Realizations up to date. The CLI also provides inspection, configuration, color analysis, and maintenance commands. See the [CLI README](src/lowkey_artifact_builder/cli/README.md) for command contracts and examples, or run `artifact --help`.
-
-## Core concepts
-
-- **Artifact:** named source and configuration context; the original source is preserved independently of generated Products. A flat-layout Artifact is an independently usable directory.
-- **Artifact Library:** optional explicitly initialized flat collection of Artifacts; not a business/customer hierarchy or publication repository.
-- **Model:** reusable manufacturing recipe that owns its Features, parameters, Variants, Stages and Products.
-- **Variant:** Model-scoped reusable configuration expressed as sparse overrides over Model defaults.
-- **Realization:** application of a Variant to an Artifact, optionally customized; each has independent configuration and Product state. Registered Variants provide canonical Realizations without explicit declarations.
-- **Product:** persistent Stage output, such as PNG, SVG, STL, JSON manifest or 3MF, independently addressable and reusable.
-
-[ARCHITECTURE.md](ARCHITECTURE.md) defines these concepts and their permanent contracts.
-
-## Manufacturing workflows
-
-### ARTWORK
-
-ARTWORK supports source-preserving, raster and vector representations. `artwork.raster` registers image pixels without tracing; PNG is preserved and JPEG decoded into PNG. Exterior background removal is opt-in and conservative, not general photographic subject extraction. `artwork.vector` provides registered color-separated geometry and a canonical SVG. Supported native SVG geometry is interpreted without bitmap retracing. `artwork.charm` and `artwork.earrings` provide standalone SVG and 3MF manufacturing geometry with applicable attachments.
-
-Artifact colors are discovered from interpreted source content, independently of physical printer, library and catalog palettes. Physical printer assignments determine the colors of physical manufacturing components, not the source color partitions.
-
-### SHAPE
-
-SHAPE owns structure, physical dimensions, fitting and placement, Base, ridges, loops, holes, Border Labels and structural colors. A Shape can consume explicitly selected registered raster or vector Artwork from the same Artifact or another Artifact.
-
-For example, add the following Realizations to an existing Artifact's configuration to produce a planar coaster using background-removed raster Artwork:
+From the focused Artifact directory, omit `customer`. The import accepts `.vcf` and `.vcard`. It stores a normalized snapshot in `shape_field_imported` in the selected Realization. It does not depend on the external file after import. Reimport updates the snapshot and leaves manually authored `shape_field` overrides alone.
 
 ```toml
-[realizations.artwork-clean]
-variant = "artwork.raster"
-artwork_processing = "remove-background"
-
-[realizations.coaster-engraved]
-variant = "shape.coaster"
-shape_size = 89.0
-
-[realizations.coaster-engraved.product_dependencies.raster_svg]
-artifact = "smith-dog"
-realization = "artwork-clean"
+[realizations.shape_business_card.parameters.shape_field]
+formatted_name = "Jane Example"
+telephone = []
+email = ["jane@example.test"]
 ```
+
+The default business card is 86.36 × 53.34 mm with provisional 3 mm corners, no CUT or background fills, outline-only contact text and a generated vCard QR when contact data is present. `shape_qr_mode` may be `vcard`, `website`, or `custom`; an explicit nonempty `shape_qr_payload` wins. To disable QR, use custom mode with an empty payload. The layout uses one fitted contact column, shared typography, and the existing Artwork and QR geometry. Use Artwork scale/offset to reserve room for a logo or photo. The code does not fetch remote media, render embedded vCard photos, support independent logo/photo instances, or implement per-block style/position overrides. Those extensions remain open in CHANGEPLAN. The vCard import supports one UTF-8 3.0/4.0 card, folded lines, escapes, repeated contact properties and mobile/fax classification; other TYPE/PREF metadata and unrelated personal properties are not preserved. The generated QR is a new vCard 4.0, not a verbatim copy of the supplied file.
+
+## Local verification (operator-owned)
 
 ```bash
-artifact build smith-dog --realization coaster-engraved --product svg
+uv run pytest -m 'not slow' tests/model/shape/test_contact_fields.py tests/cli/test_vcard_import.py tests/model/shape/test_shape.py tests/model/shape/test_rectangle.py
+uv run pytest -m 'not slow'
+uv run pyright
+uv run ruff check .
+uv run pytest -m slow tests/acceptance/test_business_card.py
+uv run pytest -m slow
 ```
 
-The selected producer is built automatically when required. No manual transfer of intermediate Products is necessary. Existing canonical default-vector dependencies remain supported as documented in the CLI and Model specifications.
+Check actual card dimensions and radius. Import both orientations into xTool Studio, inspect outline-only contact blocks, confirm no actionable CUT by default, explicitly enable CUT for stock cutting, verify QR contrast and scanning with a phone, and exercise Artwork plus contact text with reserved space. Check reimport freshness, manual overrides, and existing circle/square/polygon/3MF behavior. Phase 8 slow/manual verification remains outstanding.
 
-### COIN
-
-COIN consumes two complete packaged Shape Products, from the same or different Artifacts or Realizations. It preserves geometry and resolved physical colors, gives components `faceA-` and `faceB-` identities, and positions the faces on opposite sides of a common mating plane. Face B must use inlaid dimensionalization; relative orientation may be `aligned` or `inverted`.
-
-## Dependency-driven builds and configuration
-
-The requested Product determines the minimum dependency closure. Current upstream Products are reused; stale or missing prerequisites are realized automatically. Changes to selected producer inputs participate in dependent Product freshness without unnecessarily invalidating unrelated Realizations.
-
-Use sparse Artifact and Realization configuration rather than duplicating Model defaults. For example:
-
-```bash
-artifact config smith-dog --realization shape_ornament --parameters shape_size=110
-artifact build smith-dog --realization shape_ornament --product 3mf
-```
-
-Reusable catalog configurations belong in Variants; independent applications of those configurations belong in Realizations. The architecture and Model definitions govern configuration precedence, dependency selection, registration and Product identity.
-
-## Development
-
-See [SETUP.md](SETUP.md) for environment setup and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution practices.
-
-```bash
-git clone https://github.com/lowkeylabs/lowkey-artifact-builder.git
-cd lowkey-artifact-builder
-uv sync
-source .venv/bin/activate
-pre-commit install
-```
-
-Development is specification-led and test-driven. The AI-assisted workflow is operator-managed: the assistant inspects GitHub HEAD and supplies scoped repository-relative changes; the operator installs changes, runs RED, GREEN and VERIFY locally, performs manufacturing acceptance, and commits accepted work. The assistant does not run project tests, install project dependencies or push changes. See [NEW_THREAD.md](prompts/NEW_THREAD.md) and [TEST_DRIVEN_DEVELOPMENT.md](prompts/TEST_DRIVEN_DEVELOPMENT.md).
-
-## Documentation
-
-| Document | Responsibility |
-| --- | --- |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Normative system-wide contracts |
-| [ARTWORK definition](src/lowkey_artifact_builder/model/models/artwork/DEFINITION.md) | Normative ARTWORK semantics |
-| [SHAPE definition](src/lowkey_artifact_builder/model/models/shape/DEFINITION.md) | Normative SHAPE semantics |
-| [COIN definition](src/lowkey_artifact_builder/model/models/coin/DEFINITION.md) | Normative COIN semantics |
-| [CLI README](src/lowkey_artifact_builder/cli/README.md) | Normative operator-facing command contracts |
-| [prompts/](prompts/) | Development and verification methodology |
-| [CHANGEPLAN.md](CHANGEPLAN.md) | Remaining actionable implementation work |
-| [FUTURE.md](FUTURE.md) | Deferred capabilities and unresolved design intent |
-
-HEAD establishes implemented behavior; tests provide evidence of conformance, not an independent normative specification. Resolve discrepancies explicitly before changing behavior.
-
-## Website
-
-Website source is maintained under `site-src/`; generated GitHub Pages content is under `docs/`. Generated site content is not authoritative for architecture or Model semantics.
-
-## Contributing
-
-Contributions are welcome. Review [CONTRIBUTING.md](CONTRIBUTING.md), the architecture, and applicable Model definitions before submitting changes.
-
-## License and citation
-
-Licensed under Apache License, Version 2.0. See [LICENSE](LICENSE), [NOTICE](NOTICE), [COPYRIGHT](COPYRIGHT), and [COMMERCIAL.md](COMMERCIAL.md) for applicable commercial licensing information. Citation metadata is in [CITATION.cff](CITATION.cff).
+Combined source/tests supplied; neither RED nor GREEN has been observed. The assistant checked exact baseline anchors, new-file syntax by static parsing, and delivery archive integrity. The complete replacement archive is generated and checked on your local machine; the assistant did not execute project tests, Pyright, Ruff, Inkscape or xTool Studio.

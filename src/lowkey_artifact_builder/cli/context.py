@@ -99,7 +99,12 @@ class ContextCommand(click.Command):
         if self.name == "clean":
             return True
         if self.name == "config":
-            return bool(params.get("create") or params.get("annotate") or params.get("parameters"))
+            return bool(
+                params.get("create")
+                or params.get("annotate")
+                or params.get("parameters")
+                or params.get("vcard") is not None
+            )
         if self.name == "colors":
             return params.get("recolor") is not None
         if self.name == "build":

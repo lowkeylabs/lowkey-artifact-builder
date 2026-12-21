@@ -577,7 +577,9 @@ shape_loop_position = 0
 # QR Code
 # =========================================================
 
-# Empty payload disables QR participation.
+# Contact mode is used by rectangular SVG composition. An explicit payload
+# retains precedence; custom mode with an empty payload disables QR.
+shape_qr_mode = "custom"
 shape_qr_payload = ""
 
 # Complete QR footprint, including quiet zone, in millimeters.
@@ -631,3 +633,23 @@ shape_artwork_offset_y = 0.0
 #
 
 shape_artwork_scale = 1.0
+
+# =========================================================
+# Contact fields (rectangular SVG)
+# =========================================================
+
+# Imported snapshot and authored overrides. Empty tables disable contact data.
+# Individual authored keys override the corresponding imported keys.
+shape_field_imported = {}
+shape_field = {}
+
+# none | contact. Contact uses an outline-only column in the safe interior.
+shape_field_layout = "none"
+shape_field_font_family = "DejaVu Sans"
+# CSS em sizes in physical millimeters; identity uses 1.3x and bold.
+shape_field_font_size = 3.0
+shape_field_min_font_size = 1.5
+# Physical clearance from interior edges and QR/Artwork occupied bounds.
+shape_field_margin = 2.5
+shape_field_gap = 2.0
+shape_field_color = "black"

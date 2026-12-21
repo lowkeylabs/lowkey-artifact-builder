@@ -1202,3 +1202,39 @@ manufacturing Product
 Inspection, customization, developer Stage execution, and maintenance
 
 remain available when they answer a specific operator or developer need.
+
+## Import a business-card contact
+
+For an existing Artifact, use the canonical `shape_business_card` Realization:
+
+```bash
+artifact config customer --realization=shape_business_card --vcard=/path/contact.vcf
+artifact build customer --realization=shape_business_card --product=svg
+```
+
+From the focused Artifact directory, omit `customer`. `.vcard` is also accepted.
+The command imports one UTF-8 vCard 3.0/4.0 into the selected Realization's
+`shape_field_imported` snapshot. It can be repeated to replace the snapshot;
+manual `shape_field` overrides remain separate. No live file dependency or
+network fetch is created. A malformed input fails before configuration mutation.
+A named Realization may be created with `--create`,
+`--parameters=variant=shape.business_card`, and `--vcard=...` together.
+The option requires exactly one Artifact and one SHAPE Realization.
+
+For example, override selected fields in artifact.toml:
+
+```toml
+[realizations.shape_business_card.parameters.shape_field]
+formatted_name = "Jane Example"
+telephone = []
+email = ["jane@example.test"]
+```
+
+An empty array suppresses an imported repeated field. Use
+`--parameters=shape_qr_mode=website` for a website QR, or
+`--parameters=shape_qr_mode=custom` with `--parameters=shape_qr_payload=...`
+for an explicit QR. A nonempty explicit payload takes precedence in every mode.
+To omit QR, set custom mode and an empty payload. The Variant omits CUT and
+background fills by default; explicitly enable `shape_svg_cut_contour` only
+when cutting stock. Confirm dimensions and QR readability in xTool Studio
+and on the actual material before manufacturing.

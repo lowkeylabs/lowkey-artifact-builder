@@ -125,7 +125,7 @@ Perimeter is a first-class, independently registered SHAPE planar region control
 
 ## Phase 7A — Business Cards and Rectangular Blank Geometry
 
-**Status:** IN PROGRESS — Slice 7A.1 supplied for local RED/GREEN verification. Measured business-card Variant defaults remain pending.
+**Status:** IN PROGRESS — 7A.1 fast verified (2,980 non-slow tests, Pyright and Ruff at `96c3534`). 7A.2 combined source/tests supplied; local verification and manufacturing acceptance pending.
 
 ### Purpose
 
@@ -162,35 +162,34 @@ SVG width/height, both orientations, rounded-corner offsets and manifest
 boundaries, fitting and containment, unsupported extrusion, and omission
 of cut/background paths while retaining decoration and registration.
 
-### Remaining work and TDD slices
+### Slice 7A.2 — Business-card Variant, contact fields and vCard intake
 
-1. **Specification.** Confirm actual measured card width, height and corner
-   geometry with the operator before defining Variant defaults. Do not assume
-   that metal, acrylic and paper blanks share one standard dimension. Define
-   rectangle registration, independent physical width and height, optional
-   rounded corners, orientation, reference boundaries, and decoration-only
-   versus stock-cutting SVG semantics. Resolve compatibility with existing
-   `shape_size` and cut-contour defaults. Reference-only geometry must not
-   become actionable manufacturing content.
-2. **Reusable rectangular geometry.** Implement the smallest Structure and
-   Compose support for non-square rectangular geometry and applicable
-   corner radii. Preserve aspect ratio and common registration; verify Artwork
-   fitting and physical dimensions. Reuse Phase 8 Perimeter and existing
-   ridge offset machinery for supported rectangular geometry, with explicit
-   behavior at corners and invalid offsets. Do not silently stretch Artwork
-   or assume circular label geometry applies to a rectangle.
-3. **Business-card Variant.** Add sparse `shape.business_card` defaults
-   using measured dimensions and the shared geometry. Support decoration-only
-   SVG while preserving an explicit stock-cutting option where defined.
-   Preserve independent component identity, logical colors, source Artwork,
-   and ordinary configuration annotation and BUILD selection.
-4. **VERIFY.** Generate representative engraved business-card Products and
-   import them into xTool Studio. Verify actual width/height, aspect ratio,
-   orientation, corner geometry, Artwork placement, Perimeter/ridges where
-   configured, and independently assignable decoration geometry. Confirm
-   reference-only boundaries cannot become unintended cuts. Verify existing
-   circle/square/polygon and 3MF workflows remain unchanged. New rectangular
-   geometry need not support 3MF until separately specified.
+Add sparse `shape.business_card` defaults (86.36 × 53.34 mm advertised stock,
+provisional 3 mm radius, decoration-only SVG). Provide `artifact config
+--vcard` intake for a single selected SHAPE Realization. Imported snapshots
+and explicit `shape_field` overrides remain distinct; reimport replaces only
+the snapshot. Use the effective fields for independently registered text
+blocks and generated website/vCard QR modes. Preserve explicit QR payloads,
+ordinary Artwork and the existing QR quiet-zone contract. Fit the text column
+inside the corner-safe interior while excluding QR and Artwork occupied
+bounds. Reject insufficient space at the minimum font size. No new engine
+input, Model, 3MF behavior or external media retrieval is introduced.
+
+**RED/GREEN:** Variant resolution and override behavior; UTF-8 vCard 3/4
+intake, repeated fields, folding, escaping, malformed input, CLI reimport
+and authored precedence; QR payload modes and free-rectangle placement;
+slow SVG manufacturing acceptance for both orientations.
+
+**Remaining verification:** Run focused tests, full fast and slow suites,
+Pyright and Ruff. Confirm measured dimensions and corner radius on actual
+stock. Import representative SVGs into xTool Studio, verify independent
+outline blocks, decoration-only behavior, optional CUT, logical colors,
+QR contrast and phone scanning. Confirm Artwork plus contact text with
+explicit Artwork scale/offset. Phase 8 slow/manual verification remains open.
+
+Independent Logo/Photograph instances, per-block style and placement controls,
+and richer templates remain follow-on work; ordinary single Artwork placement
+is available now. Do not close these extensions as implemented by this slice.
 
 ### Completion
 
@@ -719,14 +718,13 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Verify Slice 7A.1 locally with focused rectangle tests, fast tests,
-Pyright and Ruff. Phase 8 fast checks are green; its slow-suite and manual
-SVG verification remain to be recorded.
-
-Confirm measured card width, height, corner radius and decoration defaults
-before introducing `shape.business_card` in Slice 7A.2. Verify the complete
-card workflow, then close Phase 7A and proceed to Phase 9 (reusable scrollwork
-and decorations). Leave other commercial blank work in Phase 7B.
+Verify Slice 7A.2 locally with focused contact/Variant tests, fast and slow
+suites, Pyright and Ruff, and representative xTool Studio imports and phone
+QR scans. Confirm physical blank dimensions and provisional corner radius.
+Phase 8 fast checks are green; its slow-suite and manual SVG verification
+remain to be recorded. Resolve the remaining contact layout extensions or
+explicitly defer them before closing Phase 7A and proceeding to Phase 9.
+Leave other commercial blank work in Phase 7B.
 
 Deliver complete repository-relative files in one ZIP per requested coherent
 slice. The operator runs all tests and quality checks locally and owns commits.

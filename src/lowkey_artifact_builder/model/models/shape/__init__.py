@@ -36,6 +36,23 @@ MODEL = ModelSpec(
     name="shape",
     title="Shape",
     description=("Parameterized geometric body that may consume registered Artwork geometry."),
+    parameter_reference={
+        "shape_field": (
+            "Identity: formatted_name, family_name, given_name, additional_name (strings).",
+            "Identity: honorific_prefix, honorific_suffix (strings).",
+            "Organization: organization (array of strings), title, role (strings).",
+            "Address: address (array of seven-part ADR arrays).",
+            "Telephone: telephone, mobile, fax (arrays of strings).",
+            "Electronic: email, website (arrays of strings).",
+            "Social: social (array of strings).",
+            "Custom: custom (array of strings).",
+            "Media metadata: logo, photograph (URI strings; no automatic retrieval).",
+            'Example: shape_field = { formatted_name = "Jane Example", telephone = [] }',
+        ),
+        "shape_field_imported": (
+            "Populated by artifact config --vcard; authored shape_field keys take precedence.",
+        ),
+    },
     variants=(
         VariantSpec(
             name="ornament",
@@ -50,6 +67,22 @@ MODEL = ModelSpec(
             description=("Shape with an enabled outer ridge suitable for an ornament."),
             parameters={
                 "shape_size": 89,
+            },
+        ),
+        VariantSpec(
+            name="business_card",
+            description="Decoration-only SVG for a pre-cut rectangular business card.",
+            parameters={
+                "shape_geometry": "rectangle",
+                "shape_width": 86.36,
+                "shape_height": 53.34,
+                "shape_corner_radius": 3.0,
+                "shape_svg_cut_contour": False,
+                "shape_svg_background_fills": False,
+                "shape_field_layout": "contact",
+                "shape_qr_mode": "vcard",
+                "shape_qr_alignment": "outer-aligned",
+                "shape_qr_position": 90.0,
             },
         ),
         VariantSpec(
@@ -141,6 +174,16 @@ MODEL = ModelSpec(
                 "shape_bottom_border_label_font_style",
                 "shape_top_border_label_arc_degrees",
                 "shape_bottom_border_label_arc_degrees",
+                "shape_field",
+                "shape_field_imported",
+                "shape_field_layout",
+                "shape_field_font_family",
+                "shape_field_font_size",
+                "shape_field_min_font_size",
+                "shape_field_margin",
+                "shape_field_gap",
+                "shape_field_color",
+                "shape_qr_mode",
                 "shape_qr_payload",
                 "shape_qr_size",
                 "shape_qr_alignment",

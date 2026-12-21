@@ -13,6 +13,10 @@ from __future__ import annotations
 import math
 
 from lowkey_artifact_builder.config import ConfigError
+from lowkey_artifact_builder.model.models.shape.contact_fields import (
+    effective_fields,
+    qr_payload,
+)
 from lowkey_artifact_builder.model.validation import (
     ConfigurationResolver,
     ConfigurationValidator,
@@ -701,6 +705,12 @@ def _validate_qr_configuration(
     if not isinstance(payload, str):
         raise ConfigError("shape_qr_payload must be a string.")
 
+    if resolver("shape_geometry") == "rectangle":
+        try:
+            payload = qr_payload(resolver, effective_fields(resolver))
+        except ValueError as exc:
+            raise ConfigError(str(exc)) from exc
+
     if not payload:
         return
 
@@ -761,6 +771,49 @@ def _validate_qr_configuration(
         color = resolver(parameter)
         if not isinstance(color, str) or not color.strip():
             raise ConfigError(f"{parameter} must be a nonempty color name.")
+
+
+def _validate_contact_configuration(resolver: ConfigurationResolver) -> None:
+    layout = resolver("shape_field_layout")
+    mode = resolver("shape_qr_mode")
+    if layout not in ("none", "contact"):
+        raise ConfigError("shape_field_layout must be none or contact.")
+    if mode not in ("custom", "website", "vcard"):
+        raise ConfigError("shape_qr_mode must be custom, website, or vcard.")
+    if (layout == "contact" or mode != "custom") and resolver("shape_geometry") != "rectangle":
+        raise ConfigError(
+            "Contact layout and generated contact QR modes require rectangular SVG geometry."
+        )
+    try:
+        effective_fields(resolver)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from exc
+    if layout == "none":
+        return
+    for name in ("shape_field_font_family", "shape_field_color"):
+        value = resolver(name)
+        if not isinstance(value, str) or not value.strip():
+            raise ConfigError(f"{name} must be a nonempty string.")
+    for name in (
+        "shape_field_font_size",
+        "shape_field_min_font_size",
+        "shape_field_margin",
+        "shape_field_gap",
+    ):
+        value = resolver(name)
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int | float)
+            or not math.isfinite(value)
+        ):
+            raise ConfigError(f"{name} must be a finite number.")
+        if value < 0 or (name.endswith("font_size") and value == 0):
+            raise ConfigError(f"{name} has an invalid nonpositive dimension.")
+    size = resolver("shape_field_font_size")
+    minimum = resolver("shape_field_min_font_size")
+    assert isinstance(size, int | float) and isinstance(minimum, int | float)
+    if minimum > size:
+        raise ConfigError("shape_field_min_font_size must not exceed shape_field_font_size.")
 
 
 def _validate_artwork_adjustments(
@@ -960,6 +1013,9 @@ VALIDATORS = (
     ConfigurationValidator(
         parameters=(
             "shape_qr_payload",
+            "shape_qr_mode",
+            "shape_field",
+            "shape_field_imported",
             "shape_qr_size",
             "shape_size",
             "shape_qr_alignment",
@@ -990,6 +1046,21 @@ VALIDATORS = (
     ConfigurationValidator(
         parameters=("shape_geometry", "shape_width", "shape_height", "shape_corner_radius"),
         validate=_validate_rectangle_dimensions,
+    ),
+    ConfigurationValidator(
+        parameters=(
+            "shape_field",
+            "shape_field_imported",
+            "shape_field_layout",
+            "shape_field_font_family",
+            "shape_field_font_size",
+            "shape_field_min_font_size",
+            "shape_field_margin",
+            "shape_field_gap",
+            "shape_field_color",
+            "shape_qr_mode",
+        ),
+        validate=_validate_contact_configuration,
     ),
     ConfigurationValidator(
         parameters=("shape_svg_cut_contour", "shape_svg_background_fills"),

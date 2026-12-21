@@ -176,7 +176,9 @@ def test_rectangle_artwork_fits_long_dimension_without_stretching(tmp_path: Path
         envelope=envelope,
         components=(),
     )
-    fitted = compose.fit_registered_artwork_to_shape(artwork, composition=composition, shape_size=80)
+    fitted = compose.fit_registered_artwork_to_shape(
+        artwork, composition=composition, shape_size=80
+    )
     assert fitted.width == pytest.approx(1.0)
     assert fitted.height == pytest.approx(0.25)
     assert fitted.translate_x + 10 * fitted.scale == pytest.approx(-0.5)

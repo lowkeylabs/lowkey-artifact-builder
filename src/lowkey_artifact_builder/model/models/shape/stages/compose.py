@@ -30,6 +30,18 @@ from lowkey_artifact_builder.model.models.shape.border_labels import (
     top_label_path,
     write_registered_circular_label_svg,
 )
+from lowkey_artifact_builder.model.models.shape.contact_fields import (
+    contact_blocks,
+    effective_fields,
+)
+from lowkey_artifact_builder.model.models.shape.contact_fields import (
+    qr_payload as resolve_contact_qr_payload,
+)
+from lowkey_artifact_builder.model.models.shape.field_layout import (
+    FieldBox,
+    RegisteredFieldLayout,
+    compose_fields,
+)
 from lowkey_artifact_builder.model.models.shape.qr import (
     QR_CORNER_RADIUS_MM,
     QRInterior,
@@ -497,7 +509,8 @@ def execute(
     manifest_output = context.output("manifest")
     artifact_output = context.output("artifact")
 
-    if ET.parse(structure_input).getroot().get("data-shape-geometry") == "rectangle":
+    is_rectangle = ET.parse(structure_input).getroot().get("data-shape-geometry") == "rectangle"
+    if is_rectangle:
         shape_size = max(
             float(context.resolver("shape_width")), float(context.resolver("shape_height"))
         )
@@ -628,7 +641,12 @@ def execute(
         )
 
     qr: RegisteredQR | None = None
-    qr_payload = str(context.resolver("shape_qr_payload"))
+    fields = effective_fields(context.resolver) if is_rectangle else {}
+    qr_payload = (
+        resolve_contact_qr_payload(context.resolver, fields)
+        if is_rectangle
+        else str(context.resolver("shape_qr_payload"))
+    )
 
     if qr_payload:
         qr = compose_qr(
@@ -641,8 +659,41 @@ def execute(
             interior=_qr_registered_interior(composition_output),
         )
 
+    field_layout: RegisteredFieldLayout | None = None
+    if is_rectangle and context.resolver("shape_field_layout") == "contact":
+        blocks = contact_blocks(fields)
+        if blocks:
+            safe = _safe_rectangle_bounds(registered_interior_region(composition_output))
+            obstacles: list[FieldBox] = []
+            if qr is not None:
+                footprint = qr.footprint
+                obstacles.append(
+                    FieldBox(footprint.x, footprint.y, footprint.width, footprint.height)
+                )
+            if artwork_transform is not None:
+                transform = artwork_transform
+                x, y = transform.translate_x, transform.translate_y
+                if artwork is not None:
+                    occupied = registered_artwork_envelope_bounds(artwork)
+                    x += occupied.x * transform.scale
+                    y += occupied.y * transform.scale
+                obstacles.append(FieldBox(x, y, transform.width, transform.height))
+            field_layout = compose_fields(
+                manifest_output.parent,
+                blocks=blocks,
+                interior=FieldBox(safe.x, safe.y, safe.width, safe.height),
+                obstacles=tuple(obstacles),
+                shape_size=shape_size,
+                font_family=str(context.resolver("shape_field_font_family")),
+                font_size=float(context.resolver("shape_field_font_size")),
+                min_font_size=float(context.resolver("shape_field_min_font_size")),
+                margin=float(context.resolver("shape_field_margin")),
+                gap=float(context.resolver("shape_field_gap")),
+            )
+
     _write_composition_manifest(
         manifest_output,
+        fields=field_layout,
         composition=composition_output,
         border_labels=border_labels,
         border_fill=border_fill,
@@ -680,8 +731,12 @@ def execute(
     if context.resolver("shape_perimeter_fill_color"):
         svg_colors["perimeter"] = svg_color("shape_perimeter_fill_color")
 
+    if field_layout is not None:
+        svg_colors["fields"] = svg_color("shape_field_color")
+
     _write_artifact_svg(
         artifact_output,
+        fields=field_layout,
         composition=composition_output,
         border_labels=border_labels,
         border_fill=border_fill,
@@ -712,6 +767,7 @@ def _write_artifact_svg(
     raster_artwork: RegisteredRasterArtwork | None = None,
     include_cut_contour: bool = True,
     include_background_fills: bool = True,
+    fields: RegisteredFieldLayout | None = None,
 ) -> None:
     """
     Write the canonical, physically dimensioned Shape SVG.
@@ -1024,6 +1080,17 @@ def _write_artifact_svg(
                     fill=fill,
                 )
 
+    # Contact blocks are registered independently and occupy a region that
+    # excludes the complete QR footprint and occupied Artwork bounds.
+    if fields is not None:
+        for name, component_path in fields.components.items():
+            field_group = ET.SubElement(
+                root,
+                SVG_GROUP,
+                {"id": f"field-{name}", "fill": svg_colors["fields"], "stroke": "none"},
+            )
+            _append_registered_svg(field_group, component_path, fill=svg_colors["fields"])
+
     # QR is independent of Artwork. Its light background covers
     # the complete quiet zone.
     if qr is not None:
@@ -1224,6 +1291,7 @@ def _write_composition_manifest(
     qr: RegisteredQR | None = None,
     shape_size: float | None = None,
     raster_artwork: RegisteredRasterArtwork | None = None,
+    fields: RegisteredFieldLayout | None = None,
 ) -> None:
     """
     Write the persistent registered Shape composition manifest.
@@ -1347,6 +1415,21 @@ def _write_composition_manifest(
             artwork_manifest["exclusions"] = [
                 footprint.copy(),
             ]
+
+    if fields is not None:
+        bounds = fields.bounds
+        manifest["fields"] = {
+            "bounds": {
+                "x": bounds.x,
+                "y": bounds.y,
+                "width": bounds.width,
+                "height": bounds.height,
+            },
+            "font_scale": fields.font_scale,
+            "components": {
+                name: {"path": component.name} for name, component in fields.components.items()
+            },
+        }
 
     path.write_text(
         json.dumps(manifest, indent=2),

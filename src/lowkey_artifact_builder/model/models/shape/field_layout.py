@@ -1,0 +1,207 @@
+"""Registered, outline-only contact text layout for rectangular SHAPE SVGs."""
+# Copyright 2026 LowKeyLabs LLC
+# SPDX-License-Identifier: Apache-2.0
+
+from __future__ import annotations
+
+import math
+import tempfile
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from pathlib import Path
+
+from lowkey_artifact_builder.model.models.shape.border_labels import _validate_font_glyphs
+from lowkey_artifact_builder.tools.inkscape import export_text_to_path, query_all
+
+SVG = "http://www.w3.org/2000/svg"
+
+
+@dataclass(frozen=True)
+class FieldBox:
+    """Axis-aligned box in registered coordinates (or consistent local units)."""
+
+    x: float
+    y: float
+    width: float
+    height: float
+
+    @property
+    def right(self) -> float:
+        return self.x + self.width
+
+    @property
+    def bottom(self) -> float:
+        return self.y + self.height
+
+    def inset(self, distance: float) -> FieldBox:
+        return FieldBox(self.x + distance, self.y + distance,
+                        self.width - 2 * distance, self.height - 2 * distance)
+
+    def overlaps(self, other: FieldBox) -> bool:
+        return (
+            self.x < other.right - 1e-10 and self.right > other.x + 1e-10
+            and self.y < other.bottom - 1e-10 and self.bottom > other.y + 1e-10
+        )
+
+
+@dataclass(frozen=True)
+class RegisteredFieldLayout:
+    """Independent registered SVG block sidecars and the occupied text box."""
+
+    components: dict[str, Path]
+    bounds: FieldBox
+    font_scale: float
+
+
+def available_boxes(interior: FieldBox, obstacles: tuple[FieldBox, ...]) -> list[FieldBox]:
+    """Enumerate empty rectangles using interior and obstacle edge coordinates."""
+    if interior.width <= 0 or interior.height <= 0:
+        return []
+    xs = {interior.x, interior.right}
+    ys = {interior.y, interior.bottom}
+    for box in obstacles:
+        for x in (box.x, box.right):
+            if interior.x < x < interior.right:
+                xs.add(x)
+        for y in (box.y, box.bottom):
+            if interior.y < y < interior.bottom:
+                ys.add(y)
+    result: list[FieldBox] = []
+    for x in sorted(xs):
+        for right in sorted(xs):
+            for y in sorted(ys):
+                for bottom in sorted(ys):
+                    if right <= x or bottom <= y:
+                        continue
+                    candidate = FieldBox(x, y, right - x, bottom - y)
+                    if not any(candidate.overlaps(box) for box in obstacles):
+                        result.append(candidate)
+    return result
+
+
+def fit_field_box(
+    interior: FieldBox, obstacles: tuple[FieldBox, ...],
+    *, width_mm: float, height_mm: float, shape_size: float,
+) -> tuple[FieldBox, float]:
+    """Choose the largest feasible uniform text scale, preferring top/left ties."""
+    if not all(math.isfinite(v) and v > 0 for v in (width_mm, height_mm, shape_size)):
+        raise ValueError("Contact text requires positive finite measured dimensions.")
+    candidates = available_boxes(interior, obstacles)
+    if not candidates:
+        raise ValueError("No free rectangle remains for contact fields; adjust Artwork or QR.")
+
+    def factor(box: FieldBox) -> float:
+        return min(1.0, box.width * shape_size / width_mm,
+                   box.height * shape_size / height_mm)
+
+    box = max(candidates, key=lambda item: (factor(item), -item.y, -item.x, item.width * item.height))
+    return box, factor(box)
+
+
+def _bounds_union(boxes: list[FieldBox]) -> FieldBox:
+    x = min(box.x for box in boxes)
+    y = min(box.y for box in boxes)
+    return FieldBox(x, y, max(box.right for box in boxes) - x,
+                    max(box.bottom for box in boxes) - y)
+
+
+def compose_fields(
+    output_directory: Path,
+    *, blocks: dict[str, list[str]], interior: FieldBox,
+    obstacles: tuple[FieldBox, ...], shape_size: float,
+    font_family: str, font_size: float, min_font_size: float,
+    margin: float, gap: float,
+) -> RegisteredFieldLayout:
+    """Measure real glyphs, fit one contact column, and persist outline blocks.
+
+    Font sizes, margin and gap are physical millimeters. The same uniform
+    transform is applied to every block. No live SVG text is manufactured.
+    """
+    if not blocks:
+        raise ValueError("Contact field composition requires participating text.")
+    if not all(math.isfinite(v) for v in (font_size, min_font_size, margin, gap, shape_size)):
+        raise ValueError("Contact field dimensions must be finite.")
+    if not 0 < min_font_size <= font_size or margin < 0 or gap < 0 or shape_size <= 0:
+        raise ValueError("Invalid contact field size, margin or gap.")
+    output_directory.mkdir(parents=True, exist_ok=True)
+    # Use a physical measurement document whose user units are millimeters.
+    # All output blocks reuse this exact document coordinate system.
+    page_size = 1000.0
+    root = ET.Element(f"{{{SVG}}}svg", {
+        "width": f"{page_size:g}mm", "height": f"{page_size:g}mm",
+        "viewBox": f"0 0 {page_size:g} {page_size:g}",
+    })
+    y = 10.0
+    line_ids: list[str] = []
+    for block, lines in blocks.items():
+        group = ET.SubElement(root, f"{{{SVG}}}g", {"id": f"field-block-{block}"})
+        for line in lines:
+            size = font_size * (1.3 if block == "identity" else 1.0)
+            weight = "bold" if block == "identity" else "normal"
+            _validate_font_glyphs(text=line, font_family=font_family, font_weight=weight)
+            y += size
+            line_id = f"field-line-{len(line_ids)}"
+            line_ids.append(line_id)
+            node = ET.SubElement(group, f"{{{SVG}}}text", {
+                "id": line_id, "x": "10", "y": f"{y:.12g}",
+                "font-family": font_family, "font-size": f"{size:.12g}",
+                "font-weight": weight,
+            })
+            node.text = line
+            y += size * 0.4
+        y += font_size * 0.25
+
+    ET.register_namespace("", SVG)
+    with tempfile.TemporaryDirectory() as directory:
+        source = Path(directory) / "fields-source.svg"
+        outlines = Path(directory) / "fields-outlines.svg"
+        ET.ElementTree(root).write(source, encoding="utf-8", xml_declaration=True)
+        measurements = query_all(source)
+        try:
+            boxes = [FieldBox(**measurements[line_id]) for line_id in line_ids]
+        except KeyError as exc:
+            raise ValueError("Inkscape did not measure every contact field line.") from exc
+        if any(box.width <= 0 or box.height <= 0 for box in boxes):
+            raise ValueError("Contact field text has empty glyph geometry.")
+        # Reject overlap caused by an unusual font rather than silently engraving it.
+        if any(first.overlaps(second) for first, second in zip(boxes, boxes[1:], strict=False)):
+            raise ValueError("Contact field font has overlapping lines; choose another font.")
+        measured = _bounds_union(boxes)
+        free, scale = fit_field_box(
+            interior.inset(margin / shape_size),
+            tuple(box.inset(-gap / shape_size) for box in obstacles),
+            width_mm=measured.width, height_mm=measured.height, shape_size=shape_size,
+        )
+        if font_size * scale < min_font_size - 1e-9:
+            raise ValueError("Contact fields cannot fit at shape_field_min_font_size; reduce data or adjust layout.")
+        export_text_to_path(source, outlines)
+        outlined = ET.parse(outlines).getroot()
+        viewbox = outlined.get("viewBox", "").replace(",", " ").split()
+        if [float(value) for value in viewbox] != [0.0, 0.0, page_size, page_size]:
+            raise ValueError("Inkscape changed the contact field measurement coordinate system.")
+
+    occupied = FieldBox(free.x, free.y, measured.width * scale / shape_size,
+                        measured.height * scale / shape_size)
+    transform = (
+        f"translate({occupied.x:.12g} {occupied.y:.12g}) "
+        f"scale({scale / shape_size:.12g}) "
+        f"translate({-measured.x:.12g} {-measured.y:.12g})"
+    )
+    components: dict[str, Path] = {}
+    for block in blocks:
+        original = outlined.find(f".//*[@id='field-block-{block}']")
+        if original is None or any(node.tag == f"{{{SVG}}}text" for node in original.iter()):
+            raise ValueError(f"Inkscape did not outline contact block {block!r}.")
+        if not any(node.tag == f"{{{SVG}}}path" and node.get("d") for node in original.iter()):
+            raise ValueError(f"Contact block {block!r} has no outline paths.")
+        # The source block is a direct child, with no ancestor transforms.
+        if original not in list(outlined):
+            raise ValueError("Inkscape changed the contact block hierarchy.")
+        registered = ET.Element(f"{{{SVG}}}svg", {"viewBox": "-0.5 -0.5 1 1"})
+        wrapper = ET.SubElement(registered, f"{{{SVG}}}g", {"transform": transform})
+        wrapper.append(original)
+        path = output_directory / f"field-{block}.svg"
+        ET.register_namespace("", SVG)
+        ET.ElementTree(registered).write(path, encoding="utf-8", xml_declaration=True)
+        components[block] = path
+    return RegisteredFieldLayout(components, occupied, scale)

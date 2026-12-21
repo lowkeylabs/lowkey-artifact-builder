@@ -244,15 +244,19 @@ def render_model_parameter_reference() -> str:
 
             for name in names:
                 value = defaults.get(name)
-                rendered = (
-                    "None"
-                    if value is None
-                    else tomlkit.dumps({"value": value}).partition("=")[2].strip()
-                )
+                if isinstance(value, dict) and not value:
+                    rendered = "{}"
+                else:
+                    rendered = (
+                        "None"
+                        if value is None
+                        else tomlkit.dumps({"value": value}).partition("=")[2].strip()
+                    )
                 # Even a multiline TOML default is strictly an inactive comment.
                 parts = rendered.splitlines() or [""]
                 lines.append(f"# {name} = {parts[0]}")
                 lines.extend(f"# | {part}" for part in parts[1:])
+                lines.extend(f"# | {note}" for note in model.parameter_reference.get(name, ()))
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"Unable to render Model parameter reference: {exc}") from exc
 
