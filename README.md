@@ -20,38 +20,13 @@ See [CHANGEPLAN.md](CHANGEPLAN.md) for remaining work and [FUTURE.md](FUTURE.md)
 
 ## Typical workflow
 
-**Legacy manufacturing workflow (still supported):** continue using an existing recognized
-legacy manufacturing Library separate from the LAB source repository and
-public Studio notebook. Place customer artwork in that Library and register it:
+### Flat Library and standalone Artifacts
 
-```bash
-artifact create --source smith-dog.png
-```
-
-Alternatively, assign a specific Artifact ID:
-
-```bash
-artifact create --artifact-id smith-dog --source dog.png
-```
-
-Inspect the project and build the required Product:
-
-```bash
-artifact build
-artifact build smith-dog --realization shape_coaster --product svg
-artifact build smith-dog --realization shape_coaster --product 3mf
-```
-
-The two Product requests are alternatives according to the manufacturing requirement. A Shape using raster Artwork supports planar SVG manufacturing, not implicit vector conversion for 3MF. SVG-only builds do not require unrelated extrusion or packaging.
-
-Use `artifact build --build-all` to bring all effective Realizations up to date. The CLI also provides inspection, configuration, color analysis, and maintenance commands. See the [CLI README](src/lowkey_artifact_builder/cli/README.md) for command contracts and examples, or run `artifact --help`.
-
-### Flat Library workflow
-
-The next architecture uses flat, explicitly initialized Artifact Libraries
+LAB uses flat, explicitly initialized Artifact Libraries
 and standalone Artifacts with identical internal layouts. Each Artifact owns
 its original artwork, working source, annotated configuration and Products.
-The flat CREATE workflow supports literal PNG and SVG paths:
+Keep private manufacturing Libraries separate from the LAB source repository
+and public Studio notebook. Within a new Library directory, for example:
 
 ```bash
 artifact init
@@ -63,13 +38,13 @@ artifact build --realization=shape_coaster --product=svg
 
 Flat intake copies the selected bytes and preserves the filename, leaving the
 input file intact. Explicitly confirmed standalone CREATE works without a
-Library. Context-aware BUILD, SHOW, CONFIG, COLORS and CLEAN can now operate
+Library. Context-aware BUILD, SHOW, CONFIG, COLORS and CLEAN operate
 directly from an Artifact folder. On Windows or WSL, the following workflow
 opens a native file dialog in the Windows Downloads folder (use
 `--source=pictures` for Pictures). It requires Windows PowerShell
 (`pwsh.exe` or `powershell.exe`), and `wslpath` on WSL. CREATE includes an
 inactive Model parameter reference by default in newly initialized Artifacts;
-use `--no-annotate` to omit it. End-to-end verification remains Phase 7.0 work:
+use `--no-annotate` to omit it:
 
 ```bash
 mkdir leonard-coasters
@@ -85,7 +60,11 @@ reference assignments into the appropriate configuration scope, replacing
 `None` with a valid value rather than activating every default. The reference
 shows Model defaults, which can differ from Variant defaults. In a directory
 that is not a Library or Artifact, CREATE with a source may instead initialize
-a standalone Artifact after explicit confirmation. Existing legacy Libraries can be previewed and explicitly copied to a new
+a standalone Artifact after explicit confirmation.
+
+### Migrating a legacy Library
+
+Existing legacy Libraries can be previewed and explicitly copied to a new
 flat Library from their root:
 
 ```bash
@@ -97,10 +76,38 @@ The source Library is retained unchanged. The destination must be new.
 Copied Products have no transferable completion evidence and must be rebuilt
 before manufacturing.
 
+### Existing legacy Libraries
+
+An existing recognized legacy manufacturing Library remains supported. Keep
+manufacturing Libraries separate from the LAB source repository and public
+Studio notebook. Place customer artwork in the legacy Library and register it:
+
+```bash
+artifact create --source smith-dog.png
+```
+
+Alternatively, assign a specific Artifact ID:
+
+```bash
+artifact create --artifact-id smith-dog --source dog.png
+```
+
+Inspect the Library and build the required Product:
+
+```bash
+artifact build
+artifact build smith-dog --realization shape_coaster --product svg
+artifact build smith-dog --realization shape_coaster --product 3mf
+```
+
+The two Product requests are alternatives according to the manufacturing requirement. A Shape using raster Artwork supports planar SVG manufacturing, not implicit vector conversion for 3MF. SVG-only builds do not require unrelated extrusion or packaging.
+
+Use `artifact build --build-all` to bring all effective Realizations up to date. The CLI also provides inspection, configuration, color analysis, and maintenance commands. See the [CLI README](src/lowkey_artifact_builder/cli/README.md) for command contracts and examples, or run `artifact --help`.
+
 ## Core concepts
 
-- **Artifact:** named source and configuration context; the original source is preserved independently of generated Products. The Phase 7.0 target is an independently usable directory.
-- **Artifact Library:** optional flat collection of Artifacts (Phase 7.0 target); not a business/customer hierarchy or publication repository.
+- **Artifact:** named source and configuration context; the original source is preserved independently of generated Products. A flat-layout Artifact is an independently usable directory.
+- **Artifact Library:** optional explicitly initialized flat collection of Artifacts; not a business/customer hierarchy or publication repository.
 - **Model:** reusable manufacturing recipe that owns its Features, parameters, Variants, Stages and Products.
 - **Variant:** Model-scoped reusable configuration expressed as sparse overrides over Model defaults.
 - **Realization:** application of a Variant to an Artifact, optionally customized; each has independent configuration and Product state. Registered Variants provide canonical Realizations without explicit declarations.

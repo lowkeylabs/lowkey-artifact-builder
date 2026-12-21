@@ -8,10 +8,9 @@ System terminology, relationships, and invariants are defined by
 
 `ARCHITECTURE.md`. This document does not redefine them.
 
-**Transition:** flat and standalone ownership, explicit migration and context-aware
-commands, interactive Windows source selection and default CREATE annotation are
-implemented. End-to-end manufacturing verification remains Phase 7.0 work. Existing
-recognized legacy Library-root workflows remain supported.
+Flat and standalone ownership, explicit migration, context-aware commands,
+interactive Windows source selection and default CREATE annotation are supported.
+Existing recognized legacy Library-root workflows remain supported.
 
 ## Operator goal
 
@@ -74,10 +73,11 @@ operations. It recognizes:
 - a Library Artifact root identified by `artifact.toml` and belonging to its
   immediate parent Library;
 - a standalone Artifact root identified by `artifact.toml` without a Library
-  parent; or
+  parent;
+- a recognized legacy Library root with the established legacy collections; or
 - an unrecognized directory.
 
-A Library directly contains Artifact directories (no enclosing `artifacts/`
+A flat Library directly contains Artifact directories (no enclosing `artifacts/`
 layer or shared `originals/`). Each Artifact owns `originals/`, its working
 source, configuration and generated Products. Paths in `artifact.toml` are
 Artifact-relative. The same Artifact layout and manufacturing contracts apply
@@ -97,14 +97,14 @@ from its Library root. An explicit conflicting ID or a Library-wide selector
 in a focused context is rejected rather than expanding the scope.
 Output paths must be resolvable from the operator's current directory.
 
-### Phase 7.0 transition
+### Intake, migration and compatibility
 
 `artifact init` establishes the version-1 Library marker only. It is idempotent
 and rejects conflicting, malformed, nested and legacy contexts. In a Git
 working tree it warns and prompts; `artifact init --allow-git` explicitly
 acknowledges the warning for noninteractive use.
 
-Flat CREATE now supports literal PNG/SVG paths, source-less Library children,
+Flat CREATE supports literal PNG/SVG paths, source-less Library children,
 and preflighted Library batch intake. It copies the original with its exact
 filename, copies a separate canonical working source, and publishes valid TOML
 last. All literal sources remain in place, including files selected from the
@@ -115,14 +115,14 @@ legacy Libraries retain their registration-only literal and batch intake move
 semantics. Native-dialog selection copies the file even in a legacy Library;
 the legacy registry still uses its canonical Artifact-ID filename.
 
-The low-level configuration, input and Product paths now support flat ownership.
+Configuration, input and Product paths respect flat ownership.
 MIGRATE explicitly copies a legacy Library into a new flat Library while
 retaining the legacy source as a recovery copy. SHOW, CONFIG, COLORS, BUILD
 and CLEAN work at the Library root or directly inside an Artifact. Focused
 commands select that Artifact, while build dependencies use the owning Library
 scope. Newly initialized flat and standalone Artifacts include inactive
 Model parameter references by default.
-Read-only diagnostics in unrecognized directories retain transitional compatibility
+Read-only diagnostics in unrecognized directories retain compatibility
 without establishing ownership.
 
 ## Presentation

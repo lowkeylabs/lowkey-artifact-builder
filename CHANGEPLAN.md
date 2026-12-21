@@ -30,7 +30,7 @@ Phases 1–6 established independently buildable ARTWORK and SHAPE SVG and appli
 
 Realizations are independently configured applications of Model-scoped Variants. Reuse current registered Products through logical dependency references; the planner owns producer selection and minimal execution. Illustrative Realization names are not declarations of catalog Variants.
 
-Phases 7.0–10 prioritize Artifact ownership, planar geometry, reusable decorations and native XS assembly. Phase 11 adds a NEEDLEPOINT Model consuming registered ARTWORK. External applications and operators own equipment, materials, operation assignment and calibration. XS assembly consumes existing Products at the application boundary, not within Model execution.
+Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. The next priorities are Perimeter, business-card geometry, reusable decorations, remaining commercial blanks and native XS assembly. Phase 11 adds a NEEDLEPOINT Model consuming registered ARTWORK. External applications and operators own equipment, materials, operation assignment and calibration. XS assembly consumes existing Products at the application boundary, not within Model execution.
 
 Keep broader SHAPE Z-raise, optional Base and physical component partitioning work in FUTURE. Preserve existing residual Base behavior and omission of empty residual Base components. Do not introduce physical extrusion merely to support planar SVG features.
 
@@ -52,234 +52,32 @@ semantics merely to support planar SVG features.
 
 ## Roadmap and Dependencies
 
-| Order | Phase | Consolidates | Primary result |
-| --- | --- | --- | --- |
-| 7.0 | Self-Contained Artifacts, Flat Libraries, and Context-Aware Workflow | Filesystem ownership, CLI scope, intake and annotation | Portable Artifact directories and safe optional Library management |
-| 7 | Commercial Blank Geometry and SHAPE Variants | Commercial product catalog | Reusable planar blank geometry and decoration-only SVGs |
-| 8 | SHAPE Perimeter Region and SVG Fill | First-class planar Perimeter | Independently dimensioned and colored perimeter region |
-| 9 | SHAPE Placement and Reusable SVG Decorations | Former SHAPE placement/decorations | Multiple independently transformed motif instances |
-| 10 | Native xTool Studio XS Creation and Multi-Canvas Assembly | XS packaging promoted from FUTURE | One valid XS document containing independently selectable manufacturing Products on separate canvases |
-| 11 | NEEDLEPOINT Model and Counted-Stitch Products | Registered stitch grid and thread palettes | Editable OXS and pixel-exact PNG |
-| 12 | SHAPE Clipping and Deterministic Planar Composition | Clipping and overlap | Manufacturing-correct planar clipping and precedence |
-| 13 | Artwork Scaling and Boundary Policies | Artwork enlargement | Explicit enlargement with fixed outer SHAPE boundary |
-| 14 | Hierarchical SVG Manufacturing Project Assembly | Manufacturing project assembly | Grouped SVG containing independently manufacturable Products |
+| Order | Phase | Primary result |
+| --- | --- | --- |
+| 1 | 8 — SHAPE Perimeter Region and SVG Fill | Independently dimensioned and colored perimeter region |
+| 2 | 7A — Business Cards and Rectangular Blank Geometry | Measured business-card SVG, independent width/height and decoration-only manufacturing |
+| 3 | 9 — SHAPE Placement and Reusable SVG Decorations | Reusable scrollwork and multiple independently transformed motif instances |
+| 4 | 7B — Remaining Commercial Blank Geometry and SHAPE Variants | Reusable circular, rectangular and custom-outline blank catalog |
+| 5 | 10 — Native xTool Studio XS Creation and Multi-Canvas Assembly | One valid XS document containing independently selectable manufacturing Products on separate canvases |
+| 6 | 11 — NEEDLEPOINT Model and Counted-Stitch Products | Editable OXS and pixel-exact PNG |
+| 7 | 12 — SHAPE Clipping and Deterministic Planar Composition | Manufacturing-correct planar clipping and precedence |
+| 8 | 13 — Artwork Scaling and Boundary Policies | Explicit enlargement with fixed outer SHAPE boundary |
+| 9 | 14 — Hierarchical SVG Manufacturing Project Assembly | Grouped SVG containing independently manufacturable Products |
 
-**Dependency policy:** Phase 7.0 establishes context and ownership before new manufacturing work. Phases 7–9 extend planar geometry and decorations. Phase 10 assembles neutral Products into XS without depending on later general clipping or SVG assembly. Phase 11 is an independent consumer of registered ARTWORK and does not require SHAPE or XS. Phase 12 defines clipping and precedence; Phase 13 reuses Phases 9 and 12 for Artwork enlargement. Phase 14 remains a distinct neutral assembly capability; reassess its practical need after XS acceptance. Independent defects may be corrected earlier without changing Product or dependency contracts.
-
----
-
-## Phase 7.0 — Self-Contained Artifacts, Flat Libraries, and Context-Aware Workflow
-
-**Status:** VERIFY — Context, ownership, migration, CLI, interactive intake and
-annotation implementation passed the operator's non-slow regression suite.
-Real manufacturing acceptance in the new contexts and native dialog acceptance
-remain outstanding.
-
-### Purpose
-
-Keep LAB's curated Artifact management while letting an operator work directly
-beside the Artifact's configuration and manufacturing Products. A Library is
-an optional, explicitly initialized collection of immediate Artifact children,
-not the operator's customer project hierarchy. Both Library-managed and
-standalone Artifacts have the same self-contained layout. Customer and source
-name conventions (e.g. `leonard-surfer`) remain opaque identifiers; do not
-parse them or introduce customer metadata/business logic.
-
-Keep private manufacturing Libraries independent of software repositories and
-public Studio publication. Do not automatically publish, transfer or expose
-customer files.
-
-### Target layout and workflow
-
-```text
-library/
-├── .artifact-library.toml
-└── leonard-surfer/
-    ├── originals/
-    │   └── surfer.svg
-    ├── artifact.svg
-    ├── artifact.toml
-    ├── shape_coaster.svg
-    ├── artwork/
-    └── shape/
-```
-
-A standalone Artifact is the same `leonard-surfer/` directory without the Library
-parent. No Library-level `originals/` or intermediate `artifacts/` layer is
-required. In both contexts, the source and original paths are Artifact-relative.
-Source-less Artifacts remain supported.
-
-```bash
-artifact init
-artifact create --source=downloads --artifact-id=leonard-surfer
-cd leonard-surfer
-artifact build --realization=shape_coaster --product=svg
-```
-
-For standalone intake, navigate to the intended directory and use
-`artifact create --source=downloads`. CREATE must explicitly confirm
-initialization in an unrecognized directory; it does not silently create a
-Library or Artifact in a software repository. Immediately after successful
-CREATE the operator can edit annotated `artifact.toml` before BUILD.
-
-### Architectural boundaries
-- Use the explicit Library identity marker and valid Artifact configuration to
-  identify context. Recognize the legacy layout for compatibility/migration, but
-  never accidentally initialize or mutate it. No mandatory customer hierarchy,
-  storage database or separate standalone Model/engine.
-- Separate context resolution and logical Product identity from path resolution.
-  Preserve existing Model, Variant, Realization, Stage, Product and dependency
-  semantics; preserve Model-scoped Variant selection, canonical Realizations,
-  independent SVG and 3MF targets and minimal Stage execution.
-- Legacy Library-root BUILD with canonical `shape_coaster` already generates an
-  89 mm SVG from source-only configuration and implicit default vector Artwork.
-  Operator verified a clean SVG build without `--product` and no 3MF output.
-  Credit this behavior; test it in both new contexts rather than inventing new
-  default bindings. Preserve explicit raster/vector producer selection, existing
-  explicit overrides, and source-less Artifacts.
-- CREATE owns registration, original preservation and working source/config
-  initialization; BUILD owns manufacturing only. Reuse existing annotation, not
-  a second parameter or template system. No changes to ARTWORK geometry,
-  SHAPE composition or manufacturing Stage semantics merely to relocate files.
-- Keep selection and CLEAN scoped. A focused invocation is equivalent to explicit
-  Artifact selection from the Library root; sibling dependencies are resolved
-  through the Library's logical graph, not through broad CLI mutation. A
-  standalone Artifact cannot implicitly discover a producer outside its scope.
-
-### Work and TDD slices
-1. **Context identity and resolution (verified).** Establish valid markers, standalone and
-   Library Artifact recognition, direct-child discovery, empty Library handling
-   and invalid/ambiguous/nested path diagnostics. Add explicit idempotent INIT;
-   detect existing legacy layout and distinguish it from unrelated directories.
-   Warn about initialization in software repository roots. No command other than explicit, validated initialization
-   may create or delete managed state in an unrecognized context. Resolve the marker
-   validity/schema and legacy recognition rules before RED.
-2. **Artifact-local source ownership and paths (verified).** Centralize resolution of
-   Artifact-relative source/original paths, Stage paths and publication paths.
-   Preserve original bytes and filename, working source and source-less
-   configuration. CREATE initializes editable Artifact directories before BUILD;
-   from a Library create a direct child; from an unrecognized directory confirm
-   creation of a standalone Artifact in the current directory. No overwrite,
-   accidental nested Artifact, unsafe path escape or partial valid state.
-   Do not alter Product semantics.
-3. **Explicit migration and compatibility (verified).** Specify a preview/conflict
-   preflight and operator-controlled migration of old `originals/` and
-   `artifacts/<id>/` into flat Artifact-owned layout. Cover materialized and
-   nonmaterialized registrations (including source-less), collisions, unrelated
-   files, backups/recovery, repeat attempts, authored comments and values,
-   logical cross-Artifact dependencies and existing published/Stage Products.
-   Preserve original bytes and verify destination ownership before removing old
-   paths; never silently migrate or delete legacy state. Define safe transitional
-   behavior for old config paths, shared workspace defaults and freshness records;
-   do not report stale Products as current. Keep legacy operation available until
-   verified migration is possible. Select the explicit migration command syntax
-   before implementing it. Migration uses read-only preview by default and
-   explicit `artifact migrate --destination=<new-library> --apply`; retain
-   the old Library unchanged and invalidate completion evidence conservatively.
-4. **Context-aware commands and dependency scope (verified).** Parameterize the equivalent
-   root and focused SHOW, CONFIG, COLORS, BUILD and CLEAN workflows. Bare BUILD
-   at Library root remains read-only status; at Artifact root it selects that
-   Artifact and builds its effective applicable Realizations, per the CLI contract.
-   Keep broad selectors at Library root and reject contradictory explicit IDs.
-   Test explicit cross-Artifact bindings, standalone self-dependencies, missing
-   external producers, inherited configuration, dry-run/read-only behavior,
-   scoped cleaning and preservation of original, working and unrelated files.
-   Reuse the engine and resolver rather than introducing parallel build systems.
-   Route focused CLI selection separately from the owning Library coordinates;
-   keep output relative to the invocation directory. Bulk BUILD skips a
-   Realization with no declared Product for the selected format; other errors
-   remain diagnostics. Refuse generated cleanup overlapping authored inputs.
-5. **Interactive source intake (automated verification passed; native dialog acceptance pending).** Add `--source=downloads` and
-   `--source=pictures` for Windows file selection (including supported WSL host
-   interaction). Resolve standard folders and selected paths through a small
-   platform boundary, using the Studio Builder workflow as guidance without a
-   runtime dependency on it. A selected external file is copied without
-   removing the external original. Test cancellation, host unavailable, path
-   conversion, supported formats, alias versus literal paths, collisions and
-   validation before mutation. Keep literal-path and Library batch intake.
-   Use Windows Known Folders, a single-file PNG/SVG dialog, and WSL path
-   conversion when needed. Keep literal-path legacy intake unchanged;
-   an interactive legacy registration copies into its canonical registry name.
-6. **Default CREATE annotation (verified).**
-   Flat Library and standalone intake render the same inactive parameter
-   reference as CONFIG before publishing `artifact.toml`. Support explicit
-   `--annotate` and `--no-annotate`. The reference follows Model default
-   declaration order, includes defaults and parameters declared by Stages and
-   Variants, and groups optional overrides near related defaults. Preserve
-   active values and authored notes when refreshing generated comments.
-   Never activate Model defaults or execute manufacturing during CREATE.
-   Legacy registration alone does not create a configuration; migration or
-   materialization followed by CONFIG is required for explicit annotation.
-   Do not create separate templates or independent per-label glyph sizes.
-7. **VERIFY the end-to-end workflow (acceptance tests supplied; operator verification pending).** Demonstrate clean SVG and PNG source-only
-   coaster builds in the new Library and standalone contexts with no manual
-   producer table, minimal dependency execution and no unintended 3MF generation.
-   Verify explicit raster selection and customized labels/ridges with selected
-   configuration; assess a concise explicit raster workflow only if a real gap
-   remains. Test incremental reuse, relative paths, same logical identities,
-   cross-Artifact COIN and applicable 3MF regression behavior, migration of a
-   representative legacy Library and scoped cleanup. Run the focused and non-slow
-   suites, Ruff and Pyright locally; inspect representative manufacturing Products
-   in xTool Studio and applicable 3MFs. Reconcile the target-versus-current
-   documentation after operator verification. Use the focused real-manufacturing
-   tests and manual acceptance checklist in
-   `tests/acceptance/PHASE7-WORKFLOW.md`. No production changes are expected
-   unless acceptance identifies a contract gap.
-
-### Completion
-
-Operators can initialize an optional flat Library, register and immediately edit
-an Artifact, work in its root with no repeated Artifact ID, or create a standalone
-Artifact with the same layout. Existing Libraries can be migrated safely.
-Manufacturing Product and dependency behavior is preserved; Artifact-owned
-source data cannot be removed by generated-state maintenance. No new customer
-management or publishing subsystem is introduced.
-
----
-
-## Phase 7 — Commercial Blank Geometry and SHAPE Variants
-
-**Status:** OPEN — Specification and implementation pending.
-
-### Purpose
-
-Support readily available planar commercial blanks using reusable SHAPE geometry
-and sparse Variant configuration. Distinguish decorating existing blanks from
-manufacturing objects from stock. Do not introduce material-specific Models,
-new physical extrusion semantics or machine operation assignment.
-
-### Work and TDD slices
-1. Specify authoritative measured blank dimensions, reference boundaries,
-   attachment exclusions and decoration-only SVG behavior. Preserve existing
-   geometry and cut-contour defaults. Reference-only elements must not become
-   actionable manufacturing content.
-2. Add `shape.coin` using existing circular geometry; this is a single blank
-   or face, not the two-sided COIN Model.
-3. Specify and implement reusable rectangular geometry with independent width
-   and height and optional rounded corners, preserving existing `shape_size`
-   semantics and registration.
-4. Add sparse `shape.business_card`, `shape.pendant_military` and
-   `shape.necklace_bar` Variants using shared geometry and applicable exclusions.
-5. Specify reusable closed vector outlines, including validation, normalization,
-   physical dimensions, placement and attachment exclusions. Reuse ARTWORK
-   interpretation and existing SHAPE geometry mechanisms where applicable.
-6. Add `shape.necklace_heart`, `shape.pendant_bone` and `shape.keychain` Variants
-   using supported outlines or existing geometry as appropriate.
-7. Verify representative measured blanks in xTool Studio: dimensions,
-   registration, artwork placement, reference-only geometry exclusion and
-   independently assignable manufacturing content. Preserve existing 3MF
-   workflows; new geometry need not support 3MF until separately specified.
-
-For each slice establish the normative contract before RED, implement only the
-missing reusable behavior in GREEN, and VERIFY focused and applicable non-slow
-tests, Ruff, Pyright and manufacturing acceptance. Avoid duplicating geometry
-implementation or feature tests for configuration-only Variants.
-
-### Completion
-
-The planar blank catalog is independently buildable using registered SVG
-Products, with measured geometry and explicit decoration versus stock-cutting
-semantics. Ring and curved-surface manufacturing remain deferred to FUTURE.md.
+**Dependency policy:** Execution order is the table order, not Phase numbering.
+Phase 8 establishes Perimeter geometry on existing supported Shapes. Phase 7A
+extends that foundation to the business-card rectangle without duplicating
+offset or composition mechanisms. Phase 9 adds reusable decorations, initially
+on existing circular Shapes and the supported rectangular geometry where
+applicable. Phase 7B retains the remaining commercial blanks and reuses Phase
+7A's geometry; it is not a prerequisite for Phase 9. Phase 10 assembles
+neutral Products into XS without depending on later general clipping or SVG
+assembly. Phase 11 is an independent consumer of registered ARTWORK and does
+not require SHAPE or XS. Phase 12 defines clipping and precedence; Phase 13
+reuses Phases 9 and 12 for Artwork enlargement. Phase 14 remains a distinct
+neutral assembly capability; reassess its practical need after XS acceptance.
+Independent defects may be corrected earlier without changing Product or
+dependency contracts.
 
 ---
 
@@ -314,6 +112,55 @@ Introduce `shape_perimeter_width` to define the region measured inward from the 
 ### Completion
 
 Perimeter is a first-class, independently registered SHAPE planar region controlled by `shape_perimeter_width` and `shape_perimeter_fill_color`. It remains well-defined without an Outer Ridge, existing configurations have an explicit compatibility path, and canonical SVG manufacturing works without new physical extrusion behavior.
+
+---
+
+## Phase 7A — Business Cards and Rectangular Blank Geometry
+
+**Status:** OPEN — Specification and implementation pending; follows Phase 8.
+
+### Purpose
+
+Support engraving or printing on an existing commercially available
+business-card blank, without requiring the operator to recreate the artwork
+or accidentally include an actionable cutting outline. Establish reusable
+rectangular geometry, not a business-card-specific manufacturing Model.
+
+### Work and TDD slices
+
+1. **Specification.** Confirm actual measured card width, height and corner
+   geometry with the operator before defining Variant defaults. Do not assume
+   that metal, acrylic and paper blanks share one standard dimension. Define
+   rectangle registration, independent physical width and height, optional
+   rounded corners, orientation, reference boundaries, and decoration-only
+   versus stock-cutting SVG semantics. Resolve compatibility with existing
+   `shape_size` and cut-contour defaults. Reference-only geometry must not
+   become actionable manufacturing content.
+2. **Reusable rectangular geometry.** Implement the smallest Structure and
+   Compose support for non-square rectangular geometry and applicable
+   corner radii. Preserve aspect ratio and common registration; verify Artwork
+   fitting and physical dimensions. Reuse Phase 8 Perimeter and existing
+   ridge offset machinery for supported rectangular geometry, with explicit
+   behavior at corners and invalid offsets. Do not silently stretch Artwork
+   or assume circular label geometry applies to a rectangle.
+3. **Business-card Variant.** Add sparse `shape.business_card` defaults
+   using measured dimensions and the shared geometry. Support decoration-only
+   SVG while preserving an explicit stock-cutting option where defined.
+   Preserve independent component identity, logical colors, source Artwork,
+   and ordinary configuration annotation and BUILD selection.
+4. **VERIFY.** Generate representative engraved business-card Products and
+   import them into xTool Studio. Verify actual width/height, aspect ratio,
+   orientation, corner geometry, Artwork placement, Perimeter/ridges where
+   configured, and independently assignable decoration geometry. Confirm
+   reference-only boundaries cannot become unintended cuts. Verify existing
+   circle/square/polygon and 3MF workflows remain unchanged. New rectangular
+   geometry need not support 3MF until separately specified.
+
+### Completion
+
+A measured business-card blank has reusable rectangular registered geometry
+and a manufacturing-ready decoration-only SVG through ordinary SHAPE BUILD.
+The rectangular geometry is available for later commercial blank Variants.
 
 ---
 
@@ -356,6 +203,52 @@ This combines the former placement-contract and reusable-decoration phases: plac
 ### Completion
 
 Reusable SVG decorations participate in SHAPE manufacturing with independent transforms and semantic identities, without speculative infrastructure or regressions.
+
+---
+
+## Phase 7B — Remaining Commercial Blank Geometry and SHAPE Variants
+
+**Status:** OPEN — Specification and implementation pending; follows Phase 9.
+
+### Purpose
+
+Complete the remaining readily available planar commercial blanks using
+Phase 7A's reusable geometry and sparse Variant configuration. Preserve
+the distinction between decorating an existing blank and manufacturing an
+object from stock. Do not introduce material-specific Models, new physical
+extrusion semantics or machine operation assignment.
+
+### Work and TDD slices
+
+1. Add `shape.coin` using existing circular geometry; this is a single
+   blank or face, not the two-sided COIN Model. Confirm measured dimensions
+   and any decoration-only behavior using the established Phase 7A contract.
+2. Add sparse `shape.pendant_military` and `shape.necklace_bar` Variants
+   using measured dimensions, reusable rectangular geometry, applicable
+   rounded corners and attachment exclusions.
+3. Specify reusable closed vector outlines, including validation,
+   normalization, physical dimensions, placement and attachment exclusions.
+   Reuse ARTWORK interpretation and established SHAPE geometry where applicable.
+   Review compatibility with the existing Perimeter, ridge and decoration
+   contracts; do not promise unsupported offsets or clipping.
+4. Add `shape.necklace_heart`, `shape.pendant_bone` and `shape.keychain`
+   Variants using supported outlines or existing geometry as appropriate.
+5. Verify representative measured blanks in xTool Studio: dimensions,
+   registration, Artwork placement, reference-only geometry exclusion and
+   independently assignable manufacturing content. Preserve existing 3MF
+   workflows; new geometry need not support 3MF until separately specified.
+
+For each slice establish the normative contract before RED, implement only
+the missing reusable behavior in GREEN, and VERIFY focused and applicable
+regression tests, Ruff, Pyright and manufacturing acceptance. Avoid
+duplicating geometry implementation or Feature tests for configuration-only
+Variants.
+
+### Completion
+
+The planar blank catalog is independently buildable using registered SVG
+Products, with measured geometry and explicit decoration versus stock-cutting
+semantics. Ring and curved-surface manufacturing remain deferred to FUTURE.md.
 
 ---
 
@@ -790,20 +683,17 @@ For each coherent capability, including consolidated related slices:
 
 ## Next Action
 
-Complete Phase 7.0, slice 7. The operator reported 2,936 non-slow tests
-passing, Pyright and Ruff green for the default CREATE annotation commit
-(`a9a1571`). Run the new focused slow acceptance tests and the applicable
-regression and quality checks; perform the native Windows/WSL file selection,
-xTool Studio SVG import and applicable 3MF slicer checks documented in
-`tests/acceptance/PHASE7-WORKFLOW.md`.
+Begin Phase 8 — SHAPE Perimeter Region and SVG Fill. Reload HEAD, review
+the existing `shape_outer_ridge_inset` behavior and offset geometry,
+and resolve the Perimeter width, color/default, compatibility and migration
+contracts before RED. Preserve the fixed outer Shape boundary, existing
+SVG appearance and 3MF behavior unless explicitly changed by an agreed
+contract. The first slice is normative specification, not speculative
+implementation.
 
-Investigate failures against the established contracts, not by weakening
-acceptance assertions. Once the operator confirms acceptance, reconcile
-permanent documentation and remove completed Phase 7.0 work. The next planned
-capability is Phase 7 — Commercial Blank Geometry and SHAPE Variants,
-followed by Phase 8 — SHAPE Perimeter Region and SVG Fill.
+After Perimeter acceptance, proceed to Phase 7A (measured business cards and
+rectangular geometry), then Phase 9 (reusable scrollwork and decorations).
+Leave other commercial blank work in Phase 7B.
 
 Deliver complete repository-relative files in one ZIP per requested coherent
 slice. The operator runs all tests and quality checks locally and owns commits.
-No later-phase implementation, dependency installation or manufacturing
-execution is part of this verification delivery.

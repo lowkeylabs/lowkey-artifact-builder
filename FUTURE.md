@@ -65,8 +65,8 @@ embedded raster images, but compatibility with a particular importer must be
 verified. Do not silently convert a requested raster representation into a
 limited-color vector approximation.
 
-Canonical raster/vector SVG contracts and explicit SHAPE consumption are active
-in CHANGEPLAN.md. Further raster processing strategies and importer-specific
+Canonical raster/vector SVG contracts and explicit SHAPE consumption are
+implemented. Further raster processing strategies and importer-specific
 behavior remain subject to separate investigation.
 
 ### Device-independent design colors
@@ -162,7 +162,7 @@ permit invalid geometry. Additional diagnostic detail remains deferred.
 
 ### Goal
 
-Extend LAB's basic parameter annotation capability into a comprehensive configuration-authoring workflow that helps operators understand, customize, and simplify Artifact and Realization configuration. Default inactive annotation at CREATE and focused Artifact context are active Phase 7.0 work, not deferred capabilities.
+Extend LAB's basic parameter annotation capability into a comprehensive configuration-authoring workflow that helps operators understand, customize, and simplify Artifact and Realization configuration. Default inactive annotation at CREATE and focused Artifact context are implemented, not deferred capabilities.
 
 ### Potential capabilities
 

@@ -302,7 +302,7 @@ scope, not a required directory or a distinct manufacturing entity. A scope
 contains either the Artifacts of one Library or one standalone Artifact. Any
 existing workspace-level configuration contract (including `workspace.toml`)
 must remain a shared-defaults mechanism, independent of the Library marker.
-Preserve ordinary configuration precedence during the layout transition; a
+Preserve ordinary configuration precedence across supported layouts; a
 standalone Artifact has no implicit Library-provided defaults. Moving between
 scopes may change inherited configuration and therefore Product freshness.
 
@@ -971,8 +971,9 @@ validation are shared application responsibilities, not Model rules.
 
 The legacy layout contains Library-level `originals/` and `artifacts/`
 collections and permits a registered original without a materialized Artifact
-directory. It is not the target layout. Provide explicit recognition and
-a non-destructive, operator-controlled migration before removing legacy support.
+directory. It remains a supported compatibility layout, not the normal layout
+for new Libraries. Preserve explicit recognition and non-destructive,
+operator-controlled migration; removing legacy support requires a separate decision.
 Move or copy only verified owned resources, preserve exact originals, Artifact
 IDs, source-less and unmaterialized registrations, authored configuration and
 logical dependency references, and reconcile relative paths and build state.

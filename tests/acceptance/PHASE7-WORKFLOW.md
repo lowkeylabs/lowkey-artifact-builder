@@ -1,10 +1,17 @@
 # Phase 7.0.7 — Operator acceptance
 
+**Closed 2026-12-21.** At HEAD `ec713c1`, the operator reported all slow
+and non-slow tests, Pyright and Ruff passing, successful manual use of LAB for
+ornaments and coasters, and explicitly approved Phase 7.0 closeout. Individual
+native-dialog and slicer checklist observations were not separately reported.
+The checklist below remains available for regression and troubleshooting; it is
+not open Phase 7.0 work.
+
 Baseline: HEAD `a9a1571`, Phase 7.0.6 verified by the operator
-(2,936 non-slow tests, Pyright and Ruff green). This slice supplies
-verification, not new production behavior. All tests here execute the real
-manufacturing pipeline. They are marked slow and deliberately excluded
-from `make test-fast`.
+(2,936 non-slow tests, Pyright and Ruff green). The verification slice
+introduced no new production behavior. The focused acceptance cases execute
+the real manufacturing pipeline. They are marked slow and deliberately
+excluded from `make test-fast`.
 
 ## Automated checks
 
@@ -17,7 +24,7 @@ uv run pyright
 uv run ruff check src tests
 ```
 
-The new suite collects eight cases:
+The focused suite collects eight cases:
 
 - Four combinations of SVG/PNG source and flat Library/standalone
   context: CREATE, default SVG BUILD, focused reuse, scoped CLEAN.
@@ -176,8 +183,8 @@ rebuild and inspect them first.
 
 ## Completion
 
-Record the focused slow suite results, non-slow results, Pyright/Ruff
-results and actual native dialog / SVG / 3MF acceptance observations.
-Phase 7.0 remains open until the operator verifies these boundaries and
-any discovered regressions are resolved. Then reconcile permanent
-documentation and remove completed Phase 7.0 work from CHANGEPLAN.
+Phase 7.0 is accepted and removed from CHANGEPLAN. Retain these tests and
+manual scenarios as regression coverage. For future workflow changes, record
+focused and applicable regression results, quality checks and relevant actual
+manufacturing observations. Investigate newly observed regressions in their
+own coherent change slice.
