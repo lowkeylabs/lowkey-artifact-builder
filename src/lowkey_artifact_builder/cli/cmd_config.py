@@ -28,6 +28,7 @@ from lowkey_artifact_builder.application.configuration import (
 from lowkey_artifact_builder.cli.bindings import (
     parse_parameter_bindings,
 )
+from lowkey_artifact_builder.cli.context import LegacyContextCommand
 from lowkey_artifact_builder.cli.display import (
     display_artifact_definition,
     display_realization_configuration,
@@ -48,7 +49,7 @@ from lowkey_artifact_builder.config import (
 # =========================================================
 
 
-@click.command("config")
+@click.command("config", cls=LegacyContextCommand)
 @click.argument(
     "artifact_ids",
     nargs=-1,

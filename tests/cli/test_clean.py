@@ -46,6 +46,7 @@ def _invoke(
 
 
 def test_clean_without_scope_requires_confirmation_before_cleaning(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -96,6 +97,7 @@ def test_clean_without_scope_requires_confirmation_before_cleaning(
 
 
 def test_clean_force_cleans_all_artifacts_without_confirmation(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -152,7 +154,7 @@ def test_clean_force_cleans_all_artifacts_without_confirmation(
     ]
 
 
-def test_clean_rejects_multiple_artifact_ids() -> None:
+def test_clean_rejects_multiple_artifact_ids(legacy_cli_root: None) -> None:
     """
     Artifact cleaning operates on one artifact at a time.
     """
@@ -171,6 +173,7 @@ def test_clean_rejects_multiple_artifact_ids() -> None:
 
 
 def test_clean_rejects_undefined_artifact(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -197,6 +200,7 @@ def test_clean_rejects_undefined_artifact(
 
 
 def test_clean_delegates_to_artifact_api(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -244,6 +248,7 @@ def test_clean_delegates_to_artifact_api(
 
 
 def test_clean_realization_delegates_to_artifact_api(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -303,6 +308,7 @@ def test_clean_realization_delegates_to_artifact_api(
 
 
 def test_clean_realization_without_artifact_ids_delegates_bulk_scope(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -363,6 +369,7 @@ def test_clean_realization_without_artifact_ids_delegates_bulk_scope(
 
 
 def test_clean_without_scope_cleans_all_artifacts_after_confirmation(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:

@@ -58,6 +58,8 @@ def test_png_builds_complete_3mf(
     assert fixture_source.is_file(), f"Acceptance artwork does not exist: {fixture_source}"
 
     project_root = tmp_path
+    (project_root / "originals").mkdir(exist_ok=True)
+    (project_root / "artifacts").mkdir(exist_ok=True)
     source = project_root / "nydeli-clean.png"
 
     shutil.copy2(
@@ -408,6 +410,8 @@ def test_png_artwork_with_loop_builds_complete_3mf(
     assert fixture_source.is_file(), f"Acceptance artwork does not exist: {fixture_source}"
 
     project_root = tmp_path
+    (project_root / "originals").mkdir(exist_ok=True)
+    (project_root / "artifacts").mkdir(exist_ok=True)
     source = project_root / "nydeli-clean.png"
 
     shutil.copy2(
@@ -744,6 +748,8 @@ def test_png_artwork_with_base_builds_complete_3mf(
     assert fixture_source.is_file()
 
     project_root = tmp_path
+    (project_root / "originals").mkdir(exist_ok=True)
+    (project_root / "artifacts").mkdir(exist_ok=True)
     source = project_root / "nydeli-clean.png"
 
     shutil.copy2(
@@ -1009,6 +1015,8 @@ def test_png_artwork_with_base_and_loop_builds_complete_3mf(
     assert fixture_source.is_file()
 
     project_root = tmp_path
+    (project_root / "originals").mkdir(exist_ok=True)
+    (project_root / "artifacts").mkdir(exist_ok=True)
     source = project_root / "nydeli-clean.png"
 
     shutil.copy2(
@@ -1460,6 +1468,8 @@ def test_png_artwork_with_hole_builds_complete_3mf(
     assert fixture_source.is_file(), f"Acceptance artwork does not exist: {fixture_source}"
 
     project_root = tmp_path
+    (project_root / "originals").mkdir(exist_ok=True)
+    (project_root / "artifacts").mkdir(exist_ok=True)
     source = project_root / "nydeli-clean.png"
 
     shutil.copy2(

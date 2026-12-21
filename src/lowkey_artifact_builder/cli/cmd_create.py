@@ -26,18 +26,19 @@ from pathlib import Path
 
 import click
 
+from lowkey_artifact_builder.cli.context import LegacyContextCommand, require_legacy_intake
 from lowkey_artifact_builder.cli.display import (
     console,
     display_create_status,
 )
-from lowkey_artifact_builder.config import list_artifacts
+from lowkey_artifact_builder.config import ConfigError, artifact_config_path, list_artifacts
 
 # =========================================================
 # CLI
 # =========================================================
 
 
-@click.command("create")
+@click.command("create", cls=LegacyContextCommand)
 @click.option(
     "--artifact-id",
     type=str,
@@ -134,6 +135,7 @@ def _create_sourceless_artifact(
         artifact_id,
         project_root=project_root,
     )
+    require_legacy_intake(project_root)
 
     originals_dir = project_root / "originals"
     originals_dir.mkdir(
@@ -287,6 +289,7 @@ def _preflight_source_intake(
     duplicate_sources: list[Path] = []
 
     for artifact_id, source_path in requests:
+        _validate_intake_id(artifact_id, project_root)
         identity = artifact_id.casefold()
 
         previous_source = proposed_ids.get(identity)
@@ -354,6 +357,13 @@ def _preflight_source_intake(
     return new_requests, duplicate_sources
 
 
+def _validate_intake_id(artifact_id: str, project_root: Path) -> None:
+    try:
+        artifact_config_path(artifact_id, project_root=project_root)
+    except ConfigError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+
 def _preflight_artifact_identity(
     artifact_id: str,
     *,
@@ -366,6 +376,7 @@ def _preflight_artifact_identity(
     case-insensitive Artifact identity namespace.
     """
 
+    _validate_intake_id(artifact_id, project_root)
     identity = artifact_id.casefold()
 
     for registration in _discover_registrations(project_root):
@@ -393,6 +404,7 @@ def _preserve_intake_original(
     of the incoming filename spelling.
     """
 
+    require_legacy_intake(project_root)
     originals_dir = project_root / "originals"
     originals_dir.mkdir(
         parents=True,

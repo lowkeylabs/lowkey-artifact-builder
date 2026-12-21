@@ -15,6 +15,7 @@ from .cmd_clean import cli as cmd_clean
 from .cmd_color import cli as cmd_color
 from .cmd_config import cli as cmd_config
 from .cmd_create import cli as cmd_create
+from .cmd_init import cli as cmd_init
 from .cmd_show import cli as cmd_show
 
 logger = get_logger(__name__)
@@ -152,6 +153,7 @@ cli.add_command(cmd_config, name="config")
 cli.add_command(cmd_build, name="build")
 cli.add_command(cmd_color, name="colors")
 cli.add_command(cmd_create, name="create")
+cli.add_command(cmd_init, name="init")
 
 cli.add_command(cmd_show, name="show")
 cli.add_command(cmd_clean, name="clean")

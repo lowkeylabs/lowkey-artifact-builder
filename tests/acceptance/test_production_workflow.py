@@ -50,6 +50,8 @@ def _install_source(
 
     assert fixture_source.is_file(), f"Acceptance artwork does not exist: {fixture_source}"
 
+    (project_root / "originals").mkdir(exist_ok=True)
+    (project_root / "artifacts").mkdir(exist_ok=True)
     source = project_root / "nydeli-clean.png"
 
     shutil.copy2(

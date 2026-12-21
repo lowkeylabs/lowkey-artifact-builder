@@ -25,6 +25,7 @@ from lowkey_artifact_builder.application import (
     inspect_artifact_manufacturing,
     inspect_workspace_manufacturing,
 )
+from lowkey_artifact_builder.cli.context import LegacyContextCommand
 from lowkey_artifact_builder.config import (
     ConfigError,
 )
@@ -34,7 +35,7 @@ from lowkey_artifact_builder.config import (
 # =========================================================
 
 
-@click.command("show")
+@click.command("show", cls=LegacyContextCommand)
 @click.argument(
     "artifact_ids",
     nargs=-1,

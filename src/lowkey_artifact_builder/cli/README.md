@@ -97,6 +97,21 @@ from its Library root. An explicit conflicting ID or a Library-wide selector
 in a focused context is rejected rather than expanding the scope.
 Output paths must be resolvable from the operator's current directory.
 
+### Phase 7.0.1 transition
+
+`artifact init` establishes the version-1 Library marker only. It is
+idempotent and rejects conflicting, malformed, nested and legacy contexts.
+In a Git working tree it warns and prompts; `artifact init --allow-git`
+explicitly acknowledges the warning for noninteractive use.
+
+Existing recognized legacy Libraries continue to use their existing commands.
+An unknown directory may still report read-only empty status or reject invalid
+intake, but CREATE and other mutating commands cannot implicitly establish the
+legacy directory layout. Until Artifact-local paths and context-aware command
+routing are implemented, the existing commands reject new flat Library and
+standalone Artifact contexts rather than applying legacy paths to them.
+INIT does not migrate or create an Artifact.
+
 ## Presentation
 
 The CLI presents information needed for operator decisions rather than

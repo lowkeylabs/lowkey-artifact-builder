@@ -74,6 +74,7 @@ def _install_plans(
 
 
 def test_build_command_delegates_artifact_execution_to_engine(
+    legacy_cli_root: None,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -153,6 +154,7 @@ def test_build_command_does_not_expose_lower_level_build_executors() -> None:
 
 
 def test_build_command_supplies_event_sink_to_artifact_execution(
+    legacy_cli_root: None,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

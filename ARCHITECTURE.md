@@ -920,10 +920,28 @@ A Library discovers only its immediate valid Artifact children. Unrelated
 files and directories are not managed. Ambiguous, nested or malformed managed
 contexts must be diagnosed; symlinks or path traversal must not escape scope.
 
+The Library marker is a regular, non-symlink TOML file named
+`.artifact-library.toml` containing exactly `schema_version = 1`. A valid
+Artifact marker is a structurally valid `artifact.toml`; it may be source-less
+or partially configured. When present, source and original paths must be
+Artifact-relative and cannot traverse outside the Artifact directory. Identity
+does not require realization resolution or generated Products. Artifact IDs
+are derived from directory names and must be unique without regard to case.
+
+During legacy compatibility, a recognized old Library has a preserved
+registration (`.png`, `.jpg`, `.jpeg`, `.svg`, or `.artifact`), an
+Artifact configuration under `artifacts/<id>/`, or an explicitly prepared
+pair of `originals/` and `artifacts/` directories. An isolated empty directory
+with either name is not evidence of ownership. Legacy recognition does not
+validate or migrate existing configurations. Conflicting marker and layout
+evidence is an error.
+
 INIT explicitly creates a Library in the current directory and is idempotent
 for an existing valid Library. It does not manufacture Products, create
 Artifact directories, or initialize a Library within an Artifact or another
-Library. CREATE from a Library root registers a new immediate child Artifact;
+Library. It does not implicitly adopt existing standalone Artifact directories.
+Initialization inside a Git working tree requires a warning and explicit
+operator acknowledgment. CREATE from a Library root registers a new immediate child Artifact;
 CREATE with an explicit source from an otherwise unrecognized directory may
 establish the current directory as a standalone Artifact only after explicit
 operator acknowledgment. Unknown or malformed contexts must not be silently

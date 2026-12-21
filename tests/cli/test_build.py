@@ -47,6 +47,7 @@ def _invoke(
 
 
 def test_build_artifact_executes_each_effective_realization(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -121,6 +122,7 @@ def test_build_artifact_executes_each_effective_realization(
 
 
 def test_build_multiple_artifacts_executes_effective_realizations_in_argument_order(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -190,6 +192,7 @@ def test_build_multiple_artifacts_executes_effective_realizations_in_argument_or
 
 
 def test_build_artifact_dry_run_plans_each_effective_realization(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -284,6 +287,7 @@ def test_build_artifact_dry_run_plans_each_effective_realization(
 
 
 def test_build_passes_project_root(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -334,6 +338,7 @@ def test_build_passes_project_root(
 
 
 def test_build_dry_run_prepares_plan_before_display(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -413,6 +418,7 @@ def test_build_dry_run_prepares_plan_before_display(
 
 
 def test_build_plan_error_is_reported(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -445,6 +451,7 @@ def test_build_plan_error_is_reported(
 
 
 def test_build_dry_run_configuration_error_is_reported_before_display(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -497,6 +504,7 @@ def test_build_dry_run_configuration_error_is_reported_before_display(
 
 
 def test_build_execution_error_is_reported(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -535,6 +543,7 @@ def test_build_execution_error_is_reported(
 
 
 def test_build_artifact_accepts_selected_realization(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -593,6 +602,7 @@ def test_build_artifact_accepts_selected_realization(
 
 
 def test_build_stage_accepts_selected_realization(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -645,6 +655,7 @@ def test_build_stage_accepts_selected_realization(
 
 
 def test_build_realization_executes_across_project_artifacts(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -710,6 +721,7 @@ def test_build_realization_executes_across_project_artifacts(
 
 
 def test_build_all_executes_effective_realizations_across_project(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -803,6 +815,7 @@ def test_build_all_executes_effective_realizations_across_project(
 
 
 def test_build_artifact_realization_rebuilds_selected_scope(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -848,6 +861,7 @@ def test_build_artifact_realization_rebuilds_selected_scope(
 
 
 def test_build_artifact_rebuilds_all_effective_realizations(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -910,6 +924,7 @@ def test_build_artifact_rebuilds_all_effective_realizations(
 
 
 def test_build_realization_rebuilds_across_project_artifacts(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -968,6 +983,7 @@ def test_build_realization_rebuilds_across_project_artifacts(
 
 
 def test_rebuild_all_rebuilds_effective_realizations_across_project(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1042,6 +1058,7 @@ def test_rebuild_all_rebuilds_effective_realizations_across_project(
 
 
 def test_build_all_rejects_rebuild_all(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1093,6 +1110,7 @@ def test_build_all_rejects_rebuild_all(
 
 
 def test_bare_rebuild_does_not_imply_project_wide_scope(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1145,6 +1163,7 @@ def test_bare_rebuild_does_not_imply_project_wide_scope(
 
 
 def test_build_all_rejects_artifact_scope(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1178,6 +1197,7 @@ def test_build_all_rejects_artifact_scope(
 
 
 def test_rebuild_all_rejects_artifact_scope(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1209,6 +1229,7 @@ def test_rebuild_all_rejects_artifact_scope(
 
 
 def test_build_all_rejects_realization_scope(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1248,6 +1269,7 @@ def test_build_all_rejects_realization_scope(
 
 
 def test_rebuild_all_rejects_realization_scope(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1284,7 +1306,7 @@ def test_rebuild_all_rejects_realization_scope(
     assert rebuilt is False
 
 
-def test_build_rejects_variant_option() -> None:
+def test_build_rejects_variant_option(legacy_cli_root: None) -> None:
     """
     Variant selection is not a normal build execution coordinate.
     """
@@ -1299,7 +1321,7 @@ def test_build_rejects_variant_option() -> None:
     assert "No such option '--variant'" in result.output
 
 
-def test_build_rejects_all_variants_option() -> None:
+def test_build_rejects_all_variants_option(legacy_cli_root: None) -> None:
     """
     Variant enumeration is not a normal build execution coordinate.
     """
@@ -1314,6 +1336,7 @@ def test_build_rejects_all_variants_option() -> None:
 
 
 def test_build_realization_continues_after_independent_artifact_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1382,6 +1405,7 @@ def test_build_realization_continues_after_independent_artifact_failure(
 
 
 def test_build_realization_reports_each_independent_artifact_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1438,6 +1462,7 @@ def test_build_realization_reports_each_independent_artifact_failure(
 
 
 def test_build_realization_dry_run_continues_after_independent_artifact_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1521,6 +1546,7 @@ def test_build_realization_dry_run_continues_after_independent_artifact_failure(
 
 
 def test_build_artifact_continues_after_independent_realization_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1597,6 +1623,7 @@ def test_build_artifact_continues_after_independent_realization_failure(
 
 
 def test_build_artifact_reports_each_independent_realization_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1661,6 +1688,7 @@ def test_build_artifact_reports_each_independent_realization_failure(
 
 
 def test_build_artifacts_continue_after_realization_failure_in_prior_artifact(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1737,6 +1765,7 @@ def test_build_artifacts_continue_after_realization_failure_in_prior_artifact(
 
 
 def test_rebuild_realization_continues_after_independent_artifact_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1798,6 +1827,7 @@ def test_rebuild_realization_continues_after_independent_artifact_failure(
 
 
 def test_rebuild_realization_reports_each_independent_artifact_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1847,6 +1877,7 @@ def test_rebuild_realization_reports_each_independent_artifact_failure(
 
 
 def test_rebuild_artifact_continues_after_independent_realization_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1916,6 +1947,7 @@ def test_rebuild_artifact_continues_after_independent_realization_failure(
 
 
 def test_rebuild_artifact_reports_each_independent_realization_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1973,6 +2005,7 @@ def test_rebuild_artifact_reports_each_independent_realization_failure(
 
 
 def test_rebuild_all_continues_after_independent_realization_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -2066,6 +2099,7 @@ def test_rebuild_all_continues_after_independent_realization_failure(
 
 
 def test_rebuild_all_continues_after_artifact_realization_discovery_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -2150,7 +2184,7 @@ def test_rebuild_all_continues_after_artifact_realization_discovery_failure(
     assert "smith-dog configuration failed" in result.output
 
 
-def test_build_all_rejects_rebuild() -> None:
+def test_build_all_rejects_rebuild(legacy_cli_root: None) -> None:
     """
     Project-wide incremental build and narrowed rebuild are distinct modes.
     """
@@ -2164,7 +2198,7 @@ def test_build_all_rejects_rebuild() -> None:
     assert "--build-all and --rebuild cannot be used together." in result.output
 
 
-def test_rebuild_all_rejects_rebuild() -> None:
+def test_rebuild_all_rejects_rebuild(legacy_cli_root: None) -> None:
     """
     Project-wide rebuild and narrowed rebuild cannot be requested together.
     """
@@ -2179,6 +2213,7 @@ def test_rebuild_all_rejects_rebuild() -> None:
 
 
 def test_build_requested_realization_does_not_fall_back_to_available_realization(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -2257,7 +2292,7 @@ def test_build_requested_realization_does_not_fall_back_to_available_realization
     ) in result.output
 
 
-def test_build_all_rejects_stage_execution() -> None:
+def test_build_all_rejects_stage_execution(legacy_cli_root: None) -> None:
     """
     Project-wide incremental build cannot be combined with independent
     stage execution.
@@ -2273,7 +2308,7 @@ def test_build_all_rejects_stage_execution() -> None:
     assert "--build-all cannot be combined with --stage." in result.output
 
 
-def test_rebuild_all_rejects_stage_execution() -> None:
+def test_rebuild_all_rejects_stage_execution(legacy_cli_root: None) -> None:
     """
     Project-wide rebuild cannot be combined with independent stage
     execution.
@@ -2289,7 +2324,7 @@ def test_rebuild_all_rejects_stage_execution() -> None:
     assert "--rebuild-all cannot be combined with --stage." in result.output
 
 
-def test_rebuild_rejects_stage_execution() -> None:
+def test_rebuild_rejects_stage_execution(legacy_cli_root: None) -> None:
     """
     Narrowed rebuild cannot be combined with independent stage execution.
     """
@@ -2305,7 +2340,7 @@ def test_rebuild_rejects_stage_execution() -> None:
     assert "--rebuild cannot be combined with --stage." in result.output
 
 
-def test_realization_rebuild_rejects_stage_execution() -> None:
+def test_realization_rebuild_rejects_stage_execution(legacy_cli_root: None) -> None:
     """
     Realization-scoped rebuild cannot be combined with independent
     stage execution.
@@ -2324,7 +2359,7 @@ def test_realization_rebuild_rejects_stage_execution() -> None:
     assert "--rebuild cannot be combined with --stage." in result.output
 
 
-def test_rebuild_rejects_dry_run() -> None:
+def test_rebuild_rejects_dry_run(legacy_cli_root: None) -> None:
     """
     Narrowed rebuild must not silently perform work when --dry-run is
     requested.
@@ -2340,7 +2375,7 @@ def test_rebuild_rejects_dry_run() -> None:
     assert "--rebuild cannot be combined with --dry-run." in result.output
 
 
-def test_realization_rebuild_rejects_dry_run() -> None:
+def test_realization_rebuild_rejects_dry_run(legacy_cli_root: None) -> None:
     """
     Realization-scoped rebuild must not silently perform work when
     --dry-run is requested.
@@ -2358,7 +2393,7 @@ def test_realization_rebuild_rejects_dry_run() -> None:
     assert "--rebuild cannot be combined with --dry-run." in result.output
 
 
-def test_rebuild_all_rejects_dry_run() -> None:
+def test_rebuild_all_rejects_dry_run(legacy_cli_root: None) -> None:
     """
     Project-wide rebuild must not silently perform work when --dry-run is
     requested.
@@ -2373,7 +2408,7 @@ def test_rebuild_all_rejects_dry_run() -> None:
     assert "--rebuild-all cannot be combined with --dry-run." in result.output
 
 
-def test_bare_dry_run_requires_build_scope() -> None:
+def test_bare_dry_run_requires_build_scope(legacy_cli_root: None) -> None:
     """
     Dry-run describes planned execution and must not silently become
     the bare project-status operation.
@@ -2388,6 +2423,7 @@ def test_bare_dry_run_requires_build_scope() -> None:
 
 
 def test_build_materialization_failure_does_not_enter_realization_execution(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:

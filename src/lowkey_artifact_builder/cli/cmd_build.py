@@ -26,6 +26,7 @@ from lowkey_artifact_builder.cli.bindings import (
     parse_parameter_bindings,
     parse_path_bindings,
 )
+from lowkey_artifact_builder.cli.context import LegacyContextCommand
 from lowkey_artifact_builder.cli.display import (
     display_build_plan,
 )
@@ -66,7 +67,7 @@ class _ProductKwargs(TypedDict, total=False):
 DEFAULT_MANUFACTURING_PRODUCT = "svg"
 
 
-@click.command("build")
+@click.command("build", cls=LegacyContextCommand)
 @click.pass_context
 @click.argument(
     "artifact_ids",

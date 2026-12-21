@@ -297,6 +297,7 @@ def test_config_rejects_unknown_realization(
 
 
 def test_config_updates_existing_realization_parameters(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -363,7 +364,7 @@ def test_config_updates_existing_realization_parameters(
     ]
 
 
-def test_config_realization_parameters_require_realization() -> None:
+def test_config_realization_parameters_require_realization(legacy_cli_root: None) -> None:
     """
     Realization parameter customization requires an explicit
     Realization coordinate.
@@ -380,6 +381,7 @@ def test_config_realization_parameters_require_realization() -> None:
 
 
 def test_config_parameters_do_not_create_unknown_realization(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -426,6 +428,7 @@ def test_config_parameters_do_not_create_unknown_realization(
 
 
 def test_config_create_named_realization(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -488,6 +491,7 @@ def test_config_create_named_realization(
 
 
 def test_config_create_realization_requires_variant(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -517,6 +521,7 @@ def test_config_create_realization_requires_variant(
 
 
 def test_config_create_realization_across_all_artifacts(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -571,6 +576,7 @@ def test_config_create_realization_across_all_artifacts(
 
 
 def test_config_customizes_realization_across_all_artifacts(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """

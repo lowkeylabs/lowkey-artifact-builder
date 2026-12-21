@@ -1063,6 +1063,7 @@ def test_shape_artwork_analysis_uses_bound_artwork_dependency(
     ),
 )
 def test_colors_accepts_supported_recolor_selections(
+    legacy_cli_root: None,
     monkeypatch,
     recolor: str,
 ) -> None:
@@ -1134,7 +1135,7 @@ def test_colors_accepts_supported_recolor_selections(
     ]
 
 
-def test_colors_rejects_catalog_as_recolor_selection() -> None:
+def test_colors_rejects_catalog_as_recolor_selection(legacy_cli_root: None) -> None:
     """
     Catalog color analysis is advisory and cannot be selected for recoloring.
     """
@@ -1151,7 +1152,7 @@ def test_colors_rejects_catalog_as_recolor_selection() -> None:
     assert "catalog" in result.output
 
 
-def test_colors_rejects_unknown_recolor_selection() -> None:
+def test_colors_rejects_unknown_recolor_selection(legacy_cli_root: None) -> None:
     """
     Recolor accepts only the explicitly supported operator selections.
     """
@@ -1168,7 +1169,7 @@ def test_colors_rejects_unknown_recolor_selection() -> None:
     assert "unknown" in result.output
 
 
-def test_colors_rejects_reset_all_realizations_with_realization() -> None:
+def test_colors_rejects_reset_all_realizations_with_realization(legacy_cli_root: None) -> None:
     """
     reset-all-realizations cannot be combined with one selected Realization.
     """
@@ -1667,6 +1668,7 @@ def test_shape_artwork_color_analysis_requires_build_when_vector_requires_produc
 
 
 def test_colors_translates_expected_recolor_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -1905,6 +1907,7 @@ def test_prepare_artifact_recolor_does_not_classify_unexpected_runtime_failure(
 
 
 def test_colors_translates_printer_color_reconciliation_failure(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """

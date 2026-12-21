@@ -44,6 +44,7 @@ def _invoke(
 
 
 def test_build_stage_executes_requested_stage(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -107,6 +108,7 @@ def test_build_stage_executes_requested_stage(
 
 
 def test_build_stage_passes_project_root(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -159,6 +161,7 @@ def test_build_stage_passes_project_root(
 
 
 def test_build_stage_passes_realization(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -213,6 +216,7 @@ def test_build_stage_passes_realization(
 
 
 def test_build_stage_does_not_create_artifact_build_plans(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -248,6 +252,7 @@ def test_build_stage_does_not_create_artifact_build_plans(
 
 
 def test_build_stage_does_not_execute_artifact_build(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -288,6 +293,7 @@ def test_build_stage_does_not_execute_artifact_build(
 
 
 def test_build_stage_rejects_multiple_artifacts(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -314,6 +320,7 @@ def test_build_stage_rejects_multiple_artifacts(
 
 
 def test_build_stage_rejects_dry_run(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -339,7 +346,7 @@ def test_build_stage_rejects_dry_run(
     assert "dry-run" in result.output.lower()
 
 
-def test_build_input_requires_stage() -> None:
+def test_build_input_requires_stage(legacy_cli_root: None) -> None:
     """
     Explicit input bindings belong to independent stage execution.
     """
@@ -355,7 +362,7 @@ def test_build_input_requires_stage() -> None:
     assert "stage" in result.output.lower()
 
 
-def test_build_parameter_requires_stage() -> None:
+def test_build_parameter_requires_stage(legacy_cli_root: None) -> None:
     """
     Explicit parameter bindings belong to independent stage execution.
     """
@@ -371,7 +378,7 @@ def test_build_parameter_requires_stage() -> None:
     assert "stage" in result.output.lower()
 
 
-def test_build_output_requires_stage() -> None:
+def test_build_output_requires_stage(legacy_cli_root: None) -> None:
     """
     Explicit output bindings belong to independent stage execution.
     """
@@ -393,6 +400,7 @@ def test_build_output_requires_stage() -> None:
 
 
 def test_build_stage_input_failure_is_reported(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -423,6 +431,7 @@ def test_build_stage_input_failure_is_reported(
 
 
 def test_build_stage_context_failure_is_reported(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -453,6 +462,7 @@ def test_build_stage_context_failure_is_reported(
 
 
 def test_build_stage_execution_failure_is_reported(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -488,6 +498,7 @@ def test_build_stage_execution_failure_is_reported(
 
 
 def test_build_stage_passes_input_bindings(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -537,6 +548,7 @@ def test_build_stage_passes_input_bindings(
 
 
 def test_build_stage_passes_parameter_bindings(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -581,6 +593,7 @@ def test_build_stage_passes_parameter_bindings(
 
 
 def test_build_stage_passes_output_bindings(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -630,6 +643,7 @@ def test_build_stage_passes_output_bindings(
 
 
 def test_build_stage_passes_all_binding_types(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -695,6 +709,7 @@ def test_build_stage_passes_all_binding_types(
 
 
 def test_build_stage_accepts_repeated_bindings(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -766,6 +781,7 @@ def test_build_stage_accepts_repeated_bindings(
 
 
 def test_build_stage_without_bindings_passes_none(
+    legacy_cli_root: None,
     monkeypatch,
 ) -> None:
     """
@@ -818,7 +834,7 @@ def test_build_stage_without_bindings_passes_none(
 # =========================================================
 
 
-def test_build_stage_reports_invalid_input_binding() -> None:
+def test_build_stage_reports_invalid_input_binding(legacy_cli_root: None) -> None:
     """
     Invalid input binding syntax is presented as a CLI error.
     """
@@ -835,7 +851,7 @@ def test_build_stage_reports_invalid_input_binding() -> None:
     assert "name=path" in result.output.lower()
 
 
-def test_build_stage_reports_invalid_parameter_binding() -> None:
+def test_build_stage_reports_invalid_parameter_binding(legacy_cli_root: None) -> None:
     """
     Invalid parameter binding syntax is presented as a CLI error.
     """
@@ -852,7 +868,7 @@ def test_build_stage_reports_invalid_parameter_binding() -> None:
     assert "name=value" in result.output.lower()
 
 
-def test_build_stage_reports_duplicate_output_binding() -> None:
+def test_build_stage_reports_duplicate_output_binding(legacy_cli_root: None) -> None:
     """
     Duplicate output bindings are presented as a CLI error.
     """

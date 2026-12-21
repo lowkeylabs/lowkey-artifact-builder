@@ -57,7 +57,7 @@ def test_create_rejects_multiple_explicit_artifact_ids() -> None:
 
 
 def test_create_explicit_artifacts_with_identical_content_remain_distinct(
-    monkeypatch, tmp_path: Path
+    legacy_cli_root: None, monkeypatch, tmp_path: Path
 ) -> None:
     """
     Explicit Artifact identity is authoritative.
@@ -78,7 +78,7 @@ def test_create_explicit_artifacts_with_identical_content_remain_distinct(
     assert (tmp_path / "originals" / "smith-dog.png").read_bytes() == b"shared artwork"
     assert not first_source.exists()
     assert not second_source.exists()
-    assert not (tmp_path / "artifacts").exists()
+    assert not list((tmp_path / "artifacts").iterdir())
 
 
 def test_create_batch_recognizes_verified_duplicate_from_originals(
@@ -300,7 +300,7 @@ def test_create_batch_rejects_case_insensitive_conflict_inside_originals_registr
 
 
 def test_create_batch_preserves_intake_source_when_original_preservation_fails(
-    monkeypatch, tmp_path: Path
+    legacy_cli_root: None, monkeypatch, tmp_path: Path
 ) -> None:
     """
     A runtime failure while preserving an original must not destroy the
@@ -321,10 +321,11 @@ def test_create_batch_preserves_intake_source_when_original_preservation_fails(
     assert "simulated preservation failure" in result.output
     assert source.read_bytes() == content
     assert not (tmp_path / "originals" / "dog.png").exists()
-    assert not (tmp_path / "artifacts").exists()
+    assert not list((tmp_path / "artifacts").iterdir())
 
 
 def test_create_svg_source_preserves_native_format_through_materialization(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -365,7 +366,7 @@ def test_create_svg_source_preserves_native_format_through_materialization(
     assert original.read_bytes() == content
     assert not source.exists()
     assert not (tmp_path / "originals" / "ornament.png").exists()
-    assert not (tmp_path / "artifacts").exists()
+    assert not list((tmp_path / "artifacts").iterdir())
 
     artifacts = discover_artifacts(project_root=tmp_path)
     registered = next(artifact for artifact in artifacts if artifact.artifact_id == "ornament")

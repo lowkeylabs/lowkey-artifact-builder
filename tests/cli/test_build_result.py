@@ -33,6 +33,9 @@ from lowkey_artifact_builder.engine import (
     ProductStateEvent,
 )
 
+pytestmark = pytest.mark.usefixtures("legacy_cli_root")
+
+
 # =========================================================
 # Helpers
 # =========================================================

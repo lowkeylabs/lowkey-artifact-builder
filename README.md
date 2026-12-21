@@ -20,9 +20,9 @@ See [CHANGEPLAN.md](CHANGEPLAN.md) for remaining work and [FUTURE.md](FUTURE.md)
 
 ## Typical workflow
 
-**Current implementation (before Phase 7.0):** use a private manufacturing
-working directory separate from the LAB source repository and the public Studio
-notebook. Place customer artwork in that working directory and register it:
+**Current implementation (Phase 7.0.1):** continue using an existing recognized
+legacy manufacturing Library separate from the LAB source repository and
+public Studio notebook. Place customer artwork in that Library and register it:
 
 ```bash
 artifact create --source smith-dog.png
@@ -46,13 +46,16 @@ The two Product requests are alternatives according to the manufacturing require
 
 Use `artifact build --build-all` to bring all effective Realizations up to date. The CLI also provides inspection, configuration, color analysis, and maintenance commands. See the [CLI README](src/lowkey_artifact_builder/cli/README.md) for command contracts and examples, or run `artifact --help`.
 
-### Target workflow — Phase 7.0
+### Target workflow — remaining Phase 7.0
 
 The next architecture uses flat, explicitly initialized Artifact Libraries
 and standalone Artifacts with identical internal layouts. Each Artifact owns
 its original artwork, working source, annotated configuration and Products.
-The following commands describe the target after Phase 7.0 is implemented,
-not current HEAD behavior:
+The `artifact init` command now creates the Library marker explicitly; it does
+not migrate an existing legacy Library. CREATE no longer bootstraps an
+unrecognized directory into the old layout. The following complete workflow
+requires the remaining Phase 7.0 slices; the CREATE and focused BUILD commands
+shown here are not yet implemented:
 
 ```bash
 mkdir leonard-coasters

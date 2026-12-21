@@ -14,6 +14,7 @@ from pathlib import Path
 
 import click
 
+from lowkey_artifact_builder.cli.context import LegacyContextCommand
 from lowkey_artifact_builder.config import (
     ConfigError,
     clean_artifact,
@@ -27,7 +28,7 @@ from lowkey_artifact_builder.config import (
 # =========================================================
 
 
-@click.command("clean")
+@click.command("clean", cls=LegacyContextCommand)
 @click.argument(
     "artifact_ids",
     nargs=-1,

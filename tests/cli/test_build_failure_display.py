@@ -19,6 +19,9 @@ from lowkey_artifact_builder.engine import (
     ExecutionEvent,
 )
 
+pytestmark = pytest.mark.usefixtures("legacy_cli_root")
+
+
 # =========================================================
 # Helpers
 # =========================================================
@@ -163,6 +166,7 @@ def test_failed_build_does_not_narrate_execution_lifecycle(
     )
 
     assert result.exit_code != 0
+    assert "raster execution failed" in result.output
 
     assert "Building skippy" not in result.output
     assert "Stage started: raster" not in result.output
@@ -182,6 +186,7 @@ def test_failed_build_does_not_report_successful_manufacturing_result(
     )
 
     assert result.exit_code != 0
+    assert "raster execution failed" in result.output
 
     assert "Stage completed: raster" not in result.output
     assert "Build completed: skippy" not in result.output

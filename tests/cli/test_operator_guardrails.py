@@ -170,6 +170,7 @@ def test_colors_explains_empty_workspace(
     ),
 )
 def test_explicit_missing_artifact_is_concise_operator_error(
+    legacy_cli_root: None,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     arguments: tuple[str, ...],
@@ -202,6 +203,7 @@ def test_explicit_missing_artifact_is_concise_operator_error(
 
 
 def test_colors_translates_expected_configuration_failure(
+    legacy_cli_root: None,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:

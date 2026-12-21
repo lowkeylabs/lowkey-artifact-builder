@@ -53,6 +53,8 @@ def _configure_artifact(
     source = project_root / "nydeli-clean.png"
     shutil.copy2(fixture_source, source)
 
+    (project_root / "originals").mkdir(exist_ok=True)
+    (project_root / "artifacts").mkdir(exist_ok=True)
     monkeypatch.chdir(project_root)
 
     runner = CliRunner()

@@ -18,6 +18,7 @@ from lowkey_artifact_builder.application.recolor import (
     PrinterColorReconciliationError,
     reconcile_printer_colors,
 )
+from lowkey_artifact_builder.cli.context import LegacyContextCommand
 from lowkey_artifact_builder.cli.display import (
     display_color_analysis,
 )
@@ -1613,7 +1614,7 @@ def run_colors(
 # =========================================================
 
 
-@click.command("colors")
+@click.command("colors", cls=LegacyContextCommand)
 @click.argument(
     "artifact_id",
     required=False,

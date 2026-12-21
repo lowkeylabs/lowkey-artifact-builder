@@ -277,6 +277,7 @@ def test_create_rejects_positional_artifact_id(
 
 
 def test_create_artifact_id_registers_sourceless_artifact(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -302,10 +303,11 @@ def test_create_artifact_id_registers_sourceless_artifact(
     assert marker.read_bytes() == b""
 
     assert not (tmp_path / "originals" / "dog.png").exists()
-    assert not (tmp_path / "artifacts").exists()
+    assert not list((tmp_path / "artifacts").iterdir())
 
 
 def test_create_artifact_id_is_noninteractive(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -336,6 +338,7 @@ def test_create_artifact_id_is_noninteractive(
 
 
 def test_create_source_derives_artifact_id_from_source_stem(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -364,10 +367,11 @@ def test_create_source_derives_artifact_id_from_source_stem(
 
     assert not (tmp_path / "originals" / "smith-dog.artifact").exists()
 
-    assert not (tmp_path / "artifacts").exists()
+    assert not list((tmp_path / "artifacts").iterdir())
 
 
 def test_create_artifact_id_overrides_source_stem(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -398,10 +402,11 @@ def test_create_artifact_id_overrides_source_stem(
     assert not (tmp_path / "originals" / "dog.png").exists()
     assert not (tmp_path / "originals" / "skippy.artifact").exists()
 
-    assert not (tmp_path / "artifacts").exists()
+    assert not list((tmp_path / "artifacts").iterdir())
 
 
 def test_create_source_is_noninteractive(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -489,6 +494,7 @@ def test_create_source_rejects_non_png_without_mutation(
 
 
 def test_create_all_sources_registers_each_root_png(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -534,7 +540,7 @@ def test_create_all_sources_registers_each_root_png(
     assert notes.read_text() == "notes"
     assert nested_png.read_bytes() == b"house artwork"
 
-    assert not (tmp_path / "artifacts").exists()
+    assert not list((tmp_path / "artifacts").iterdir())
 
 
 def test_create_all_sources_with_empty_intake_succeeds(
@@ -558,6 +564,7 @@ def test_create_all_sources_with_empty_intake_succeeds(
 
 
 def test_create_all_sources_is_noninteractive(
+    legacy_cli_root: None,
     monkeypatch,
     tmp_path: Path,
 ) -> None:
