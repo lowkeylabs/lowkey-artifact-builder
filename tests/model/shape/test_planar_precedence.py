@@ -25,6 +25,7 @@ from lowkey_artifact_builder.model.models.artwork.svg_geometry import (
     svg_multiply,
     svg_transform_matrix,
 )
+from lowkey_artifact_builder.model.models.shape.planar import apply_precedence
 from lowkey_artifact_builder.model.models.shape.stages import extrude
 from lowkey_artifact_builder.model.models.shape.validation import VALIDATORS
 from lowkey_artifact_builder.model.validation import validate_configuration
@@ -49,21 +50,27 @@ def _artwork(root: Path) -> Path:
         )
     manifest = root / "products.json"
     manifest.write_text(
-        json.dumps({
-            "registered_extent": 100,
-            "envelope": "envelope.svg",
-            "products": [
-                {
-                    "index": index, "path": f"{name}.svg",
-                    "artifact_color": {"index": index, "rgb": dict(zip(
-                        ("red", "green", "blue"), color, strict=True
-                    ))},
-                }
-                for index, name, color in (
-                    (1, "wings", (147, 98, 38)), (2, "body", (37, 60, 82))
-                )
-            ],
-        }), encoding="utf-8"
+        json.dumps(
+            {
+                "registered_extent": 100,
+                "envelope": "envelope.svg",
+                "products": [
+                    {
+                        "index": index,
+                        "path": f"{name}.svg",
+                        "artifact_color": {
+                            "index": index,
+                            "rgb": dict(zip(("red", "green", "blue"), color, strict=True)),
+                        },
+                    }
+                    for index, name, color in (
+                        (1, "wings", (147, 98, 38)),
+                        (2, "body", (37, 60, 82)),
+                    )
+                ],
+            }
+        ),
+        encoding="utf-8",
     )
     return manifest
 
@@ -108,7 +115,8 @@ def test_wing_precedence_removes_only_occupied_ridge_geometry(tmp_path: Path) ->
         _shape(tmp_path / "reject", producer, shape_artwork_scale=1.22)
 
     composition, artifact, manifest = _shape(
-        tmp_path / "clip", producer,
+        tmp_path / "clip",
+        producer,
         shape_artwork_scale=1.22,
         shape_artwork_boundary_policy="clip",
         shape_artwork_clip_region="base",
@@ -121,9 +129,13 @@ def test_wing_precedence_removes_only_occupied_ridge_geometry(tmp_path: Path) ->
     body = _region(_component(result, "artwork-2"))
     ridge = _region(_component(result, "inner-ridge"))
     registered = ET.parse(composition).getroot()
-    radius = sum(float(_component(registered, name).attrib["r"]) for name in (
-        "inner-ridge-inner-boundary", "inner-ridge-outer-boundary"
-    )) / 2
+    radius = (
+        sum(
+            float(_component(registered, name).attrib["r"])
+            for name in ("inner-ridge-inner-boundary", "inner-ridge-outer-boundary")
+        )
+        / 2
+    )
     assert wing.covers(Point(radius, 0))
     assert not ridge.covers(Point(radius, 0))
     # The left wing's explicitly unoccupied hole preserves the underlying ridge.
@@ -152,14 +164,21 @@ def test_wing_precedence_removes_only_occupied_ridge_geometry(tmp_path: Path) ->
 
 @pytest.mark.parametrize(
     ("region", "edge"),
-    [("artwork", 0.275), ("inner-ridge", 0.3), ("border", 0.425), ("outer-ridge", 0.45), ("base", 0.5)],
+    [
+        ("artwork", 0.275),
+        ("inner-ridge", 0.3),
+        ("border", 0.425),
+        ("outer-ridge", 0.45),
+        ("base", 0.5),
+    ],
 )
 def test_clip_region_limits_actual_geometry_without_growing_blank(
     tmp_path: Path, region: str, edge: float
 ) -> None:
     producer = _artwork(tmp_path / "artwork")
     _, artifact, _ = _shape(
-        tmp_path / "shape", producer,
+        tmp_path / "shape",
+        producer,
         shape_perimeter_width=4.0,
         shape_artwork_boundary_policy="clip",
         shape_artwork_clip_region=region,
@@ -207,20 +226,21 @@ def test_decoration_instances_select_regions_independently(tmp_path: Path) -> No
 
 def test_missing_and_empty_decoration_regions_are_rejected(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="does not participate"):
-        _build(tmp_path / "missing", instances={
-            "one": {"size": 10, "clip_region": "inner-ridge"}
-        }, shape_inner_ridge_width=0.0)
+        _build(
+            tmp_path / "missing",
+            instances={"one": {"size": 10, "clip_region": "inner-ridge"}},
+            shape_inner_ridge_width=0.0,
+        )
     with pytest.raises(ValueError, match="empty"):
-        _build(tmp_path / "empty", instances={
-            "one": {"size": 10, "x": 100, "clip_region": "base"}
-        })
+        _build(tmp_path / "empty", instances={"one": {"size": 10, "x": 100, "clip_region": "base"}})
 
 
 def test_protected_qr_is_not_hidden_by_artwork(tmp_path: Path) -> None:
     producer = _artwork(tmp_path / "artwork")
     with pytest.raises(ValueError, match="protected qr-light"):
         _shape(
-            tmp_path / "shape", producer,
+            tmp_path / "shape",
+            producer,
             shape_artwork_boundary_policy="clip",
             shape_qr_payload="https://example.test",
             shape_qr_size=20.0,
@@ -229,11 +249,14 @@ def test_protected_qr_is_not_hidden_by_artwork(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.parametrize("overrides", [
-    {"shape_artwork_boundary_policy": "extend"},
-    {"shape_artwork_boundary_policy": "clip", "shape_artwork_clip_region": "unknown"},
-    {"shape_artwork_clip_region": "inner-ridge"},
-])
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"shape_artwork_boundary_policy": "extend"},
+        {"shape_artwork_boundary_policy": "clip", "shape_artwork_clip_region": "unknown"},
+        {"shape_artwork_clip_region": "inner-ridge"},
+    ],
+)
 def test_invalid_artwork_clip_configuration(tmp_path: Path, overrides: dict[str, str]) -> None:
     resolver = model_test_resolver("shape", overrides=overrides, project_root=tmp_path)
     with pytest.raises(ConfigError, match="shape_artwork_(boundary_policy|clip_region)"):
@@ -252,10 +275,38 @@ def test_protected_border_label_cannot_be_overwritten(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="protected top-border-label"):
         _shape(
-            tmp_path / "shape", producer,
+            tmp_path / "shape",
+            producer,
             shape_artwork_boundary_policy="clip",
             shape_artwork_clip_region="base",
             shape_artwork_scale=8.0,
             shape_artwork_offset_y=18.0,
             shape_top_border_label_text="TOP",
         )
+
+
+@pytest.mark.parametrize("overlap", [False, True])
+def test_namedview_does_not_participate_in_border_label_protection(overlap: bool) -> None:
+    """Inkscape metadata must neither block clipping nor hide protected glyphs."""
+    root = ET.fromstring(
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        'xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd">'
+        '<g id="structure"/>'
+        '<g id="top-border-label">'
+        '<sodipodi:namedview id="namedview1" pageopacity="0.0">'
+        '<sodipodi:guide position="0,1"/></sodipodi:namedview>'
+        '<defs/><g transform="translate(0 0.3)">'
+        '<path id="glyph" d="M-0.1 0 H0.1 V0.05 H-0.1 Z"/>'
+        '</g></g><g id="artwork">'
+        '<path d="M-0.1 0 H0.1 V0.05 H-0.1 Z"/>'
+        "</g></svg>"
+    )
+    label = _component(root, "top-border-label")
+    before = ET.tostring(label)
+    if overlap:
+        _component(root, "artwork").set("transform", "translate(0 0.3)")
+        with pytest.raises(ValueError, match="protected top-border-label"):
+            apply_precedence(root, {"artwork"})
+    else:
+        assert apply_precedence(root, {"artwork"}) == ()
+    assert ET.tostring(label) == before

@@ -13,14 +13,11 @@ from pathlib import Path
 import pytest
 
 from lowkey_artifact_builder.engine.dependency_build import execute_dependency_build
-from lowkey_artifact_builder.engine.stage import StageExecutionError
 from lowkey_artifact_builder.formats.xs_svg import read_svg_displays
 
 from .test_artwork_svg_manufacturing import (
     assert_planar_only,
     configure,
-    raster_config,
-    raster_source,
     svg_plan,
     svg_target,
 )
@@ -48,13 +45,17 @@ def test_vector_clip_reuses_producer_and_manufactures_interrupted_ridge(tmp_path
     _, artifact = svg_target(plan)
     execute_dependency_build(plan)
     baseline = ET.parse(artifact).getroot()
-    dependencies = [item.path for item in plan.planned_product_dependencies
-                    if item.product_ref.model == "artwork"]
+    dependencies = [
+        item.path
+        for item in plan.planned_product_dependencies
+        if item.product_ref.model == "artwork"
+    ]
     assert dependencies
     before = [(p.read_bytes(), p.stat().st_mtime_ns) for p in dependencies]
 
     shape.update(
-        shape_artwork_boundary_policy="clip", shape_artwork_clip_region="border",
+        shape_artwork_boundary_policy="clip",
+        shape_artwork_clip_region="border",
         shape_artwork_scale=1.6,
     )
     configure(tmp_path, source, realizations)
@@ -75,15 +76,3 @@ def test_vector_clip_reuses_producer_and_manufactures_interrupted_ridge(tmp_path
     stamp = artifact.stat().st_mtime_ns
     execute_dependency_build(svg_plan(tmp_path, "coaster"))
     assert artifact.stat().st_mtime_ns == stamp
-
-
-def test_raster_clip_is_explicitly_deferred(tmp_path: Path) -> None:
-    configure(tmp_path, raster_source(tmp_path), {
-        "artwork_default": raster_config(),
-        "coaster": {
-            "variant": "shape.coaster",
-            "shape_artwork_boundary_policy": "clip",
-        },
-    })
-    with pytest.raises(StageExecutionError, match="vector Artwork only"):
-        execute_dependency_build(svg_plan(tmp_path, "coaster"))

@@ -10,8 +10,10 @@ from pathlib import Path
 import click
 
 from lowkey_artifact_builder.application.xs import assemble_xs
+from lowkey_artifact_builder.cli.context import is_expected_stage_failure
 from lowkey_artifact_builder.config import ConfigError
 from lowkey_artifact_builder.engine import BuildError, BuildPlanError, DependencyBuildError
+from lowkey_artifact_builder.engine.stage import StageExecutionError
 from lowkey_artifact_builder.formats.xs import XSError
 from lowkey_artifact_builder.formats.xs_svg import XSRepresentationError
 from lowkey_artifact_builder.messaging import SemanticMessenger, display_path
@@ -38,9 +40,12 @@ def cli(ctx: click.Context, device: str, output: Path, selections: tuple[str, ..
         BuildPlanError,
         BuildError,
         DependencyBuildError,
+        StageExecutionError,
         XSError,
         XSRepresentationError,
         OSError,
     ) as exc:
+        if isinstance(exc, StageExecutionError) and not is_expected_stage_failure(exc):
+            raise
         raise click.ClickException(str(exc)) from exc
     messenger.message(f"Created XS: {display_path(path, project_root=Path.cwd())}")

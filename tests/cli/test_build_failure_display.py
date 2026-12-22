@@ -17,7 +17,9 @@ from lowkey_artifact_builder.cli._main import cli
 from lowkey_artifact_builder.engine import (
     BuildError,
     ExecutionEvent,
+    ExecutionPlan,
 )
+from lowkey_artifact_builder.engine.stage import StageExecutionError, StageInputError
 
 pytestmark = pytest.mark.usefixtures("legacy_cli_root")
 
@@ -193,3 +195,103 @@ def test_failed_build_does_not_report_successful_manufacturing_result(
     assert " built " not in result.output
     assert " current " not in result.output
     assert "artwork_default.3mf" not in result.output
+
+
+@pytest.mark.parametrize(
+    ("args", "operation"),
+    [
+        (("skippy", "--realization", "shape_coaster"), "execute_artifact_build"),
+        (("skippy", "--realization", "shape_coaster", "--rebuild"), "rebuild_artifact"),
+        (("skippy",), "execute_artifact_build"),
+        (("skippy", "--rebuild"), "rebuild_artifact"),
+        (("--build-all",), "execute_artifact_build"),
+        (("--rebuild-all",), "rebuild_artifact"),
+        (
+            ("skippy", "--realization", "shape_coaster", "--stage", "compose"),
+            "execute_artifact_stage",
+        ),
+    ],
+)
+def test_stage_value_rejection_is_concise(
+    monkeypatch: pytest.MonkeyPatch,
+    args: tuple[str, ...],
+    operation: str,
+) -> None:
+    """Expected Stage validation failures follow the ordinary CLI error path."""
+
+    def fail(*args: object, **kwargs: object) -> None:
+        try:
+            raise ValueError("Selected planar clipping region 'border' does not participate.")
+        except ValueError as exc:
+            raise StageExecutionError(
+                f"Stage 'compose' failed for artifact 'skippy': {exc}"
+            ) from exc
+
+    monkeypatch.setattr(cmd_build, "materialize_artifact", lambda *a, **kw: None)
+    monkeypatch.setattr(cmd_build, "list_artifacts", lambda *a, **kw: ("skippy",))
+    monkeypatch.setattr(cmd_build, "get_realization_names", lambda *a, **kw: ("shape_coaster",))
+    monkeypatch.setattr(cmd_build, operation, fail)
+    result = CliRunner().invoke(cli, ["build", *args])
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit)
+    assert "Error: Stage 'compose' failed for artifact 'skippy':" in result.output
+    assert (
+        result.output.count("Selected planar clipping region 'border' does not participate.") == 1
+    )
+    assert "Traceback" not in result.output
+
+
+def test_bulk_build_continues_after_expected_stage_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[str] = []
+
+    def execute(
+        artifact_id: str, *, realization: str, **kwargs: object
+    ) -> tuple[ExecutionPlan, ...]:
+        seen.append(realization)
+        if realization == "shape_coaster":
+            try:
+                raise ValueError("Planar foreground overlaps protected top-border-label geometry.")
+            except ValueError as exc:
+                raise StageExecutionError(str(exc)) from exc
+        return ()
+
+    monkeypatch.setattr(cmd_build, "materialize_artifact", lambda *a, **kw: None)
+    monkeypatch.setattr(
+        cmd_build, "get_realization_names", lambda *a, **kw: ("shape_coaster", "artwork_default")
+    )
+    monkeypatch.setattr(cmd_build, "execute_artifact_build", execute)
+    result = CliRunner().invoke(cli, ["build", "skippy"])
+    assert result.exit_code == 1
+    assert seen == ["shape_coaster", "artwork_default"]
+    assert (
+        result.output.count("Planar foreground overlaps protected top-border-label geometry.") == 1
+    )
+
+
+def test_expected_stage_input_error_is_concise(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*args: object, **kwargs: object) -> None:
+        raise StageInputError("Stage 'compose' has invalid input(s): artwork.svg does not exist.")
+
+    monkeypatch.setattr(cmd_build, "materialize_artifact", lambda *a, **kw: None)
+    monkeypatch.setattr(cmd_build, "execute_artifact_build", fail)
+    result = CliRunner().invoke(cli, ["build", "skippy", "--realization", "shape_coaster"])
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit)
+    assert "Error: Stage 'compose' has invalid input(s)" in result.output
+
+
+def test_unexpected_stage_bug_retains_original_exception(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*args: object, **kwargs: object) -> None:
+        try:
+            raise RuntimeError("unexpected programming failure")
+        except RuntimeError as exc:
+            raise StageExecutionError("Stage 'compose' failed") from exc
+
+    monkeypatch.setattr(cmd_build, "materialize_artifact", lambda *a, **kw: None)
+    monkeypatch.setattr(cmd_build, "execute_artifact_build", fail)
+    result = CliRunner().invoke(cli, ["build", "skippy", "--realization", "shape_coaster"])
+    assert result.exit_code != 0
+    assert isinstance(result.exception, StageExecutionError)
+    assert isinstance(result.exception.__cause__, RuntimeError)

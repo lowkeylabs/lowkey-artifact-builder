@@ -30,6 +30,7 @@ from lowkey_artifact_builder.cli.context import (
     ContextCommand,
     command_project_root,
     invocation_directory,
+    is_expected_stage_failure,
 )
 from lowkey_artifact_builder.cli.display import (
     display_build_plan,
@@ -55,6 +56,7 @@ from lowkey_artifact_builder.engine import (
     rebuild_artifact,
 )
 from lowkey_artifact_builder.engine.artifact_build import ManufacturingProductUnavailable
+from lowkey_artifact_builder.engine.stage import StageExecutionError
 from lowkey_artifact_builder.messaging import (
     SemanticMessenger,
     display_path,
@@ -477,7 +479,10 @@ def _execute_realization(
             ConfigError,
             BuildPlanError,
             BuildError,
+            StageExecutionError,
         ) as exc:
+            if isinstance(exc, StageExecutionError) and not is_expected_stage_failure(exc):
+                raise
             failures.append(
                 str(exc),
             )
@@ -520,7 +525,10 @@ def _rebuild_realization(
             ConfigError,
             BuildPlanError,
             BuildError,
+            StageExecutionError,
         ) as exc:
+            if isinstance(exc, StageExecutionError) and not is_expected_stage_failure(exc):
+                raise
             failures.append(
                 str(exc),
             )
@@ -574,7 +582,10 @@ def _rebuild_realizations(
             ConfigError,
             BuildPlanError,
             BuildError,
+            StageExecutionError,
         ) as exc:
+            if isinstance(exc, StageExecutionError) and not is_expected_stage_failure(exc):
+                raise
             failures.append(
                 str(exc),
             )
@@ -679,7 +690,10 @@ def _execute_realizations(
                 ConfigError,
                 BuildPlanError,
                 BuildError,
+                StageExecutionError,
             ) as exc:
+                if isinstance(exc, StageExecutionError) and not is_expected_stage_failure(exc):
+                    raise
                 failures.append(
                     str(exc),
                 )
@@ -735,7 +749,10 @@ def _rebuild_all(
                 ConfigError,
                 BuildPlanError,
                 BuildError,
+                StageExecutionError,
             ) as exc:
+                if isinstance(exc, StageExecutionError) and not is_expected_stage_failure(exc):
+                    raise
                 failures.append(
                     str(exc),
                 )
@@ -852,7 +869,10 @@ def _execute_stage(
     except (
         BindingError,
         BuildError,
+        StageExecutionError,
     ) as exc:
+        if isinstance(exc, StageExecutionError) and not is_expected_stage_failure(exc):
+            raise
         raise click.ClickException(str(exc)) from exc
 
 

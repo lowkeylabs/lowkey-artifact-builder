@@ -11,6 +11,7 @@ import click
 
 from lowkey_artifact_builder.config import ConfigError
 from lowkey_artifact_builder.config.context import ContextKind, resolve_context
+from lowkey_artifact_builder.engine.stage import StageExecutionError, StageInputError
 
 _ROOT_KEY = "artifact.project_root"
 _DIRECTORY_KEY = "artifact.invocation_directory"
@@ -41,6 +42,16 @@ def invocation_directory(default: Path) -> Path:
     ctx = click.get_current_context(silent=True)
     directory = ctx.meta.get(_DIRECTORY_KEY) if ctx is not None else None
     return directory if isinstance(directory, Path) else default
+
+
+def is_expected_stage_failure(exc: StageExecutionError) -> bool:
+    """Identify explicit input failures and model value/configuration rejections.
+
+    The engine preserves the original exception as the cause. Do not
+    translate missing products, missing implementations, or unexpected
+    programming failures into ordinary operator errors.
+    """
+    return isinstance(exc, StageInputError) or isinstance(exc.__cause__, ValueError | ConfigError)
 
 
 class ContextCommand(click.Command):

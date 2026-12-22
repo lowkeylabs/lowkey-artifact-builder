@@ -282,8 +282,11 @@ XS limitation pending the bounded work in 10.6c.
 
 #### 10.6b — Boundary crossing, regional clipping and planar precedence
 
-**Status:** Combined RED/GREEN delivery prepared; local tests and XTS
-acceptance pending.
+**Status:** CLOSED. Operator inspected the SVG with black ridges, verified
+the intended vector interruptions and surviving hole, and confirmed
+the XS creation, load and save/reload round trip in xTool Studio.
+The implementation and corrections are committed to main at `d397232`.
+Automated test counts for this commit were not separately reported.
 
 **Delivered contract:** `shape_artwork_boundary_policy="clip"` (default
 `reject`) enables vector-only explicit clipping. `shape_artwork_clip_region`
@@ -321,22 +324,37 @@ Verify actual resulting registered paths, not only SVG appearance.
 once at composition and publish the resulting geometry with component
 identities intact.
 
-#### 10.6c — Raster/hybrid clipping and native XS acceptance, as needed
+#### 10.6c — Raster/hybrid clipping and native XS acceptance
 
-Integrate raster alpha support and hybrid page placement with the same
-region and precedence contract; consolidate with 10.6b if the implementation
-is small. Address the bounded bitmap clipping/viewport issues illustrated
-by the sunset case and any demonstrated hybrid Artwork-over-ridge example.
-Keep independent bitmap and vector processing intact. Do not broaden XS
-support beyond needed Products.
+**Status:** Combined RED/GREEN delivery prepared; local verification and
+XTS acceptance pending.
+
+**Delivered contract:** Extend existing `clip` policy and regions to
+raster and bounded hybrid Artwork, retaining the established baseline
+fitting behavior. Explicit clipping retains only whole occupied PNG
+pixel cells contained in the selected convex region. Nonzero alpha
+(including partial alpha) reserves the actual cell against lower Shape
+surface geometry, not the image page/hull; fully transparent cells leave
+lower paths intact. Native paths participate using the established
+vector boolean contract. Maintain authored bitmap/vector registration
+and order, independently editable XS displays and unchanged nominal
+CUT geometry; no internal hybrid compositing or machine setting
+inference. Reject protected-label/contact/QR intersections, empty bitmap
+results, unsupported higher-bit-depth derived resources and excessive
+fragmentation. Preserve original producer Products and exact embedded
+PNG bytes whenever neither occupied clipping nor viewport cropping is
+needed. Whole-pixel transparent-only cropping within the canonical
+viewport is allowed even with ordinary reject containment and records
+derived resource provenance. No XS adapter extension or physical
+extrusion behavior is introduced.
 
 **RED/GREEN:** Verify alpha-aware clipping and lower-precedence vector
 subtraction when actual occupied raster/hybrid Artwork crosses a ridge;
-preserve transparent corners, co-registration and untouched resources.
-Clip occupied pixels at the nominal outside boundary only when required,
-using derived registered PNG data when necessary. Check native XS records,
-actual clipped geometry, PNG provenance, component identity and dimensions.
-Reject unsupported partial-opacity/compositing or geometry cases explicitly.
+preserve transparent holes, co-registration and untouched resources.
+Clip occupied pixels using the selected region, with derived registered
+PNG data only when needed. Check native XS records, actual clipped
+geometry, PNG provenance, component identity and dimensions. Preserve
+partial-alpha samples without introducing internal hybrid compositing.
 
 ### Verification and completion
 
@@ -497,19 +515,22 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Verify Slice 10.6b (Vector clipping and planar precedence)
+## Next Action — Verify Slice 10.6c (Raster/hybrid clipping and precedence)
 
-Run focused vector-clipping tests, the applicable non-slow tests, Ruff
-and Pyright locally. Use the original synthetic
-`tests/assets/wing-precedence.svg` or an operator-owned vector angel.
-Build the baseline and an enlarged SHAPE Realization with
-`shape_artwork_boundary_policy="clip"`, `shape_artwork_clip_region="border"`
-and `shape_artwork_scale=1.25` (adjust as needed for the source). Confirm
-actual gaps in the Inner Ridge, preserved empty wing gaps, untouched
-Outer Ridge and CUT contour, independent vector editing and XS round trip.
-Then exercise explicit outer-ridge/base clipping and per-instance regions.
-Close 10.6b only after local verification; proceed to 10.6c for raster/hybrid
-and viewport limitations before Phase 11.
+Run focused raster-clipping and occupied-fit tests, existing vector
+precedence tests, applicable non-slow tests, Ruff and Pyright locally.
+Rebuild the sunset hybrid coaster using its established occupied fit and
+an enlarged clip Realization (`shape_artwork_boundary_policy="clip"`,
+`shape_artwork_clip_region="border"`, scale multiplier approximately
+1.25). Check actual interruptions in the Inner Ridge, preserved
+transparent gaps, unchanged Outer Ridge and CUT contour, registered
+layout, separate bitmap and vector processing, and XS save/reload.
+Verify explicit `base` clipping and transparent-only viewport cropping
+with a large transparent-margin raster or hybrid source (the tests
+provide synthetic fixtures). Compare original/derived PNG hashes,
+pixel window and dimensions in the composition manifest; source
+Products remain unchanged. Close Phase 10.6 only after recording
+local test and manual verification evidence. Then proceed with 11.1.
 
 ### Subsequent action — Slice 11.1 (NEEDLEPOINT technical study and specification)
 

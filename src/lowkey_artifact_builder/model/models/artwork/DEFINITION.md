@@ -180,6 +180,13 @@ holes, compositing, partitioning or laser-operation precedence. No new
 ARTWORK Stage, Product, source-processing strategy, tracing, crop or
 rasterization is required. The consuming Model owns its fitting policy.
 
+SHAPE may consume the registered bitmap for explicit pixel-cell clipping,
+alpha-aware surface precedence or transparent viewport cropping. These
+are consumer-owned operations on the registered page, not additional
+ARTWORK processing strategies. The original PNG or hybrid SVG Product
+remains unchanged; any derived embedded PNG and its provenance belong
+to the consuming canonical Product and manifest.
+
 ### Exterior Raster Background Removal
 
 The strategy identifies a confidently distinguishable exterior background

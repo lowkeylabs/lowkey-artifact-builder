@@ -13,9 +13,11 @@ import pytest
 from click.testing import CliRunner, Result
 from PIL import Image
 
+import lowkey_artifact_builder.cli.cmd_xs as cmd_xs
 from lowkey_artifact_builder.cli._main import cli
 from lowkey_artifact_builder.config import write_artifact_config
 from lowkey_artifact_builder.config.context import initialize_library
+from lowkey_artifact_builder.engine.stage import StageExecutionError
 
 
 def _invoke(*args: str) -> Result:
@@ -138,3 +140,24 @@ def test_real_raster_artwork_product_is_embedded_without_vector_or_3mf_build(
     root = config.parent / "artwork/artwork_default"
     assert not (root / "30-vector").exists()
     assert not (root / "40-extrude").exists()
+
+
+def test_xs_reports_expected_stage_rejection_without_traceback(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail(*args: object, **kwargs: object) -> None:
+        try:
+            raise ValueError("Planar foreground overlaps protected top-border-label geometry.")
+        except ValueError as exc:
+            raise StageExecutionError(f"Stage 'compose' failed: {exc}") from exc
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cmd_xs, "assemble_xs", fail)
+    result = _invoke("--device", "m2", "--output", "assembly.xs", "design:front")
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit)
+    assert "Error: Stage 'compose' failed:" in result.output
+    assert "protected top-border-label" in result.output
+    assert "Traceback" not in result.output
+    assert not (tmp_path / "assembly.xs").exists()

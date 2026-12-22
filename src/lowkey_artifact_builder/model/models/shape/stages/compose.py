@@ -69,6 +69,7 @@ from lowkey_artifact_builder.model.models.shape.qr import (
     RegisteredQR,
     compose_qr,
 )
+from lowkey_artifact_builder.model.models.shape.raster_planar import prepare_bitmap
 
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 SVG_CIRCLE = f"{{{SVG_NAMESPACE}}}circle"
@@ -637,10 +638,7 @@ def execute(
     if (has_vector or has_raster or has_hybrid) and context.resolver(
         "shape_artwork_boundary_policy"
     ) == "clip":
-        if has_raster or has_hybrid:
-            raise ValueError("Artwork boundary clipping currently supports vector Artwork only.")
-        if has_vector:
-            artwork_clip_region = str(context.resolver("shape_artwork_clip_region"))
+        artwork_clip_region = str(context.resolver("shape_artwork_clip_region"))
 
     if has_vector:
         artwork_manifest = context.input("artwork.vector.manifest")
@@ -687,6 +685,7 @@ def execute(
             offset_x=float(context.resolver("shape_artwork_offset_x")),
             offset_y=float(context.resolver("shape_artwork_offset_y")),
             scale=float(context.resolver("shape_artwork_scale")),
+            allow_crossing=artwork_clip_region is not None,
         )
 
     elif has_hybrid:
@@ -701,6 +700,7 @@ def execute(
             offset_x=float(context.resolver("shape_artwork_offset_x")),
             offset_y=float(context.resolver("shape_artwork_offset_y")),
             scale=float(context.resolver("shape_artwork_scale")),
+            allow_crossing=artwork_clip_region is not None,
         )
 
     if occupied_support is not None and artwork_transform is not None:
@@ -836,6 +836,7 @@ def execute(
     if field_layout is not None:
         svg_colors["fields"] = svg_color("shape_field_color")
 
+    bitmap_provenance: list[dict[str, object]] = []
     subtracted = _write_artifact_svg(
         artifact_output,
         fields=field_layout,
@@ -854,6 +855,7 @@ def execute(
         include_cut_contour=context.resolver("shape_svg_cut_contour"),
         include_background_fills=context.resolver("shape_svg_background_fills"),
         artwork_clip=clip_region(artwork_clip_region) if artwork_clip_region is not None else None,
+        bitmap_provenance=bitmap_provenance,
     )
 
     _write_composition_manifest(
@@ -871,6 +873,7 @@ def execute(
         occupied_bounds=placed_occupied_bounds,
         artwork_clip_region=artwork_clip_region,
         subtracted_components=subtracted,
+        bitmap_provenance=bitmap_provenance[0] if bitmap_provenance else None,
         artwork_fill=artwork_fill,
         qr=qr,
         shape_size=shape_size,
@@ -945,6 +948,7 @@ def _write_artifact_svg(
     fields: RegisteredFieldLayout | None = None,
     decorations: tuple[RegisteredDecoration, ...] = (),
     artwork_clip: BaseGeometry | None = None,
+    bitmap_provenance: list[dict[str, object]] | None = None,
 ) -> tuple[str, ...]:
     """
     Write the canonical, physically dimensioned Shape SVG.
@@ -997,6 +1001,10 @@ def _write_artifact_svg(
         root.set("width", f"{bounds.width * shape_size:g}mm")
         root.set("height", f"{bounds.height * shape_size:g}mm")
         root.set("viewBox", f"{bounds.x} {bounds.y} {bounds.width} {bounds.height}")
+
+    vx, vy, vw, vh = (float(value) for value in root.attrib["viewBox"].split())
+    viewport = (vx, vy, vx + vw, vy + vh)
+    bitmap_occupation: BaseGeometry | None = None
 
     if include_cut_contour:
         ET.SubElement(
@@ -1219,14 +1227,23 @@ def _write_artifact_svg(
             # resample, quantize, or re-encode the source image.
             encoded = base64.b64encode(raster_artwork.path.read_bytes()).decode("ascii")
 
+            # Preserve established serialization for ordinary placement;
+            # clipping/transparent cropping must use the registered precision.
+            overhang = (
+                transform.translate_x < viewport[0]
+                or transform.translate_y < viewport[1]
+                or transform.translate_x + transform.width > viewport[2]
+                or transform.translate_y + transform.height > viewport[3]
+            )
+            precision = ".17g" if artwork_clip is not None or overhang else "g"
             ET.SubElement(
                 artwork_group,
                 f"{{{SVG_NAMESPACE}}}image",
                 {
-                    "x": f"{transform.translate_x:g}",
-                    "y": f"{transform.translate_y:g}",
-                    "width": f"{transform.width:g}",
-                    "height": f"{transform.height:g}",
+                    "x": format(transform.translate_x, precision),
+                    "y": format(transform.translate_y, precision),
+                    "width": format(transform.width, precision),
+                    "height": format(transform.height, precision),
                     "preserveAspectRatio": "xMidYMid meet",
                     "href": f"data:image/png;base64,{encoded}",
                 },
@@ -1278,8 +1295,21 @@ def _write_artifact_svg(
                     fill=fill,
                 )
 
+        if raster_artwork is not None or hybrid_artwork is not None:
+            bitmap = prepare_bitmap(
+                artwork_group,
+                viewport=viewport,
+                clip=artwork_clip,
+                expected_size=(raster_artwork.width, raster_artwork.height)
+                if raster_artwork is not None
+                else None,
+            )
+            if bitmap is not None:
+                bitmap_occupation = bitmap.occupation
+                if bitmap_provenance is not None:
+                    bitmap_provenance.append(bitmap.provenance)
         if artwork_clip is not None:
-            clip_group(artwork_group, artwork_clip)
+            clip_group(artwork_group, artwork_clip, bitmap_occupation=bitmap_occupation)
 
     for decoration in decorations:
         root.append(deepcopy(decoration.group))
@@ -1339,7 +1369,11 @@ def _write_artifact_svg(
     foreground_ids = {f"decoration-{item.name}" for item in decorations if item.clip_region}
     if artwork_clip is not None:
         foreground_ids.add("artwork")
-    subtracted = apply_precedence(root, foreground_ids) if foreground_ids else ()
+    subtracted = (
+        apply_precedence(root, foreground_ids, bitmap_occupation=bitmap_occupation)
+        if foreground_ids
+        else ()
+    )
 
     ET.register_namespace("", SVG_NAMESPACE)
 
@@ -1505,6 +1539,7 @@ def _write_composition_manifest(
     occupied_bounds: RegisteredBounds | None = None,
     artwork_clip_region: str | None = None,
     subtracted_components: tuple[str, ...] = (),
+    bitmap_provenance: dict[str, object] | None = None,
     fields: RegisteredFieldLayout | None = None,
     decorations: tuple[RegisteredDecoration, ...] = (),
 ) -> None:
@@ -1606,6 +1641,9 @@ def _write_composition_manifest(
     if artwork_manifest is not None and artwork_clip_region is not None:
         artwork_manifest["boundary_policy"] = "clip"
         artwork_manifest["clip_region"] = artwork_clip_region
+
+    if artwork_manifest is not None and bitmap_provenance is not None:
+        artwork_manifest["bitmap_resource"] = bitmap_provenance
 
     if artwork_manifest is not None and occupied_bounds is not None:
         artwork_manifest["fit_mode"] = "occupied"
@@ -3538,6 +3576,7 @@ def fit_registered_raster_to_shape(
     offset_x: float = 0.0,
     offset_y: float = 0.0,
     scale: float = 1.0,
+    allow_crossing: bool = False,
 ) -> RegisteredArtworkTransform:
     """Fit a raster/hybrid page or its occupied support, retaining page dimensions."""
     if not math.isfinite(shape_size) or shape_size <= 0:
@@ -3568,7 +3607,10 @@ def fit_registered_raster_to_shape(
             offset_x=offset_x,
             offset_y=offset_y,
             scale=scale,
+            allow_crossing=allow_crossing,
         )
+        if not all(math.isfinite(v) for v in (width * transform.scale, height * transform.scale)):
+            raise ValueError("Raster or hybrid Artwork placement must be finite.")
         return RegisteredArtworkTransform(
             scale=transform.scale,
             width=width * transform.scale,
@@ -3597,7 +3639,18 @@ def fit_registered_raster_to_shape(
 
     # Validate transformed occupied support, not transparent page corners.
     # The default support is the same complete page rectangle as before.
-    if any(
+    if not all(
+        math.isfinite(v)
+        for v in (
+            adjusted_scale,
+            width * adjusted_scale,
+            height * adjusted_scale,
+            translate_x,
+            translate_y,
+        )
+    ):
+        raise ValueError("Raster or hybrid Artwork placement must be finite.")
+    if not allow_crossing and any(
         math.hypot(
             translate_x + x * adjusted_scale - placement.center_x,
             translate_y + y * adjusted_scale - placement.center_y,

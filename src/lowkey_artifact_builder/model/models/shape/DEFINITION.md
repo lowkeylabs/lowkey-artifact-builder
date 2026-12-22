@@ -818,15 +818,17 @@ All components belonging to one Artwork collection share the same
 Artwork coordinate system and receive the same transformation into
 registered Shape space.
 
-For raster Artwork, the transformation preserves the original pixel
-content, transparency, and aspect ratio without resampling the
-source image.
+For raster Artwork, the transformation preserves pixel content,
+transparency, and aspect ratio without resampling the source image.
+Intentional boundary clipping and transparent viewport cropping can
+derive a registered PNG without modifying its producer Product.
 
 By default, for hybrid Artwork, the complete registered SVG page is fitted using the
 same rectangular-page fit as raster Artwork; the original viewBox origin
 is included in the shared placement transform. All images and vectors
 receive exactly the same page transform, retaining their authored relative
-positions and order. Shape Compose copies the registered fragment without
+positions and order. Outside the explicit clipping or transparent viewport
+cropping contract, Shape Compose copies the registered fragment without
 substituting colors, separating overlapping geometry, or recomputing the
 source image.
 
@@ -889,12 +891,12 @@ raster/hybrid composition manifest. Use the placed occupied bounds as
 conservative foreground clearance for decorations and contact layout;
 they do not establish actual clipping or subtraction geometry.
 
-The physical blank, ridges, labels, cut contour, original image bytes,
+The physical blank, ridges, labels, cut contour, producer image bytes,
 original path geometry, and relative image/vector registration are
-unchanged. The full page may extend outside the SVG viewport when only
-transparent margins overhang it. The existing native XS adapter still
-rejects out-of-page display rectangles, including transparent margins;
-bounded cropping/clip support for those cases is separate work. Fitting alone neither clips occupied geometry nor changes planar precedence.
+unchanged by fitting alone. If only transparent image margins overhang
+the SVG viewport, crop those margins in whole pixel cells at composition
+as specified below. Fitting alone neither clips occupied geometry nor
+changes planar precedence.
 
 The Artwork Placement Feature provides three optional adjustments:
 
@@ -925,7 +927,7 @@ authoritative Artwork envelope and every incorporated Artwork component.
 By default the transformed Artwork must remain within the permitted interior
 placement region and respect applicable Feature clearances. Invalid
 placements are rejected rather than silently cropped, deformed, or
-automatically rescaled. Explicit vector clipping follows the contract below.
+automatically rescaled. Explicit clipping follows the contract below.
 
 Shape Compose persists the authoritative placement transformation for
 downstream consumers. No downstream stage independently recomputes
@@ -934,11 +936,11 @@ Artwork placement.
 Neutral adjustment values preserve existing placement behavior.
 
 
-### Intentional vector boundary crossing and planar precedence
+### Intentional boundary crossing and planar precedence
 
 `shape_artwork_boundary_policy` is `reject` by default; `clip` is an
 explicit SVG-only planar composition policy. It retains the same baseline
-fit, common scale and offset rules but allows the adjusted vector Artwork
+fit, common scale and offset rules but allows the adjusted Artwork
 to cross the initial placement region. `shape_artwork_clip_region` defaults
 to `artwork` and can be selected only with the clip policy:
 
@@ -962,7 +964,7 @@ their occupied area from participating Inner/Outer Ridge, Perimeter,
 Border Fill and Artwork Region Fill paths. Untouched regions retain their
 paths; fully covered paths are omitted. Reject overlap with actual border
 label glyphs, contact fields and the complete QR quiet-zone footprint.
-A disjoint QR does not require a presentation mask in vector clip mode.
+A disjoint QR does not require a presentation mask in clip mode.
 Existing conservative bounding-box obstacles for other foreground
 placement remain in force; overlapping foreground instances are not a
 general layer-order facility.
@@ -984,11 +986,78 @@ manifest identifies the canonical geometry, selected regions and
 subtracted surface identities, retains the original registered vector
 components and common transform for provenance, and does not advertise
 an unpartitioned Artwork-fill region as physical geometry in clip mode.
-The original producer Products are unchanged. Reject vector clip mode
+The original producer Products are unchanged. Reject explicit clip mode
 for physical extrusion/3MF, even if the requested placement happens not
 to overlap; default supported physical configurations remain unchanged.
-Raster/hybrid boundary clipping is explicitly unsupported until the
-alpha-aware follow-on contract; existing raster/hybrid fitting is unchanged.
+
+#### Raster and hybrid pixel-cell clipping
+
+Raster and bounded hybrid Artwork participate in the same clip-region and
+precedence policy. Default placement and the occupied-envelope fit establish
+the common transform as before. Explicit clipping permits enlargement and
+offset beyond the initial interior, then applies the selected region to both
+the native vector layer and the registered bitmap.
+
+Resolve the actual rendered image rectangle, including its authored
+`preserveAspectRatio` (none or centered meet), positive uniform ancestor
+transforms and common page placement. Each source pixel corresponds to its
+whole registered rectangular cell. For an explicit clip, retain a nonzero
+alpha pixel only if its entire cell lies in the selected convex region.
+Discard a cell crossing the boundary (set its alpha to zero); never
+resample, shift the remaining cells, scale layers independently, or use an
+SVG clip/mask. This intentionally conservative edge rule can remove up to
+a pixel of occupied geometry at the boundary. Reject nonconvex regions,
+empty remaining bitmap occupancy, unsupported transform/aspect or PNG
+resources beyond the registered subset. A derived image uses RGBA with
+samples at most eight bits; higher-depth clipping/cropping is unsupported.
+
+For precedence, every retained pixel with alpha greater than zero owns
+its entire cell, including partial-alpha antialiasing; fully transparent
+cells own nothing. This is a manufacturing-geometry policy, not an
+assumption about physical energy or visual alpha compositing. Preserve the
+retained pixel's RGB and alpha values. Combine horizontally contiguous
+occupied cells into runs and merge identical vertically adjacent runs;
+union the resulting rectangles. Do not use the page rectangle,
+bounding box or occupied support hull to remove underlying geometry.
+Reject more than 100,000 run rectangles rather than silently simplify
+fragmented occupancy. Use the union of retained pixel cells and native
+filled vector paths to subtract from the lower Shape surface paths and
+protect the label, contact and complete QR footprint. Vector color
+partition restrictions remain in force. Hybrid internal bitmap/vector
+overlap and authored order remain independently editable as previously;
+this is not a general layer-compositing or laser-processing suppression
+facility, and overlapping authored elements can both be processed in XTS.
+Do not reinterpret partial alpha as a laser power or material assignment.
+
+#### Transparent viewport cropping and resource provenance
+
+The canonical SVG physical viewport remains fixed. If the actual rendered
+bitmap rectangle extends outside the viewport, crop to the whole source
+pixel cells within the viewport. Under the default reject policy this is
+permitted only when every discarded cell is transparent; never discard
+occupied pixels implicitly. With explicit clipping, discard occupied
+cells only according to the selected region and nominal viewport. Adjust
+the displayed image origin and dimensions to its cropped pixel window,
+keeping the original pixel spacing and ancestor transforms, including a
+previously centered meet placement. This preserves co-registration with
+untouched vector paths and produces an in-page native bitmap display
+without extending the XS adapter's supported input subset.
+
+If neither occupied cells are removed nor viewport cropping is necessary,
+embed the exact original PNG bytes. Otherwise embed a derived lossless
+PNG in the canonical SVG; retain surviving RGBA samples (ancillary PNG
+metadata need not be identical). Preserve the original registered PNG or
+hybrid SVG Product and existing local source copies. In the composition
+manifest, `artwork.bitmap_resource` records the original and actual
+embedded PNG SHA-256, input/output pixel dimensions, half-open
+source pixel window [left, top, right, bottom], removed occupied pixel
+count, derived flag, registered display bounds and canonical SVG
+resource location; it is present for explicit bitmap clipping or required
+viewport cropping. The manifest's existing occupied bounds remain
+pre-clipping fit/clearance information, not a clipping polygon. The
+canonical SVG is the authoritative manufacturing geometry, and XS
+consumes the embedded resource without a new independent crop or resize.
+Existing QR-mask behavior under the default reject policy is unchanged.
 
 ## Reusable SVG Decorations
 
@@ -1007,7 +1076,7 @@ Neither invokes another Model's Stages. Decorations are SVG-only.
   with an ASCII letter and contain only letters, digits, underscore or
   hyphen. Require positive finite `size` in millimeters. Optional `x`,
   `y`, `rotation` and `color` default to zero, zero, zero and empty string.
-  Optional `clip_region` is empty by default or a region from the vector
+  Optional `clip_region` is empty by default or a region from the
   boundary-crossing contract above.
   Unrecognized keys are invalid.
 - Set both parameters together, or leave both empty to disable decorations.

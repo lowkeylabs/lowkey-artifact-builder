@@ -896,6 +896,13 @@ Python tracebacks. Unexpected invariant or programming failures should
 
 not be indiscriminately converted into ordinary operator errors.
 
+BUILD, rebuild and XS assembly report missing Stage inputs and a Stage's
+explicit value/configuration rejection as a concise diagnostic retaining
+the Stage, Artifact and cause, with a nonzero exit status. Independent
+BUILD and rebuild selections continue after these expected failures.
+Other Stage failures, such as an implementation bug or missing declared
+Product, retain their exception and traceback.
+
 ## Common workflows
 
 ### New customer artwork (PNG or SVG)
@@ -1373,11 +1380,12 @@ size, inner/outer ridges and CUT contour are unchanged.
 
 Rebuild the chosen SHAPE SVG or assemble it directly with `artifact xs`.
 If a bitmap rectangle itself extends outside the nominal SVG viewport
-(despite its transparent margins), SVG is still valid but the current XS
-writer rejects that display. Raster/hybrid actual clipping and additional
-XS viewport handling remain separate work.
+only because of transparent margins, SHAPE crops those margins to whole
+pixel cells with unchanged pixel placement. The canonical SVG embeds a
+derived PNG only when necessary, and the resulting display fits XS.
+Under ordinary containment, no occupied pixel is discarded.
 
-### Intentional vector artwork crossing
+### Intentional artwork crossing
 
 Set these on a SHAPE Realization, not on the ARTWORK producer:
 
@@ -1387,8 +1395,9 @@ shape_artwork_clip_region = "border"
 shape_artwork_scale = 1.25
 ```
 
-This example permits wings or other vector foreground details to cross the
-Inner Ridge into the border, without interrupting the Outer Ridge. Both
+This example permits wings or other foreground details (vector, raster
+or hybrid) to cross the Inner Ridge into the border, without interrupting
+the Outer Ridge. Both
 ridges must be configured if both are desired. Artwork keeps its common
 transform; the underlying ridge is actually interrupted in the occupied
 areas, and holes leave the ridge intact.
@@ -1402,9 +1411,21 @@ zone is an error. In a decoration instance table, set
 `clip_region = "border"` (or another supported region) to opt that named
 instance into the same clipping and precedence rules. Default instances
 retain previous containment. The blank size and outside CUT path never
-change. Only SVG/XS vector clipping is supported; use the default
-`reject` policy for existing 3MF Realizations. Clipping raster or hybrid
-Artwork is not yet supported.
+change. Explicit clipping supports SVG/XS only; use the default
+`reject` policy for existing 3MF Realizations.
+
+For photographic/transparent raster or hybrid Artwork, also consider
+`shape_artwork_fit_mode = "occupied"` before applying the multiplier.
+All nonzero-alpha pixels, even partially transparent edge pixels, take
+precedence over lower Shape paths; fully transparent holes preserve the
+ridge. Pixels are retained at their original scale and position, and
+whole cells crossing the selected boundary are cleared rather than
+resampled. Unclipped in-page images retain their original PNG bytes.
+Derived PNGs stay embedded in the canonical SVG with source/resource
+hashes and pixel-window provenance in the composition manifest. Hybrid
+bitmap and native vector elements remain independently selectable; the
+policy does not suppress authored overlap between those two elements
+or infer any machine settings.
 
 ## XS — native xTool Studio project assembly
 

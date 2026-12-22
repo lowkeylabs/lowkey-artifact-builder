@@ -639,7 +639,7 @@ shape_artwork_scale = 1.0
 # Transparent margins may overhang the fitting region; occupied geometry may not.
 shape_artwork_fit_mode = "registered"
 
-# "reject" preserves existing placement containment. "clip" permits vector
+# "reject" preserves existing placement containment. "clip" permits registered
 # Artwork crossing, clipping to the selected enclosed registered region.
 # The fixed nominal Shape outside boundary never changes.
 shape_artwork_boundary_policy = "reject"
