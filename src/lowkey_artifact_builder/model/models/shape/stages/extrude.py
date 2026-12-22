@@ -4997,6 +4997,11 @@ def _load_composed_artwork(
     ):
         raise ValueError("Registered Shape composition Artwork must be an object.")
 
+    if artwork.get("boundary_policy") == "clip":
+        raise ValueError(
+            "Artwork boundary clipping supports SVG only; physical extrusion is deferred."
+        )
+
     if artwork.get("representation") == "hybrid":
         raise ValueError("Hybrid Artwork cannot be extruded; request SVG manufacturing instead.")
 
@@ -5156,6 +5161,10 @@ def _load_shape_boundary(
     )
 
     root = tree.getroot()
+    if root.get("data-planar-artwork-clip") is not None:
+        raise ValueError(
+            "Artwork boundary clipping supports SVG only; physical extrusion is deferred."
+        )
     if any(element.get("id", "").startswith("decoration-") for element in root):
         raise ValueError("Reusable decorations support SVG only; physical extrusion is deferred.")
     if root.get("data-shape-geometry") == "rectangle":

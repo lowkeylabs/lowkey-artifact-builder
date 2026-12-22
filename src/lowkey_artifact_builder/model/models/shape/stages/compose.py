@@ -19,9 +19,12 @@ import json
 import math
 import shutil
 import xml.etree.ElementTree as ET
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from shapely.geometry.base import BaseGeometry
 
 from lowkey_artifact_builder.engine import StageContext
 from lowkey_artifact_builder.model.models.artwork.hybrid_svg import (
@@ -54,6 +57,11 @@ from lowkey_artifact_builder.model.models.shape.field_layout import (
     FieldBox,
     RegisteredFieldLayout,
     compose_fields,
+)
+from lowkey_artifact_builder.model.models.shape.planar import (
+    apply_precedence,
+    clip_group,
+    path_region,
 )
 from lowkey_artifact_builder.model.models.shape.qr import (
     QR_CORNER_RADIUS_MM,
@@ -625,6 +633,15 @@ def execute(
     if has_raster != has_raster_metadata:
         raise ValueError("Shape Compose requires both raster_artwork and raster_metadata inputs.")
 
+    artwork_clip_region: str | None = None
+    if (has_vector or has_raster or has_hybrid) and context.resolver(
+        "shape_artwork_boundary_policy"
+    ) == "clip":
+        if has_raster or has_hybrid:
+            raise ValueError("Artwork boundary clipping currently supports vector Artwork only.")
+        if has_vector:
+            artwork_clip_region = str(context.resolver("shape_artwork_clip_region"))
+
     if has_vector:
         artwork_manifest = context.input("artwork.vector.manifest")
 
@@ -637,13 +654,15 @@ def execute(
             offset_x=float(context.resolver("shape_artwork_offset_x")),
             offset_y=float(context.resolver("shape_artwork_offset_y")),
             scale=float(context.resolver("shape_artwork_scale")),
+            allow_crossing=artwork_clip_region is not None,
         )
 
-        artwork_fill = registered_artwork_fill_region(
-            registered_interior_region(composition_output),
-            artwork,
-            transform=artwork_transform,
-        )
+        if artwork_clip_region is None:
+            artwork_fill = registered_artwork_fill_region(
+                registered_interior_region(composition_output),
+                artwork,
+                transform=artwork_transform,
+            )
 
     elif has_raster:
         raster_artwork = load_registered_raster_artwork(
@@ -738,6 +757,13 @@ def execute(
         red, green, blue = context.resolver.color(name)["rgb"]
         return f"#{red:02x}{green:02x}{blue:02x}"
 
+    regions: dict[str, BaseGeometry] = {}
+
+    def clip_region(name: str) -> BaseGeometry:
+        if name not in regions:
+            regions[name] = _planar_clip_region(composition_output, name)
+        return regions[name]
+
     decorations: tuple[RegisteredDecoration, ...] = ()
     if has_decoration:
         instances = decoration_configuration(
@@ -751,6 +777,7 @@ def execute(
             contains=lambda box: _decoration_inside(artwork_region_fill, box),
             obstacles=tuple(obstacles),
             resolve_color=logical_rgb,
+            clip=lambda group, name: clip_group(group, clip_region(name)),
         )
         obstacles.extend(item.bounds for item in decorations)
         if decorations:
@@ -777,23 +804,11 @@ def execute(
                 gap=float(context.resolver("shape_field_gap")),
             )
 
-    _write_composition_manifest(
-        manifest_output,
-        fields=field_layout,
-        decorations=decorations,
-        composition=composition_output,
-        border_labels=border_labels,
-        border_fill=border_fill,
-        artwork_region_fill=artwork_region_fill,
-        artwork=artwork,
-        raster_artwork=raster_artwork,
-        hybrid_artwork=hybrid_artwork,
-        artwork_transform=artwork_transform,
-        occupied_bounds=placed_occupied_bounds,
-        artwork_fill=artwork_fill,
-        qr=qr,
-        shape_size=shape_size,
-    )
+    if artwork_clip_region is not None:
+        tree = ET.parse(composition_output)
+        tree.getroot().set("data-planar-artwork-clip", artwork_clip_region)
+        ET.register_namespace("", SVG_NAMESPACE)
+        tree.write(composition_output, encoding="unicode", xml_declaration=True)
 
     # SVG presentation colors come from the shared catalog,
     # not from physical printer-color assignments.
@@ -821,7 +836,7 @@ def execute(
     if field_layout is not None:
         svg_colors["fields"] = svg_color("shape_field_color")
 
-    _write_artifact_svg(
+    subtracted = _write_artifact_svg(
         artifact_output,
         fields=field_layout,
         decorations=decorations,
@@ -838,6 +853,27 @@ def execute(
         svg_colors=svg_colors,
         include_cut_contour=context.resolver("shape_svg_cut_contour"),
         include_background_fills=context.resolver("shape_svg_background_fills"),
+        artwork_clip=clip_region(artwork_clip_region) if artwork_clip_region is not None else None,
+    )
+
+    _write_composition_manifest(
+        manifest_output,
+        fields=field_layout,
+        decorations=decorations,
+        composition=composition_output,
+        border_labels=border_labels,
+        border_fill=border_fill,
+        artwork_region_fill=artwork_region_fill,
+        artwork=artwork,
+        raster_artwork=raster_artwork,
+        hybrid_artwork=hybrid_artwork,
+        artwork_transform=artwork_transform,
+        occupied_bounds=placed_occupied_bounds,
+        artwork_clip_region=artwork_clip_region,
+        subtracted_components=subtracted,
+        artwork_fill=artwork_fill,
+        qr=qr,
+        shape_size=shape_size,
     )
 
 
@@ -860,6 +896,36 @@ def _decoration_inside(interior: ET.Element, box: FieldBox) -> bool:
     )
 
 
+def _planar_clip_region(composition: Path, name: str) -> BaseGeometry:
+    """Enclosed registered region, including the named ridge if selected."""
+    root = ET.parse(composition).getroot()
+    boundaries = {node.get("id"): node for node in root}
+    base = boundaries.get("shape-boundary")
+    if base is None:
+        raise ValueError("Planar clipping requires a nominal Shape boundary.")
+    nominal = path_region(_svg_boundary_path(base))
+    if name == "base":
+        return nominal
+    if name == "artwork":
+        boundary = registered_interior_region(composition)
+    elif name == "inner-ridge":
+        boundary = boundaries.get("inner-ridge-outer-boundary")
+    elif name == "border":
+        boundary = boundaries.get("ridge-inner-boundary")
+    elif name == "outer-ridge":
+        boundary = boundaries.get("ridge-outer-boundary")
+        if boundary is None and boundaries.get("ridge-inner-boundary") is not None:
+            boundary = base
+    else:
+        raise ValueError(f"Unsupported planar clipping region: {name!r}.")
+    if boundary is None:
+        raise ValueError(f"Selected planar clipping region {name!r} does not participate.")
+    region = path_region(_svg_boundary_path(boundary)).intersection(nominal)
+    if region.is_empty or region.area <= 0:
+        raise ValueError(f"Selected planar clipping region {name!r} is empty.")
+    return region
+
+
 def _write_artifact_svg(
     path: Path,
     *,
@@ -878,7 +944,8 @@ def _write_artifact_svg(
     include_background_fills: bool = True,
     fields: RegisteredFieldLayout | None = None,
     decorations: tuple[RegisteredDecoration, ...] = (),
-) -> None:
+    artwork_clip: BaseGeometry | None = None,
+) -> tuple[str, ...]:
     """
     Write the canonical, physically dimensioned Shape SVG.
 
@@ -1093,7 +1160,7 @@ def _write_artifact_svg(
             },
         )
 
-        if footprint is not None:
+        if footprint is not None and artwork_clip is None:
             defs = ET.SubElement(
                 root,
                 f"{{{SVG_NAMESPACE}}}defs",
@@ -1194,9 +1261,13 @@ def _write_artifact_svg(
                         "id": f"artwork-{component.index}",
                         "fill": fill,
                         "transform": (
-                            f"translate({transform.translate_x:g} "
-                            f"{transform.translate_y:g}) "
-                            f"scale({transform.scale:g})"
+                            f"translate({transform.translate_x:.17g} "
+                            f"{transform.translate_y:.17g}) scale({transform.scale:.17g})"
+                            if artwork_clip is not None
+                            else (
+                                f"translate({transform.translate_x:g} "
+                                f"{transform.translate_y:g}) scale({transform.scale:g})"
+                            )
                         ),
                     },
                 )
@@ -1207,8 +1278,11 @@ def _write_artifact_svg(
                     fill=fill,
                 )
 
+        if artwork_clip is not None:
+            clip_group(artwork_group, artwork_clip)
+
     for decoration in decorations:
-        root.append(decoration.group)
+        root.append(deepcopy(decoration.group))
 
     # Contact blocks are registered independently and occupy a region that
     # excludes the complete QR footprint and occupied Artwork bounds.
@@ -1262,6 +1336,11 @@ def _write_artifact_svg(
                 component_path,
             )
 
+    foreground_ids = {f"decoration-{item.name}" for item in decorations if item.clip_region}
+    if artwork_clip is not None:
+        foreground_ids.add("artwork")
+    subtracted = apply_precedence(root, foreground_ids) if foreground_ids else ()
+
     ET.register_namespace("", SVG_NAMESPACE)
 
     ET.ElementTree(root).write(
@@ -1269,6 +1348,7 @@ def _write_artifact_svg(
         encoding="unicode",
         xml_declaration=True,
     )
+    return subtracted
 
 
 def _append_registered_svg(
@@ -1423,6 +1503,8 @@ def _write_composition_manifest(
     raster_artwork: RegisteredRasterArtwork | None = None,
     hybrid_artwork: RegisteredHybridArtwork | None = None,
     occupied_bounds: RegisteredBounds | None = None,
+    artwork_clip_region: str | None = None,
+    subtracted_components: tuple[str, ...] = (),
     fields: RegisteredFieldLayout | None = None,
     decorations: tuple[RegisteredDecoration, ...] = (),
 ) -> None:
@@ -1521,6 +1603,10 @@ def _write_composition_manifest(
             "components": [],
         }
 
+    if artwork_manifest is not None and artwork_clip_region is not None:
+        artwork_manifest["boundary_policy"] = "clip"
+        artwork_manifest["clip_region"] = artwork_clip_region
+
     if artwork_manifest is not None and occupied_bounds is not None:
         artwork_manifest["fit_mode"] = "occupied"
         artwork_manifest["occupied_bounds"] = {
@@ -1582,7 +1668,7 @@ def _write_composition_manifest(
             },
         }
 
-        if artwork_manifest is not None:
+        if artwork_manifest is not None and artwork_clip_region is None:
             artwork_manifest["exclusions"] = [
                 footprint.copy(),
             ]
@@ -1614,8 +1700,19 @@ def _write_composition_manifest(
                 },
                 "matrix": list(item.matrix),
                 "color": item.color,
+                **({"clip_region": item.clip_region} if item.clip_region else {}),
             }
             for item in decorations
+        }
+
+    if artwork_clip_region is not None or any(item.clip_region for item in decorations):
+        manifest["planar_precedence"] = {
+            "geometry": "artifact.svg",
+            "subtracted_components": list(subtracted_components),
+            "artwork_clip_region": artwork_clip_region,
+            "decoration_clip_regions": {
+                item.name: item.clip_region for item in decorations if item.clip_region
+            },
         }
 
     path.write_text(
@@ -3544,6 +3641,7 @@ def _fit_artwork_rectangle(
     offset_x: float,
     offset_y: float,
     scale: float,
+    allow_crossing: bool = False,
 ) -> RegisteredArtworkTransform:
     """Uniformly fit occupied bounds inside the available rectangular area."""
     available = _safe_rectangle_bounds(interior)
@@ -3554,7 +3652,9 @@ def _fit_artwork_rectangle(
     x = available.x + (available.width - width) / 2 + offset_x / shape_size
     y = available.y + (available.height - height) / 2 - offset_y / shape_size
     tolerance = 1.0e-9
-    if (
+    if not all(math.isfinite(v) for v in (adjusted_scale, width, height, x, y)):
+        raise ValueError("Artwork placement must be finite.")
+    if not allow_crossing and (
         x < available.x - tolerance
         or y < available.y - tolerance
         or x + width > available.x + available.width + tolerance
@@ -3778,6 +3878,7 @@ def fit_registered_artwork_to_shape(
     offset_x: float = 0.0,
     offset_y: float = 0.0,
     scale: float = 1.0,
+    allow_crossing: bool = False,
 ) -> RegisteredArtworkTransform:
     """
     Fit registered Artwork and apply optional placement adjustments.
@@ -3809,6 +3910,7 @@ def fit_registered_artwork_to_shape(
             offset_x=offset_x,
             offset_y=offset_y,
             scale=scale,
+            allow_crossing=allow_crossing,
         )
     placement = artwork_placement_circle(interior)
 
@@ -3850,11 +3952,23 @@ def fit_registered_artwork_to_shape(
         translate_y=adjusted_center_y - source_center_y * adjusted_scale,
     )
 
-    _validate_registered_artwork_placement(
-        artwork,
-        transform=adjusted,
-        placement=placement,
-    )
+    if not all(
+        math.isfinite(value)
+        for value in (
+            adjusted.scale,
+            adjusted.width,
+            adjusted.height,
+            adjusted.translate_x,
+            adjusted.translate_y,
+        )
+    ):
+        raise ValueError("Artwork placement must be finite.")
+    if not allow_crossing:
+        _validate_registered_artwork_placement(
+            artwork,
+            transform=adjusted,
+            placement=placement,
+        )
 
     return adjusted
 

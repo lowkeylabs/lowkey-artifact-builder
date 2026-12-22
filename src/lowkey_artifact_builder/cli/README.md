@@ -1367,15 +1367,44 @@ The default `registered` keeps prior behavior. The new mode counts every
 nonzero-alpha pixel and the native hybrid paths, preserves their common
 transform and complete original PNG resource, and permits transparent
 corners to overhang the inner Artwork region. Opaque images and existing
-vector envelopes retain their fitting rules. Scale and offset still may
-not move occupied geometry across the interior boundary. The physical
+vector envelopes retain their fitting rules. With the default boundary policy,
+scale and offset may not move occupied geometry across the interior boundary. The physical
 size, inner/outer ridges and CUT contour are unchanged.
 
 Rebuild the chosen SHAPE SVG or assemble it directly with `artifact xs`.
 If a bitmap rectangle itself extends outside the nominal SVG viewport
 (despite its transparent margins), SVG is still valid but the current XS
-writer rejects that display. Intentional occupied Artwork crossing,
-actual clipping and additional XS viewport handling are separate work.
+writer rejects that display. Raster/hybrid actual clipping and additional
+XS viewport handling remain separate work.
+
+### Intentional vector artwork crossing
+
+Set these on a SHAPE Realization, not on the ARTWORK producer:
+
+```toml
+shape_artwork_boundary_policy = "clip"
+shape_artwork_clip_region = "border"
+shape_artwork_scale = 1.25
+```
+
+This example permits wings or other vector foreground details to cross the
+Inner Ridge into the border, without interrupting the Outer Ridge. Both
+ridges must be configured if both are desired. Artwork keeps its common
+transform; the underlying ridge is actually interrupted in the occupied
+areas, and holes leave the ridge intact.
+
+Clip-region choices describe enclosed areas: `artwork` (default), through
+the `inner-ridge` outer edge, `border` (inside Outer Ridge), through the
+`outer-ridge` outer edge, or the entire `base`. Select the latter two
+explicitly to permit Outer Ridge overlap. A named absent ridge/region,
+empty clipping result, or overlap with protected border text or QR/quiet
+zone is an error. In a decoration instance table, set
+`clip_region = "border"` (or another supported region) to opt that named
+instance into the same clipping and precedence rules. Default instances
+retain previous containment. The blank size and outside CUT path never
+change. Only SVG/XS vector clipping is supported; use the default
+`reject` policy for existing 3MF Realizations. Clipping raster or hybrid
+Artwork is not yet supported.
 
 ## XS — native xTool Studio project assembly
 

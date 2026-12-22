@@ -330,6 +330,8 @@ def test_shape_compose_consumes_structural_partition_parameters() -> None:
         "shape_artwork_offset_y",
         "shape_artwork_scale",
         "shape_artwork_fit_mode",
+        "shape_artwork_boundary_policy",
+        "shape_artwork_clip_region",
         "shape_decoration_instances",
         "shape_field",
         "shape_field_imported",

@@ -18,6 +18,7 @@ from lowkey_artifact_builder.model.models.shape.contact_fields import (
     qr_payload,
 )
 from lowkey_artifact_builder.model.models.shape.decorations import decoration_configuration
+from lowkey_artifact_builder.model.models.shape.planar import CLIP_REGIONS
 from lowkey_artifact_builder.model.validation import (
     ConfigurationResolver,
     ConfigurationValidator,
@@ -846,6 +847,19 @@ def _validate_artwork_adjustments(
     if not isinstance(fit_mode, str) or fit_mode not in ("registered", "occupied"):
         raise ConfigError("shape_artwork_fit_mode must be 'registered' or 'occupied'.")
 
+    policy = resolver("shape_artwork_boundary_policy")
+    if not isinstance(policy, str) or policy not in ("reject", "clip"):
+        raise ConfigError("shape_artwork_boundary_policy must be 'reject' or 'clip'.")
+    region = resolver("shape_artwork_clip_region")
+    if not isinstance(region, str) or region not in CLIP_REGIONS:
+        raise ConfigError(
+            "shape_artwork_clip_region must be artwork, inner-ridge, border, outer-ridge or base."
+        )
+    if policy == "reject" and region != "artwork":
+        raise ConfigError(
+            "shape_artwork_clip_region requires shape_artwork_boundary_policy='clip'."
+        )
+
     scale = resolver("shape_artwork_scale")
 
     if (
@@ -1046,6 +1060,8 @@ VALIDATORS = (
             "shape_artwork_offset_y",
             "shape_artwork_scale",
             "shape_artwork_fit_mode",
+            "shape_artwork_boundary_policy",
+            "shape_artwork_clip_region",
         ),
         validate=_validate_artwork_adjustments,
     ),

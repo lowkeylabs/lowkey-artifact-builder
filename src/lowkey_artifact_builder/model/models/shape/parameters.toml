@@ -639,6 +639,12 @@ shape_artwork_scale = 1.0
 # Transparent margins may overhang the fitting region; occupied geometry may not.
 shape_artwork_fit_mode = "registered"
 
+# "reject" preserves existing placement containment. "clip" permits vector
+# Artwork crossing, clipping to the selected enclosed registered region.
+# The fixed nominal Shape outside boundary never changes.
+shape_artwork_boundary_policy = "reject"
+shape_artwork_clip_region = "artwork"
+
 # =========================================================
 # Contact fields (rectangular SVG)
 # =========================================================
@@ -667,5 +673,6 @@ shape_field_color = "black"
 shape_decoration_source = ""
 # Named instances: size (mm, longest conservative occupied extent), x/y (mm,
 # positive X right and positive Y up), rotation
-# (clockwise degrees), optional logical color. All except size are optional.
+# (clockwise degrees), optional logical color and clip_region (enclosed
+# artwork, inner-ridge, border, outer-ridge or base). All except size are optional.
 shape_decoration_instances = {}

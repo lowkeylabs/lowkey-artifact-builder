@@ -110,8 +110,8 @@ def _curve_support(segment: Segment, tolerance: float, depth: int = 0) -> tuple[
     if min(x1 - x0, y1 - y0) <= tolerance or depth >= 20:
         return ((x0, y0), (x1, y0), (x0, y1), (x1, y1))
     first, second = segment.split(0.5)
-    if not isinstance(first, (Line, QuadraticBezier, CubicBezier, Arc)) or not isinstance(
-        second, (Line, QuadraticBezier, CubicBezier, Arc)
+    if not isinstance(first, (Line | QuadraticBezier | CubicBezier | Arc)) or not isinstance(
+        second, (Line | QuadraticBezier | CubicBezier | Arc)
     ):
         raise ValueError("Unsupported subdivided registered path segment.")
     return (
@@ -129,7 +129,7 @@ def path_support(data: str, *, tolerance: float) -> tuple[Point, ...]:
         raise ValueError("Occupied Artwork requires nonempty registered path geometry.")
     points: list[Point] = []
     for segment in path:
-        if not isinstance(segment, (Line, QuadraticBezier, CubicBezier, Arc)):
+        if not isinstance(segment, (Line | QuadraticBezier | CubicBezier | Arc)):
             raise ValueError("Unsupported registered path segment for occupied fitting.")
         points.extend(_curve_support(segment, tolerance))
     return tuple(points)

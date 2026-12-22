@@ -221,6 +221,8 @@ MODEL = ModelSpec(
                 "shape_artwork_offset_y",
                 "shape_artwork_scale",
                 "shape_artwork_fit_mode",
+                "shape_artwork_boundary_policy",
+                "shape_artwork_clip_region",
             ),
             products=(
                 ProductSpec(

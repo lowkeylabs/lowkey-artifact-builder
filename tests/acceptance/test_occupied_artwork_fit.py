@@ -56,7 +56,7 @@ def _source(root: Path, representation: str, *, empty: bool = False) -> tuple[Pa
         '</g><g id="slate" transform="translate(30 30)" fill="#333f49">'
         '<path id="foreground" fill-rule="evenodd" '
         'd="M-50 0 A50 50 0 0 0 50 0 Z M-5 5 H5 V10 H-5 Z"/>'
-        '</g></svg>',
+        "</g></svg>",
         encoding="utf-8",
     )
     return path, png
@@ -102,7 +102,8 @@ def test_occupied_fit_fills_circle_without_altering_ridges_or_png(
     # Raster SHAPE consumes its PNG and metadata, but not its standalone SVG.
     # Check the actual producer Product(s) selected by the consuming plan.
     dependencies = [
-        item.path for item in plan.planned_product_dependencies
+        item.path
+        for item in plan.planned_product_dependencies
         if item.product_ref.model == "artwork"
     ]
     assert dependencies
@@ -135,9 +136,7 @@ def test_occupied_fit_fills_circle_without_altering_ridges_or_png(
     inner = composition.find(".//*[@id='inner-ridge-inner-boundary']")
     assert inner is not None
     inner_radius = float(inner.attrib["r"])
-    assert original_bitmap["width"] == pytest.approx(
-        2 * inner_radius * 89 / math.sqrt(2), rel=1e-5
-    )
+    assert original_bitmap["width"] == pytest.approx(2 * inner_radius * 89 / math.sqrt(2), rel=1e-5)
     # A conservative pixel-edge fit fills the circle to within pixel tolerance.
     assert bitmap["width"] == pytest.approx(2 * inner_radius * 89, rel=0.025)
     if representation == "hybrid":

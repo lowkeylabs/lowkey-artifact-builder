@@ -882,7 +882,7 @@ and inconsistent raster metadata.
 Apply the existing uniform scale multiplier and physical X/Y offsets
 about the fitted occupied center, then validate the resulting support
 against the permitted interior. Transparent margins may overhang it;
-occupied geometry may not cross it in this fitting-only capability.
+occupied geometry may not cross it under the default boundary policy.
 Persist the common transform and full page placement, with occupied fit
 mode and occupied bounding box in registered Shape coordinates for the
 raster/hybrid composition manifest. Use the placed occupied bounds as
@@ -894,8 +894,7 @@ original path geometry, and relative image/vector registration are
 unchanged. The full page may extend outside the SVG viewport when only
 transparent margins overhang it. The existing native XS adapter still
 rejects out-of-page display rectangles, including transparent margins;
-bounded cropping/clip support for those cases is separate work. This
-feature neither clips occupied geometry nor changes planar precedence.
+bounded cropping/clip support for those cases is separate work. Fitting alone neither clips occupied geometry nor changes planar precedence.
 
 The Artwork Placement Feature provides three optional adjustments:
 
@@ -923,10 +922,10 @@ physical width and height for a rectangle.
 The resulting common transformation applies identically to the
 authoritative Artwork envelope and every incorporated Artwork component.
 
-The transformed Artwork must remain within the permitted interior
+By default the transformed Artwork must remain within the permitted interior
 placement region and respect applicable Feature clearances. Invalid
 placements are rejected rather than silently cropped, deformed, or
-automatically rescaled.
+automatically rescaled. Explicit vector clipping follows the contract below.
 
 Shape Compose persists the authoritative placement transformation for
 downstream consumers. No downstream stage independently recomputes
@@ -934,6 +933,62 @@ Artwork placement.
 
 Neutral adjustment values preserve existing placement behavior.
 
+
+### Intentional vector boundary crossing and planar precedence
+
+`shape_artwork_boundary_policy` is `reject` by default; `clip` is an
+explicit SVG-only planar composition policy. It retains the same baseline
+fit, common scale and offset rules but allows the adjusted vector Artwork
+to cross the initial placement region. `shape_artwork_clip_region` defaults
+to `artwork` and can be selected only with the clip policy:
+
+| Region | Enclosed area, not the ridge band alone |
+| --- | --- |
+| `artwork` | Existing registered Artwork interior |
+| `inner-ridge` | Area through the Inner Ridge outer boundary |
+| `border` | Area through the Outer Ridge inner boundary (allows crossing the Inner Ridge into the border) |
+| `outer-ridge` | Area through the Outer Ridge outer boundary |
+| `base` | Complete nominal Shape boundary |
+
+The selected region is intersected with the actual nominal boundary. A
+nonparticipating selected ridge (or border without an Outer Ridge) or
+empty region is invalid. Named ridge regions require the ridge to exist;
+nothing changes physical Shape dimensions or the independent CUT contour.
+
+Clip the actual opaque filled vector paths, sharing their registered
+transforms, fill rules, holes and colors. Intersections are real geometry,
+not SVG masks or paint-order occlusion. Foreground occupied paths remove
+their occupied area from participating Inner/Outer Ridge, Perimeter,
+Border Fill and Artwork Region Fill paths. Untouched regions retain their
+paths; fully covered paths are omitted. Reject overlap with actual border
+label glyphs, contact fields and the complete QR quiet-zone footprint.
+A disjoint QR does not require a presentation mask in vector clip mode.
+Existing conservative bounding-box obstacles for other foreground
+placement remain in force; overlapping foreground instances are not a
+general layer-order facility.
+
+Reuse ARTWORK's filled-region interpretation and polygon boolean operations.
+Straight edges are exact; curved paths participating in clipping or
+subtraction use a common polygonal approximation sampled at nominal
+0.001 registered-unit curve steps (approximately 0.1 mm on a 100 mm Shape,
+minimum 16 subdivisions per curve, reject over 4096 per curve). Both sides
+of an interacting boundary use the same resulting polygons; preserve
+untouched native curves. Preserve participating component identities and
+local transforms, and omit paths wholly outside the selected region.
+Reject an entirely empty clipped Artwork or decoration.
+
+The canonical SVG contains the resolved planar paths and is authoritative
+for SVG/XS manufacturing; the structural composition remains the
+reference nominal boundaries and flags the planar-only policy. The
+manifest identifies the canonical geometry, selected regions and
+subtracted surface identities, retains the original registered vector
+components and common transform for provenance, and does not advertise
+an unpartitioned Artwork-fill region as physical geometry in clip mode.
+The original producer Products are unchanged. Reject vector clip mode
+for physical extrusion/3MF, even if the requested placement happens not
+to overlap; default supported physical configurations remain unchanged.
+Raster/hybrid boundary clipping is explicitly unsupported until the
+alpha-aware follow-on contract; existing raster/hybrid fitting is unchanged.
 
 ## Reusable SVG Decorations
 
@@ -952,6 +1007,8 @@ Neither invokes another Model's Stages. Decorations are SVG-only.
   with an ASCII letter and contain only letters, digits, underscore or
   hyphen. Require positive finite `size` in millimeters. Optional `x`,
   `y`, `rotation` and `color` default to zero, zero, zero and empty string.
+  Optional `clip_region` is empty by default or a region from the vector
+  boundary-crossing contract above.
   Unrecognized keys are invalid.
 - Set both parameters together, or leave both empty to disable decorations.
   Multiple distinct source files remain outside the initial contract.
@@ -992,15 +1049,20 @@ registered Shape interior (corner-safe rectangle or existing inscribed
 placement circle). Reject positive-area bounding-box overlap among
 instances, Artwork occupied bounds and QR footprint including quiet zone.
 Contact text layout treats decorations as occupied obstacles. Conservative
-bounds may reject visually disjoint arrangements; clipping and finer
-overlap/precedence semantics are deferred. Background fills retain their
-existing SVG presentation order beneath foreground decorations, not new
-material partitions. The cut boundary remains unchanged.
+bounds may reject visually disjoint arrangements. If an instance selects
+a clip region, apply its normal transform first and clip its actual filled
+paths to that enclosed region. Use resulting occupied bounds for the
+existing conservative foreground conflict checks and contact obstacles;
+reject missing or empty regions. The instance may cross ridges within
+the selected region and subtracts its actual occupied area from lower
+surface paths under the same precedence rules as explicit Artwork
+clipping. Existing unmodified instances retain their default placement
+and SVG presentation behavior. The cut boundary remains unchanged.
 
 Each instance survives as a self-contained independent group named
 `decoration-<name>` in registered composition and canonical SVG. The
 composition manifest records the name, ID, registered bounds, transform
-and optional logical color override. Extrude rejects registered decorations
+and optional logical color override and selected clip region. Extrude rejects registered decorations
 explicitly rather than silently omitting them from 3MF. Undecorated
 Artifacts retain current SVG/3MF behavior.
 
@@ -1734,6 +1796,8 @@ shape_artwork_offset_x
 shape_artwork_offset_y
 shape_artwork_scale
 shape_artwork_fit_mode
+shape_artwork_boundary_policy
+shape_artwork_clip_region
 ```
 
 The default offsets are zero millimeters, the default scale is

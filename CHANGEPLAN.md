@@ -243,7 +243,11 @@ manufacturing capability, not a new 3D relief or depth-map workflow.
 
 #### 10.6a — Occupied-envelope fitting and placement
 
-**Status:** Combined RED/GREEN delivery prepared; local verification pending.
+**Status:** CLOSED. Operator reported all manual acceptance criteria met:
+the sunset fills the Artwork area, border and ridge remain unchanged,
+bitmap and vector remain separate and editable, and XS survives edit,
+save and reload. 10.6a committed to main at `4639df4`; automated counts
+were not separately reported in this thread.
 
 Review existing vector, raster and hybrid bounds, fitting and validation.
 Establish a shared registered coordinate contract for occupied extent.
@@ -277,6 +281,26 @@ image-page overhang beyond the physical SVG viewport remains an explicit
 XS limitation pending the bounded work in 10.6c.
 
 #### 10.6b — Boundary crossing, regional clipping and planar precedence
+
+**Status:** Combined RED/GREEN delivery prepared; local tests and XTS
+acceptance pending.
+
+**Delivered contract:** `shape_artwork_boundary_policy="clip"` (default
+`reject`) enables vector-only explicit clipping. `shape_artwork_clip_region`
+selects the enclosed `artwork` (default), `inner-ridge`, `border`,
+`outer-ridge` or `base` region. `border` permits wings through the
+Inner Ridge but not the Outer Ridge; the last two explicitly permit
+Outer Ridge crossing. Decoration instances may choose an independent
+`clip_region`. Resolve actual occupied filled geometry and subtract it
+from lower surface components. Preserve holes, logical colors, shared
+transforms and the nominal CUT contour. Reject protected label/contact/QR
+overlap, empty/missing regions and physical extrusion in the explicit
+clip policy. Existing default configurations and vector/raster/hybrid
+fitting remain unchanged. Curves participating in boolean operations use
+the common registered polygonal sampling documented in SHAPE DEFINITION;
+the canonical SVG stores the resolved paths. Raster/hybrid clipping is
+10.6c.
+
 
 Resolve the initial `clip` policy and region contracts, first for actual
 vector geometry. Enable explicit enlargement beyond the initial Artwork
@@ -473,14 +497,19 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Verify Slice 10.6a (Occupied-envelope fitting and placement)
+## Next Action — Verify Slice 10.6b (Vector clipping and planar precedence)
 
-Run the focused occupied-fit tests, applicable non-slow tests, Ruff and
-Pyright. Add `shape_artwork_fit_mode="occupied"` to the sunset SHAPE
-Realization, build SVG and XS, inspect compare-to-default occupancy,
-unchanged ridges and physical dimensions, image/vector editability and
-save/reopen. Record evidence and close 10.6a before implementing 10.6b
-with the angel overlap example. Then perform 10.6c if needed.
+Run focused vector-clipping tests, the applicable non-slow tests, Ruff
+and Pyright locally. Use the original synthetic
+`tests/assets/wing-precedence.svg` or an operator-owned vector angel.
+Build the baseline and an enlarged SHAPE Realization with
+`shape_artwork_boundary_policy="clip"`, `shape_artwork_clip_region="border"`
+and `shape_artwork_scale=1.25` (adjust as needed for the source). Confirm
+actual gaps in the Inner Ridge, preserved empty wing gaps, untouched
+Outer Ridge and CUT contour, independent vector editing and XS round trip.
+Then exercise explicit outer-ridge/base clipping and per-instance regions.
+Close 10.6b only after local verification; proceed to 10.6c for raster/hybrid
+and viewport limitations before Phase 11.
 
 ### Subsequent action — Slice 11.1 (NEEDLEPOINT technical study and specification)
 

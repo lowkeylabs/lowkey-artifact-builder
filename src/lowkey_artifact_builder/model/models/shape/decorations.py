@@ -20,6 +20,7 @@ from lowkey_artifact_builder.model.models.artwork.decoration_svg import (
 )
 from lowkey_artifact_builder.model.models.artwork.svg_geometry import SVGMatrix, svg_apply
 from lowkey_artifact_builder.model.models.shape.field_layout import FieldBox
+from lowkey_artifact_builder.model.models.shape.planar import CLIP_REGIONS
 
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 
@@ -31,6 +32,7 @@ class DecorationInstance:
     y: float
     rotation: float
     color: str
+    clip_region: str = ""
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,7 @@ class RegisteredDecoration:
     bounds: FieldBox
     matrix: SVGMatrix
     color: str
+    clip_region: str = ""
 
 
 def decoration_configuration(source: object, instances: object) -> dict[str, DecorationInstance]:
@@ -64,7 +67,7 @@ def decoration_configuration(source: object, instances: object) -> dict[str, Dec
         if not isinstance(value, Mapping):
             raise ValueError(f"Decoration {name!r} must be a table.")
         fields = cast(Mapping[object, object], value)
-        if set(fields) - {"size", "x", "y", "rotation", "color"}:
+        if set(fields) - {"size", "x", "y", "rotation", "color", "clip_region"}:
             raise ValueError(f"Decoration {name!r} has unknown instance parameters.")
 
         def number(
@@ -85,8 +88,13 @@ def decoration_configuration(source: object, instances: object) -> dict[str, Dec
         color = fields.get("color", "")
         if not isinstance(color, str) or (color and not color.strip()):
             raise ValueError(f"Decoration {name!r} color must be empty or a logical color name.")
+        region = fields.get("clip_region", "")
+        if not isinstance(region, str) or (region and region not in CLIP_REGIONS):
+            raise ValueError(
+                f"Decoration {name!r} clip_region must be artwork, inner-ridge, border, outer-ridge or base."
+            )
         result[name] = DecorationInstance(
-            size, number("x", 0.0), number("y", 0.0), number("rotation", 0.0), color
+            size, number("x", 0.0), number("y", 0.0), number("rotation", 0.0), color, region
         )
     return result
 
@@ -104,6 +112,7 @@ def compose_decorations(
     contains: Callable[[FieldBox], bool],
     obstacles: tuple[FieldBox, ...],
     resolve_color: Callable[[str], str],
+    clip: Callable[[ET.Element, str], FieldBox] | None = None,
 ) -> tuple[RegisteredDecoration, ...]:
     """Read the motif once, register independent transforms and reject overlaps."""
     motif = load_svg_motif(source)
@@ -130,12 +139,12 @@ def compose_decorations(
         if not all(math.isfinite(v) for point in corners for v in point):
             raise ValueError(f"Decoration {name!r} transform is non-finite.")
         bounds = _box(corners)
-        if bounds.width <= 0 or bounds.height <= 0 or not contains(bounds):
-            raise ValueError(f"Decoration {name!r} is outside the registered Shape interior.")
-        if any(bounds.overlaps(other) for other in obstacles) or any(
-            bounds.overlaps(other.bounds) for other in result
+        if (
+            bounds.width <= 0
+            or bounds.height <= 0
+            or (not item.clip_region and not contains(bounds))
         ):
-            raise ValueError(f"Decoration {name!r} overlaps another foreground component.")
+            raise ValueError(f"Decoration {name!r} is outside the registered Shape interior.")
         fill = resolve_color(item.color) if item.color else ""
         group = ET.Element(
             SVG + "g",
@@ -156,5 +165,15 @@ def compose_decorations(
                     "fill-rule": path.fill_rule,
                 },
             )
-        result.append(RegisteredDecoration(name, group, bounds, matrix, item.color))
+        if item.clip_region:
+            if clip is None:
+                raise ValueError("Decoration clipping requires registered Shape regions.")
+            bounds = clip(group, item.clip_region)
+        if any(bounds.overlaps(other) for other in obstacles) or any(
+            bounds.overlaps(other.bounds) for other in result
+        ):
+            raise ValueError(f"Decoration {name!r} overlaps another foreground component.")
+        result.append(
+            RegisteredDecoration(name, group, bounds, matrix, item.color, item.clip_region)
+        )
     return tuple(result)

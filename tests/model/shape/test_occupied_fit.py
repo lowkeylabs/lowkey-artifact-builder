@@ -65,8 +65,13 @@ def test_raster_fit_uses_pixel_edges_and_asymmetric_alpha_margins(tmp_path: Path
     assert path.read_bytes() == original
 
     adjusted = compose.fit_registered_raster_to_shape(
-        raster, occupied=support, composition=composition,
-        shape_size=100, offset_x=3, offset_y=4, scale=0.7,
+        raster,
+        occupied=support,
+        composition=composition,
+        shape_size=100,
+        offset_x=3,
+        offset_y=4,
+        scale=0.7,
     )
     assert adjusted.translate_x + 5 * adjusted.scale == pytest.approx(0.03)
     assert adjusted.translate_y + 10 * adjusted.scale == pytest.approx(-0.04)
@@ -86,8 +91,10 @@ def test_opaque_png_retains_registered_rectangle_fit(tmp_path: Path) -> None:
         raster, composition=composition, shape_size=100
     )
     occupied = compose.fit_registered_raster_to_shape(
-        raster, occupied=OccupiedSupport(read_png_support(path).points),
-        composition=composition, shape_size=100,
+        raster,
+        occupied=OccupiedSupport(read_png_support(path).points),
+        composition=composition,
+        shape_size=100,
     )
     assert occupied == default
 
@@ -135,7 +142,7 @@ def test_hybrid_support_includes_vector_and_centered_meet_image(tmp_path: Path) 
         f'href="data:image/png;base64,{encoded}"/>'
         '</g><g transform="translate(20 10) scale(2)">'
         '<path d="M10 10 H20 V20 H10 Z"/>'
-        '</g></svg>',
+        "</g></svg>",
         encoding="utf-8",
     )
     register_hybrid_svg(source, registered, presentation_size=100)

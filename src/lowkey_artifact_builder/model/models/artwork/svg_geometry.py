@@ -238,6 +238,8 @@ def _collect_paths(
 def _sample_subpath(
     subpath: SVGPath,
     matrix: Matrix,
+    *,
+    curve_step: float | None = None,
 ) -> list[tuple[float, float]]:
     """Sample a native subpath without inventing a closing segment."""
     points: list[tuple[float, float]] = []
@@ -270,6 +272,17 @@ def _sample_subpath(
             )
         )
 
+        if curve_step is not None and segment.__class__.__name__ != "Line":
+            # For registered manufacturing partitions, sample in the final
+            # coordinate scale. The Frobenius norm bounds affine stretching.
+            a, b, c, d, _, _ = matrix
+            reach = length * math.sqrt(a * a + b * b + c * c + d * d)
+            if not math.isfinite(reach):
+                raise SVGGeometryError("Non-finite transformed SVG curve length.")
+            steps = max(16, math.ceil(reach / curve_step))
+            if steps > 4096:
+                raise SVGGeometryError("Transformed SVG curve exceeds planar subdivision limit.")
+
         if not points:
             points.append(start)
 
@@ -285,8 +298,10 @@ def _sample_subpath(
 def _rings(
     element: ET.Element[str],
     matrix: Matrix,
+    *,
+    curve_step: float | None = None,
 ) -> list[list[tuple[float, float]]]:
-    """Approximate closed SVG subpaths as rings for validation only."""
+    """Approximate closed SVG subpaths for validation or registered booleans."""
     path_data = element.get("d", "")
 
     try:
@@ -300,8 +315,10 @@ def _rings(
         if not subpath:
             continue
 
-        points = _sample_subpath(subpath, matrix)
+        points = _sample_subpath(subpath, matrix, curve_step=curve_step)
 
+        if not all(math.isfinite(v) for point in points for v in point):
+            raise SVGGeometryError("Non-finite SVG ring geometry.")
         if len(points) < 3:
             continue
 
@@ -343,9 +360,11 @@ def _filled_region(
     element: ET.Element[str],
     matrix: Matrix,
     rule: str,
+    *,
+    curve_step: float | None = None,
 ) -> BaseGeometry | None:
     """Construct filled geometry using the authored SVG fill rule."""
-    rings = _rings(element, matrix)
+    rings = _rings(element, matrix, curve_step=curve_step)
 
     if not rings:
         return None
