@@ -25,6 +25,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from .extrude import execute as execute_extrude
+from .hybrid_source import execute as execute_hybrid_source
 from .package import execute as execute_package
 from .planar_svg import execute as execute_physical_svg
 from .prepare import execute as execute_prepare
@@ -85,6 +86,8 @@ def register_stage_implementations(
         "raster_source",
         execute_raster_source,
     )
+
+    registry.register("artwork", "hybrid_source", execute_hybrid_source)
 
     registry.register(
         "artwork",

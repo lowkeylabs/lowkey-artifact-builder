@@ -1986,6 +1986,7 @@ def test_compose_stage_materializes_registered_composition(
         call("artwork.vector.manifest"),
         call("raster_artwork"),
         call("raster_metadata"),
+        call("hybrid_svg"),
         call("decoration_source"),
     ]
 
@@ -3436,6 +3437,7 @@ def test_compose_stage_succeeds_without_registered_artwork(
         call("artwork.vector.manifest"),
         call("raster_artwork"),
         call("raster_metadata"),
+        call("hybrid_svg"),
         call("decoration_source"),
     ]
 

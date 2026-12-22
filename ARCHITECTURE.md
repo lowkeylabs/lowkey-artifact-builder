@@ -1528,7 +1528,7 @@ realization = "artwork_vector"
 
 Both consuming Realizations retain their originating `shape.coaster` Variant. Their selected ARTWORK Realizations are Artifact-specific producer identities, not reusable Variant configurations.
 
-When no explicit binding is supplied, ordinary canonical dependency resolution remains in effect where the consuming Model permits it. Representation-specific dependencies must identify the required Product contract independently of producer identity. SHAPE Artwork incorporation requires explicit selection of the raster or vector SVG contract and its producer binding; legacy default-vector configurations may be migrated through a documented compatibility path, not silent fallback after an invalid selection.
+When no explicit binding is supplied, ordinary canonical dependency resolution remains in effect where the consuming Model permits it. Representation-specific dependencies must identify the required Product contract independently of producer identity. SHAPE Artwork incorporation supports explicit selection of the raster, vector or hybrid SVG contract and its producer binding. Hybrid SVG is a reusable registered ARTWORK Product containing co-located native paths and one embedded bitmap; planar SHAPE composition retains their shared registration. Same-Artifact canonical default producers use ordinary representation-aware dependency resolution; invalid explicit selections must not silently fall back.
 
 ## 32.2 Dependency planning and freshness
 

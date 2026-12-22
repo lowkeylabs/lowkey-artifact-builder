@@ -75,6 +75,7 @@ The supported combinations are:
 | `raster` | `none` | Register PNG artwork from PNG, JPEG or supported SVG-wrapped PNG without intentional image-processing effects |
 | `raster` | `remove-background` | Register PNG artwork with conservatively removed exterior background |
 | `vector` | `auto` | Produce registered SVG vector geometry using the established source-dependent workflow |
+| `hybrid` | `none` | Register a common SVG page containing one embedded PNG and independently preserved native filled vector paths |
 
 For `source + none`, preservation means retaining the source artwork without intentional image-processing transformations. PNG and SVG content remains byte-identical. JPEG is decoded and registered as PNG; its original file remains preserved by the Artifact.
 
@@ -107,7 +108,7 @@ strategy. Source-preserving Realizations retain the original SVG wrapper
 unchanged. The Artifact source and provenance remain the original SVG,
 not the extracted PNG.
 
-External image references, multiple images, mixed image/vector content,
+For raster and vector interpretation of embedded PNG wrappers, external image references, multiple images, mixed image/vector content,
 animated or non-PNG image encodings, root transforms, nontrivial CSS
 styling, masks, filters, explicit alternate compositing policies and
 unsupported relative lengths are outside this initial contract and
@@ -116,6 +117,41 @@ must be rejected rather than silently ignored.
 For `raster + remove-background`, PNG, JPEG and supported SVG-wrapped PNG are supported. The original
 source remains unchanged. This is an explicit opt-in processing strategy,
 not a change to `raster + none` or the default `artwork.raster` Variant.
+
+### Hybrid SVG registration
+
+`artwork_representation="hybrid"` and `artwork_processing="none"` explicitly
+select the independent `hybrid_source/svg` Product. Hybrid registration is
+distinct from vector color separation and raster-only registration; neither
+of those workflows automatically falls back to hybrid interpretation.
+
+The initial supported subset is a self-contained SVG with positive absolute
+width and height, an explicit congruent viewBox (which may have a nonzero
+origin), exactly one single-frame Base64 PNG, and at least one opaque,
+closed, solid-filled native path. Ordinary nested groups, presentation
+attributes for fill, fill-rule and stroke-none, and positive uniform scale
+and translation are supported. Image placement supports centered meet or
+explicit stretch. The page and all occupied geometry must remain finite and
+inside the registered viewport. Editor metadata may be discarded because it
+does not participate in manufacturing.
+
+The canonical SVG preserves the complete page, original PNG payload,
+authored vector path data, inherited paint, fill rules, group hierarchy,
+relative placement and document painting order. Its longest physical edge
+is determined by `artwork_svg_size`. No rasterization, color discovery,
+tracing, compositing of pixels, background removal, or independent fitting
+of individual elements is performed. There is no implicit shrink-wrap;
+transparent margins and overlap are part of the authored page.
+
+Hybrid is SVG-only for this phase; no 3MF or standalone physical Feature
+realization is inferred. Multiple images, external links, CSS styling,
+arbitrary effects, live text, SVG clipping/masks, vector gradients, strokes,
+non-path vector primitives, rotation, reflections, nonuniform transforms
+and geometry outside the viewport are unsupported and must be rejected.
+Native XS assembly consumes the same SVG Product. Its independent bitmap
+and vector records preserve registration and document order, not a
+material-removal or masking policy. Processing modes and overlap of laser
+operations remain operator decisions.
 
 ### Exterior Raster Background Removal
 
@@ -147,6 +183,8 @@ transparency. Provenance retains the original source identity. SHAPE consumes
 the selected registered raster without repeating background removal. Processing
 changes invalidate affected Products and dependent Realizations, not unrelated
 Realizations. No vector pipeline or physical manufacturing stages are required.
+
+The `hybrid_source` Stage registers the bounded mixed SVG page as a single canonical SVG Product, without Prepare, Raster, Vector, Extrude or Package.
 
 For `vector + auto`, PNG, JPEG and supported SVG-wrapped PNG sources use the established raster tracing workflow. Supported native SVG geometry is interpreted without raster retracing. The existing registered vector Artwork contract remains unchanged.
 
@@ -497,7 +535,7 @@ publishing registered color-separated Products, without bitmap retracing.
 Unsupported transparency, masking, blending, filters and ambiguous compositing
 must fail explicitly rather than silently approximate the authored appearance.
 
-Unsupported SVG constructs must be rejected with actionable errors rather than silently rasterized or interpreted incorrectly. General mixed raster/vector SVG composition is not required.
+Unsupported SVG constructs must be rejected with actionable errors rather than silently rasterized or interpreted incorrectly. General mixed raster/vector SVG composition is not required for vector + auto; the explicit hybrid contract is separate.
 
 Preparation preserves source color information belonging to the Artwork rather than quantizing it to configured physical filament colors.
 
@@ -1477,11 +1515,13 @@ The established vector manufacturing Stages retain their identities:
 50 package
 ```
 
-The independent `source` and `raster_source` Stages register reusable Products without executing the vector manufacturing pipeline.
+The independent `source`, `raster_source` and `hybrid_source` Stages register reusable Products without executing the vector manufacturing pipeline.
 
 The `source` Stage preserves PNG and SVG content unchanged. JPEG input is normalized to a PNG Product while the original materialized JPEG remains unchanged.
 
 The `raster_source` Stage registers preserved or background-processed PNG content according to the selected raster processing strategy, without vector tracing or Artifact-color discovery.
+
+The `hybrid_source` Stage registers the bounded mixed SVG page as a single canonical SVG Product, without Prepare, Raster, Vector, Extrude or Package.
 
 For `vector + auto`, PNG, JPEG and supported SVG-wrapped PNG sources follow the existing raster tracing workflow. Native vector SVG sources follow native vector interpretation through Prepare and Vector without raster retracing.
 

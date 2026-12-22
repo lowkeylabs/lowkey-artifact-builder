@@ -146,6 +146,9 @@ MODEL = ModelSpec(
             ),
             product_dependencies=(
                 ProductDependencySpec(
+                    name="hybrid_svg", model="artwork", stage="hybrid_source", product="svg"
+                ),
+                ProductDependencySpec(
                     name="raster_svg", model="artwork", stage="raster_source", product="svg"
                 ),
                 ProductDependencySpec(
@@ -304,7 +307,7 @@ MODEL = ModelSpec(
                     name="artifact",
                     path="artifact.3mf",
                     manufacturing_format="3mf",
-                    incompatible_dependency_representations=("raster",),
+                    incompatible_dependency_representations=("raster", "hybrid"),
                     description=("Complete reusable packaged Shape Product."),
                 ),
             ),

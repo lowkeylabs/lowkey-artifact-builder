@@ -66,7 +66,8 @@ verified. Do not silently convert a requested raster representation into a
 limited-color vector approximation.
 
 Canonical raster/vector SVG contracts and explicit SHAPE consumption are
-implemented. Further raster processing strategies and importer-specific
+implemented. Phase 10.5 establishes bounded hybrid SVG registration as a separate
+representation; arbitrary mixed SVG rendering and multiple images remain deferred. Further raster processing strategies and importer-specific
 behavior remain subject to separate investigation.
 
 ### Device-independent design colors
@@ -447,7 +448,7 @@ Continue the active `CHANGEPLAN.md` phases focused on SVG composition, registere
 
 The initial ARTWORK representation architecture supports independently selected `artwork_representation` and `artwork_processing` parameters.
 
-The initial implementation establishes source-preserving, raster-preserving, and vector-processing capabilities without implementing every possible processing strategy.
+The initial implementation establishes source-preserving, raster-preserving, vector-processing and bounded hybrid-preserving capabilities without implementing every possible processing strategy.
 
 The following capabilities are deferred pending specific manufacturing requirements, normative specifications, and independent TDD implementation slices.
 

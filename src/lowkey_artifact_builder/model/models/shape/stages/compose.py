@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from lowkey_artifact_builder.engine import StageContext
+from lowkey_artifact_builder.model.models.artwork.hybrid_svg import RegisteredHybridArtwork
 from lowkey_artifact_builder.model.models.shape.border_labels import (
     bottom_label_path,
     fit_circular_border_labels,
@@ -493,7 +494,7 @@ def execute(
     """
     Execute registered Shape composition.
 
-    Structural geometry and optional vector or raster Artwork are
+    Structural geometry and optional vector, raster or hybrid Artwork are
     composed in registered space. Artwork adjustments are applied
     after automatic fitting.
 
@@ -595,6 +596,7 @@ def execute(
 
     artwork: RegisteredArtwork | None = None
     raster_artwork: RegisteredRasterArtwork | None = None
+    hybrid_artwork: RegisteredHybridArtwork | None = None
     artwork_transform: RegisteredArtworkTransform | None = None
     artwork_fill: RegisteredArtworkFillRegion | None = None
 
@@ -603,6 +605,10 @@ def execute(
     has_vector = context.has_input("artwork.vector.manifest")
     has_raster = context.has_input("raster_artwork")
     has_raster_metadata = context.has_input("raster_metadata")
+    has_hybrid = context.has_input("hybrid_svg")
+
+    if has_hybrid and (has_vector or has_raster or has_raster_metadata):
+        raise ValueError("Shape Compose cannot combine hybrid with other Artwork representations.")
 
     if has_vector and (has_raster or has_raster_metadata):
         raise ValueError("Shape Compose cannot consume vector and raster Artwork together.")
@@ -638,6 +644,17 @@ def execute(
 
         artwork_transform = fit_registered_raster_to_shape(
             raster_artwork,
+            composition=composition_output,
+            shape_size=shape_size,
+            offset_x=float(context.resolver("shape_artwork_offset_x")),
+            offset_y=float(context.resolver("shape_artwork_offset_y")),
+            scale=float(context.resolver("shape_artwork_scale")),
+        )
+
+    elif has_hybrid:
+        hybrid_artwork = RegisteredHybridArtwork.load(context.input("hybrid_svg"))
+        artwork_transform = fit_registered_raster_to_shape(
+            hybrid_artwork,
             composition=composition_output,
             shape_size=shape_size,
             offset_x=float(context.resolver("shape_artwork_offset_x")),
@@ -735,6 +752,7 @@ def execute(
         artwork_region_fill=artwork_region_fill,
         artwork=artwork,
         raster_artwork=raster_artwork,
+        hybrid_artwork=hybrid_artwork,
         artwork_transform=artwork_transform,
         artwork_fill=artwork_fill,
         qr=qr,
@@ -777,6 +795,7 @@ def execute(
         artwork_region_fill=artwork_region_fill,
         artwork=artwork,
         raster_artwork=raster_artwork,
+        hybrid_artwork=hybrid_artwork,
         artwork_transform=artwork_transform,
         qr=qr,
         shape_size=shape_size,
@@ -818,6 +837,7 @@ def _write_artifact_svg(
     shape_size: float,
     svg_colors: dict[str, str],
     raster_artwork: RegisteredRasterArtwork | None = None,
+    hybrid_artwork: RegisteredHybridArtwork | None = None,
     include_cut_contour: bool = True,
     include_background_fills: bool = True,
     fields: RegisteredFieldLayout | None = None,
@@ -846,7 +866,7 @@ def _write_artifact_svg(
     if not math.isfinite(shape_size) or shape_size <= 0.0:
         raise ValueError("Canonical Shape SVG requires positive finite Shape size.")
 
-    if artwork is not None and raster_artwork is not None:
+    if sum(item is not None for item in (artwork, raster_artwork, hybrid_artwork)) > 1:
         raise ValueError("Canonical Shape SVG cannot contain both Artwork representations.")
 
     composition_root = ET.parse(composition).getroot()
@@ -1024,7 +1044,7 @@ def _write_artifact_svg(
             shape_size=shape_size,
         )
 
-    if artwork is not None or raster_artwork is not None:
+    if artwork is not None or raster_artwork is not None or hybrid_artwork is not None:
         if artwork_transform is None:
             raise ValueError("Canonical Shape SVG requires registered Artwork placement.")
 
@@ -1108,6 +1128,23 @@ def _write_artifact_svg(
                     "href": f"data:image/png;base64,{encoded}",
                 },
             )
+
+        elif hybrid_artwork is not None:
+            # The registered page origin need not be zero. Apply the same
+            # placement to every authored image and vector group.
+            group = ET.SubElement(
+                artwork_group,
+                SVG_GROUP,
+                {
+                    "id": "hybrid-artwork",
+                    "transform": (
+                        f"translate({transform.translate_x - hybrid_artwork.x * transform.scale:.17g} "
+                        f"{transform.translate_y - hybrid_artwork.y * transform.scale:.17g}) "
+                        f"scale({transform.scale:.17g})"
+                    ),
+                },
+            )
+            _append_registered_svg(group, hybrid_artwork.path)
 
         elif artwork is not None:
             for component in artwork.components:
@@ -1348,6 +1385,7 @@ def _write_composition_manifest(
     qr: RegisteredQR | None = None,
     shape_size: float | None = None,
     raster_artwork: RegisteredRasterArtwork | None = None,
+    hybrid_artwork: RegisteredHybridArtwork | None = None,
     fields: RegisteredFieldLayout | None = None,
     decorations: tuple[RegisteredDecoration, ...] = (),
 ) -> None:
@@ -1358,7 +1396,7 @@ def _write_composition_manifest(
     region identities. Neither assigns a physical color or changes
     the structural boundaries.
 
-    Vector and raster Artwork retain their representation-specific
+    Vector, raster and hybrid Artwork retain their representation-specific
     identities and common placement information.
 
     When QR participates, its rounded footprint establishes the
@@ -1366,7 +1404,7 @@ def _write_composition_manifest(
 
     Physical dimensionalization remains downstream.
     """
-    if artwork is not None and raster_artwork is not None:
+    if sum(item is not None for item in (artwork, raster_artwork, hybrid_artwork)) > 1:
         raise ValueError("Shape composition cannot register both Artwork representations.")
 
     artwork_manifest: dict[str, Any] | None = None
@@ -1413,6 +1451,35 @@ def _write_composition_manifest(
                 "scale": artwork_transform.scale,
                 "translate_x": artwork_transform.translate_x,
                 "translate_y": artwork_transform.translate_y,
+            },
+            "components": [],
+        }
+
+    elif hybrid_artwork is not None:
+        if artwork_transform is None:
+            raise ValueError("Registered hybrid Artwork requires a composition transform.")
+
+        destination = path.parent / "hybrid-artwork.svg"
+        if hybrid_artwork.path != destination:
+            shutil.copyfile(hybrid_artwork.path, destination)
+
+        artwork_manifest = {
+            "representation": "hybrid",
+            "processing": "none",
+            "format": "svg",
+            "source": destination.name,
+            "view_box": [
+                hybrid_artwork.x,
+                hybrid_artwork.y,
+                hybrid_artwork.width,
+                hybrid_artwork.height,
+            ],
+            "transform": {
+                "scale": artwork_transform.scale,
+                "translate_x": artwork_transform.translate_x
+                - hybrid_artwork.x * artwork_transform.scale,
+                "translate_y": artwork_transform.translate_y
+                - hybrid_artwork.y * artwork_transform.scale,
             },
             "components": [],
         }
@@ -3320,7 +3387,7 @@ def load_registered_raster_artwork(
 
 
 def fit_registered_raster_to_shape(
-    artwork: RegisteredRasterArtwork,
+    artwork: RegisteredRasterArtwork | RegisteredHybridArtwork,
     *,
     composition: Path,
     shape_size: float,
@@ -3328,7 +3395,7 @@ def fit_registered_raster_to_shape(
     offset_y: float = 0.0,
     scale: float = 1.0,
 ) -> RegisteredArtworkTransform:
-    """Fit the complete raster rectangle inside the Shape interior."""
+    """Fit the complete registered raster or hybrid page inside the Shape interior."""
     if not math.isfinite(shape_size) or shape_size <= 0:
         raise ValueError("Shape size must be positive and finite.")
 

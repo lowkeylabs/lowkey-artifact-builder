@@ -22,7 +22,7 @@ The initial Shape model supports:
 - an optional integrated or separately printable outer ridge;
 - independently assignable base and outer-ridge colors;
 - optional registered Artwork;
-- an SVG manufacturing Product supporting vector or raster Artwork;
+- an SVG manufacturing Product supporting vector, raster or hybrid Artwork;
 - a printable multicomponent 3MF when the composed geometry is extrudable.
 
 Shape owns the physical dimensions and placement of geometry
@@ -725,11 +725,16 @@ directories or assuming a particular Artwork Realization name.
 Shape depends on the Artwork Product it consumes, not on completion
 of the producer's entire Artwork Realization.
 
-SHAPE explicitly selects the canonical ARTWORK raster or vector SVG Product
+SHAPE explicitly selects the canonical ARTWORK raster, vector or hybrid SVG Product
 contract and the producer Artifact and Realization through registered dependency
 bindings. The vector contract retains the registered manifest, envelope and
 color-layer information required for fitting and extrusion; the raster contract
-retains registered image metadata. These supporting Products are declared
+retains registered image metadata. The hybrid contract consumes one canonical
+`hybrid_source/svg` Product through the `hybrid_svg` role. The same-Artifact
+canonical default producer may supply hybrid Artwork through ordinary implicit
+dependency selection when its representation is explicitly configured as hybrid.
+Named or cross-Artifact hybrid producers use an explicit `hybrid_svg` binding.
+These supporting Products are declared
 dependencies where needed, not inferred from paths. No silent fallback or
 representation conversion is permitted. Existing implicit default-vector
 configurations require a documented compatibility or migration path. SHAPE
@@ -773,6 +778,7 @@ and requested Realization.
 - Vector Artwork may participate in SVG and 3MF manufacturing.
 - Source-preserving raster Artwork may participate in SVG manufacturing
   but is not eligible for 3MF extrusion.
+- Hybrid Artwork may participate in SVG manufacturing, but is not eligible for 3MF extrusion.
 - Shape without Artwork may participate in both manufacturing paths.
 
 An inapplicable manufacturing Product is excluded from the build plan
@@ -813,6 +819,14 @@ registered Shape space.
 
 For raster Artwork, the transformation preserves the original pixel
 content, transparency, and aspect ratio without resampling the
+source image.
+
+For hybrid Artwork, the complete registered SVG page is fitted using the
+same rectangular-page fit as raster Artwork; the original viewBox origin
+is included in the shared placement transform. All images and vectors
+receive exactly the same page transform, retaining their authored relative
+positions and order. Shape Compose copies the registered fragment without
+substituting colors, separating overlapping geometry, or recomputing the
 source image.
 
 ## Artwork Placement
@@ -988,7 +1002,8 @@ Composition retains the semantic identities and placement information
 needed by downstream consumers.
 
 Shape Compose does not evaluate extrusion eligibility. The presence
-of raster Artwork does not invalidate an otherwise valid composed SVG.
+of raster or hybrid Artwork does not invalidate an otherwise valid composed SVG.
+The existing QR exclusion mask applies to either, but native XS assembly rejects masked SVGs.
 
 
 ## Physical Dimensionalization
@@ -1001,7 +1016,7 @@ physical manufacturing geometry.
 Extrude independently validates whether the composed representation
 is suitable for physical dimensionalization.
 
-Raster Artwork is not extrudable geometry. When raster Artwork is
+Raster or hybrid Artwork is not extrudable geometry. When raster or hybrid Artwork is
 incorporated, Extrude must reject unsupported extrusion rather than
 silently omitting the Artwork or implicitly converting it to vector
 geometry.

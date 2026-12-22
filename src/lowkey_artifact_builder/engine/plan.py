@@ -577,7 +577,14 @@ def _resolve_product_dependency_bindings(
         if len(explicit_svg) > 1:
             raise BuildPlanError("Ambiguous Artwork SVG dependency selection.")
         for dependency in product_dependencies:
-            if dependency in svg_dependencies and dependency not in explicit_svg:
+            # Hybrid registration is itself the complete reusable SVG Product.
+            # The legacy raster/vector SVG roles remain explicit aliases for
+            # their corresponding registered component Products.
+            if (
+                dependency in svg_dependencies
+                and dependency not in explicit_svg
+                and (dependency.name != "hybrid_svg" or explicit_svg)
+            ):
                 continue
             if (
                 explicit_svg
@@ -646,7 +653,11 @@ def _resolve_product_dependency_bindings(
                     )
 
                 if dependency in explicit_svg:
-                    expected = "raster" if dependency.stage == "raster_source" else "vector"
+                    expected = {
+                        "raster_source": "raster",
+                        "vector": "vector",
+                        "hybrid_source": "hybrid",
+                    }[dependency.stage]
                     if producer_resolver("artwork_representation") != expected:
                         raise BuildPlanError("Incompatible Artwork SVG producer representation.")
                 bindings.append(binding)
@@ -717,7 +728,9 @@ def _select_artwork_product_dependencies(
     rather than assuming that the consumer configuration describes
     the producer.
 
-    Vector and raster representations are alternatives. Unrelated
+    Hybrid Artwork requires its canonical registered SVG Product.
+
+    Vector, raster and hybrid representations are alternatives. Unrelated
     Product dependencies are unaffected.
 
     Multiple independently selected Artwork producers are rejected.
@@ -746,7 +759,10 @@ def _select_artwork_product_dependencies(
         raster_metadata_identity,
     }
 
+    hybrid_identity = ("artwork", "hybrid_source", "svg")
+
     alternatives = {
+        hybrid_identity,
         vector_identity,
         *raster_identities,
     }
@@ -770,6 +786,7 @@ def _select_artwork_product_dependencies(
 
     selected_bindings: list[ProductDependencyBinding] = []
     selected_artwork: list[ProductDependencyBinding] = []
+    hybrid_producers: set[tuple[str, str]] = set()
 
     for binding in bindings:
         dependency = binding.dependency
@@ -791,7 +808,11 @@ def _select_artwork_product_dependencies(
 
         is_raster = representation == "raster" and processing in ("none", "remove-background")
 
-        if is_raster:
+        if representation == "hybrid":
+            hybrid_producers.add(producer_identity(binding))
+            if dependency_identity == hybrid_identity:
+                selected_artwork.append(binding)
+        elif is_raster:
             if dependency_identity in raster_identities:
                 selected_artwork.append(binding)
         elif dependency_identity == vector_identity:
@@ -800,6 +821,12 @@ def _select_artwork_product_dependencies(
     # Validate the selected representation as a group, rather
     # than counting individual Products as independent Artwork.
     selected_producers = {producer_identity(binding) for binding in selected_artwork}
+
+    declares_hybrid = any(
+        identity(dependency) == hybrid_identity for dependency in product_dependencies
+    )
+    if declares_hybrid and hybrid_producers - selected_producers:
+        raise BuildPlanError("Hybrid Artwork requires its registered hybrid_svg Product.")
 
     if len(selected_producers) > 1:
         selected_names = ", ".join(
@@ -840,6 +867,9 @@ def _select_artwork_product_dependencies(
             if selected_identities != raster_identities:
                 raise BuildPlanError("Raster Artwork selected unexpected Artwork Products.")
 
+        elif producer_resolver("artwork_representation") == "hybrid":
+            if selected_identities != {hybrid_identity}:
+                raise BuildPlanError("Hybrid Artwork requires its registered hybrid_svg Product.")
         elif selected_identities != {vector_identity}:
             raise BuildPlanError("Vector Artwork requires its registered vector manifest.")
 

@@ -30,7 +30,7 @@ Phases 1–6 established independently buildable ARTWORK and SHAPE SVG and appli
 
 Realizations are independently configured applications of Model-scoped Variants. Reuse current registered Products through logical dependency references; the planner owns producer selection and minimal execution. Illustrative Realization names are not declarations of catalog Variants.
 
-Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native multi-canvas XS assembly is implemented and operator-accepted for representative vector, raster and decorated/perimeter SHAPE Products. `artifact xs` consumes selected current canonical SVG Products at the application boundary, not within Model execution. External applications and operators own equipment, materials, operation assignment and calibration. Phase 11 — NEEDLEPOINT — is the next development priority.
+Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native multi-canvas XS assembly is implemented and operator-accepted for representative vector, raster and decorated/perimeter SHAPE Products. `artifact xs` consumes selected current canonical SVG Products at the application boundary, not within Model execution. External applications and operators own equipment, materials, operation assignment and calibration. Phase 10.5 introduces explicitly selected hybrid Artwork. Complete its local and XTS verification, then proceed to Phase 11 — NEEDLEPOINT.
 
 Keep broader SHAPE Z-raise, optional Base and physical component partitioning work in FUTURE. Preserve existing residual Base behavior and omission of empty residual Base components. Do not introduce physical extrusion merely to support planar SVG features.
 
@@ -54,6 +54,7 @@ semantics merely to support planar SVG features.
 
 | Order | Phase | Primary result |
 | --- | --- | --- |
+| 0 | 10.5 — Hybrid ARTWORK | Registered co-located PNG and native vector paths in SVG/XS |
 | 1 | 11 — NEEDLEPOINT Model and Counted-Stitch Products | Editable OXS and pixel-exact PNG |
 | 2 | 12 — SHAPE Clipping and Deterministic Planar Composition | Manufacturing-correct planar clipping and precedence |
 | 3 | 13 — Artwork Scaling and Boundary Policies | Explicit enlargement with fixed outer SHAPE boundary |
@@ -135,9 +136,39 @@ Resolve observed defects at the appropriate owning boundary.
 
 ---
 
+## Phase 10.5 — Hybrid ARTWORK registration and composition
+
+**Status:** Implementation proposed; operator RED/GREEN and XTS verification pending.
+
+The sunset input demonstrates a real hybrid manufacturing requirement: one
+embedded PNG gradient layer and a solid native vector foreground. Preserve
+both as independent editable elements on a common registered page.
+
+- Explicit `hybrid + none`; retain existing source, raster and vector semantics.
+- Independent `hybrid_source/svg` Product; no color discovery, tracing,
+  pixel flattening, background removal or physical extrusion.
+- SHAPE consumes the selected `hybrid_svg` Product and fits the entire
+  page once, preserving viewBox origin, payload, path geometry and order.
+- Existing XS assembly consumes the canonical SVG with separate native
+  bitmap and vector displays. No automatic laser assignments are introduced.
+
+**RED/GREEN:** Verify explicit and default producer selection, byte-preserved
+PNG, inherited paint and path identities, shared placement, minimum Stage
+closure, incremental reuse and propagation, unsupported-source rejection,
+3MF ineligibility, and independent native XS display records.
+
+**VERIFY:** Run focused tests, all non-slow tests, Ruff and Pyright. Build
+`leonard-sunset` as hybrid ARTWORK and as a coaster; assemble XS, open it in
+Studio, check the two registered layers and independent processing modes,
+save and reopen. Verify the bitmap/vector order and physical dimensions.
+Do not assume visual painting order defines laser-material removal.
+Close this slice after acceptance; return to Phase 11.
+
+---
+
 ## Phase 11 — NEEDLEPOINT Model and Counted-Stitch Products
 
-**Status:** NEXT — Begin Slice 11.1 (technical study and specification).
+**Status:** NEXT after 10.5 acceptance — Begin Slice 11.1 (technical study and specification).
 Implementation and interoperability verification pending.
 
 ### Purpose
@@ -343,7 +374,7 @@ These are not additional active phases. Revisit them only when a real manufactur
 - Additional commercial blank Variants, reusable closed custom outlines and attachment exclusions, richer contact layouts, independent logo/photo instances and expanded decoration catalogs (see FUTURE.md).
 - Ring and curved-surface manufacturing; additional 3D formats or crystal-specific geometry unless a demonstrated requirement justifies them.
 - A generalized component-instance framework or new BANNER Model.
-- Multiple embedded raster images, mixed image/vector SVG input, external image links, or arbitrary SVG rendering beyond the supported ARTWORK source interpretation contract.
+- Multiple embedded raster images, external image links, or arbitrary mixed SVG rendering beyond the bounded hybrid ARTWORK source interpretation contract.
 - Artwork boundary `extend` or `expand` policies.
 - Configurable general-purpose layer ordering when fixed semantic precedence suffices.
 - Automatic assignment of xTool processing parameters from arbitrary SVG groups or colors.
@@ -366,7 +397,9 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Slice 11.1 (NEEDLEPOINT technical study and specification)
+## Next Action — Verify 10.5, then Slice 11.1 (NEEDLEPOINT technical study and specification)
+
+Complete the Phase 10.5 verification and closeout before beginning the independent study below.
 
 Reload HEAD and review the repository instructions, the registered ARTWORK
 Product/Realization contracts, and the Phase 11 boundaries above. Examine the

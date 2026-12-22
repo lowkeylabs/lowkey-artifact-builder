@@ -149,6 +149,32 @@ STAGES = (
         ),
     ),
     StageSpec(
+        id=16,
+        name="hybrid_source",
+        description="Register co-located bitmap and native vector SVG geometry.",
+        inputs=(
+            InputSpec(
+                name="source",
+                parameter="source",
+                path="artifact.png",
+                description="Materialized original hybrid SVG source.",
+            ),
+        ),
+        parameters=(
+            "artwork_representation",
+            "artwork_processing",
+            "artwork_svg_size",
+        ),
+        products=(
+            ProductSpec(
+                name="svg",
+                path="artwork.svg",
+                manufacturing_format="svg",
+                manufacturing_representation="hybrid",
+            ),
+        ),
+    ),
+    StageSpec(
         id=10,
         name="prepare",
         description=(

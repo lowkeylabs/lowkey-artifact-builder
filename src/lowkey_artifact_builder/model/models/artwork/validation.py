@@ -501,6 +501,7 @@ def _validate_artwork_representation_processing(
         source + none
         raster + none
         vector + auto
+        hybrid + none
     """
 
     representation = resolver(
@@ -518,9 +519,10 @@ def _validate_artwork_representation_processing(
         "source",
         "raster",
         "vector",
+        "hybrid",
     ):
         raise ConfigError(
-            "artwork_representation must be 'source', 'raster', or 'vector'.",
+            "artwork_representation must be 'source', 'raster', 'vector', or 'hybrid'.",
         )
 
     if not isinstance(
@@ -540,6 +542,7 @@ def _validate_artwork_representation_processing(
         ("raster", "none"),
         ("raster", "remove-background"),
         ("vector", "auto"),
+        ("hybrid", "none"),
     }
 
     if (representation, processing) not in supported:
@@ -547,7 +550,7 @@ def _validate_artwork_representation_processing(
             "Unsupported artwork_representation and artwork_processing "
             f"combination: {representation!r} + {processing!r}. "
             "Supported combinations are source + none, "
-            "raster + none, raster + remove-background, and vector + auto.",
+            "raster + none, raster + remove-background, vector + auto, and hybrid + none.",
         )
 
 

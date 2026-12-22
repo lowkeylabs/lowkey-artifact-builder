@@ -134,9 +134,14 @@ def test_shape_declares_optional_vector_and_raster_artwork_dependencies(
         "raster_metadata",
         "raster_svg",
         "vector_svg",
+        "hybrid_svg",
     }
 
-    for role, stage in (("raster_svg", "raster_source"), ("vector_svg", "vector")):
+    for role, stage in (
+        ("raster_svg", "raster_source"),
+        ("vector_svg", "vector"),
+        ("hybrid_svg", "hybrid_source"),
+    ):
         assert declared[role].model == "artwork"
         assert declared[role].stage == stage
         assert declared[role].product == "svg"

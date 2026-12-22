@@ -57,6 +57,7 @@ def test_artwork_default_remains_vector_auto(tmp_path: Path) -> None:
         ("source", "none"),
         ("raster", "none"),
         ("vector", "auto"),
+        ("hybrid", "none"),
     ],
 )
 def test_artwork_accepts_initial_representation_processing_pairs(
@@ -74,6 +75,8 @@ def test_artwork_accepts_initial_representation_processing_pairs(
         ("source", "auto"),
         ("raster", "auto"),
         ("vector", "none"),
+        ("hybrid", "auto"),
+        ("hybrid", "remove-background"),
     ],
 )
 def test_artwork_rejects_unsupported_combinations(

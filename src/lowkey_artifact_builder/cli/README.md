@@ -1307,6 +1307,50 @@ assignments before manufacture. A second face can be configured as another
 SHAPE Realization; the separate COIN Model retains its two-sided 3MF contract.
 
 
+## Hybrid artwork — SVG and XS
+
+To retain an authored SVG containing a photographic/gradient PNG layer and
+closed filled vector paths, configure the ARTWORK producer explicitly:
+
+```toml
+[realizations.artwork_default]
+variant = "artwork.default"
+artwork_representation = "hybrid"
+artwork_processing = "none"
+
+[realizations.shape_coaster]
+variant = "shape.coaster"
+
+[realizations.shape_coaster.product_dependencies.hybrid_svg]
+artifact = "leonard-sunset"
+realization = "artwork_default"
+```
+
+Merge these settings into the existing Realizations rather than defining
+duplicate TOML tables. Replace the Artifact and Realization names as needed.
+The explicit binding can be omitted for an Artifact-owned source with the
+canonical `artwork_default` producer configured as hybrid.
+
+```sh
+artifact build leonard-sunset --realization artwork_default --product svg
+artifact build leonard-sunset --realization shape_coaster --product svg
+artifact xs --device x1 --output sunset.xs Sunset=leonard-sunset:shape_coaster
+```
+
+Only the final command is needed to request and assemble the current SHAPE
+SVG automatically. The other commands are useful for inspecting the
+intermediate canonical Products.
+
+Hybrid does not trace or remove background from the bitmap. It fits the
+whole authored page and preserves the original PNG bytes and the vector
+foreground in native form. The initial subset accepts one embedded PNG
+and closed solid-filled paths, ordinary groups, congruent absolute page
+dimensions and viewBox, and positive uniform scale and translation.
+Unsupported constructs fail explicitly. Hybrid is not eligible for 3MF.
+In Studio inspect and assign operations separately; document painting order
+is not a guarantee that engraving operations will subtract overlapping
+regions. The existing QR mask/XS limitation remains.
+
 ## XS — native xTool Studio project assembly
 
 Explicitly assemble selected current canonical SVG Products, one named canvas

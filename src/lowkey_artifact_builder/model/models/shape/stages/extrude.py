@@ -4997,6 +4997,9 @@ def _load_composed_artwork(
     ):
         raise ValueError("Registered Shape composition Artwork must be an object.")
 
+    if artwork.get("representation") == "hybrid":
+        raise ValueError("Hybrid Artwork cannot be extruded; request SVG manufacturing instead.")
+
     return artwork
 
 
