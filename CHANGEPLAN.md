@@ -30,7 +30,7 @@ Phases 1–6 established independently buildable ARTWORK and SHAPE SVG and appli
 
 Realizations are independently configured applications of Model-scoped Variants. Reuse current registered Products through logical dependency references; the planner owns producer selection and minimal execution. Illustrative Realization names are not declarations of catalog Variants.
 
-Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native multi-canvas XS assembly is implemented and operator-accepted for representative vector, raster and decorated/perimeter SHAPE Products. `artifact xs` consumes selected current canonical SVG Products at the application boundary, not within Model execution. External applications and operators own equipment, materials, operation assignment and calibration. Phase 10.5 introduces explicitly selected hybrid Artwork. Complete its local and XTS verification, then proceed to Phase 11 — NEEDLEPOINT.
+Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native multi-canvas XS assembly is implemented and operator-accepted for representative vector, raster and decorated/perimeter SHAPE Products. `artifact xs` consumes selected current canonical SVG Products at the application boundary, not within Model execution. External applications and operators own equipment, materials, operation assignment and calibration. Phase 10.5 adds explicitly selected hybrid ARTWORK (one embedded PNG with native filled paths) and registered shared placement into SHAPE SVG/XS. The operator authorized its closeout after inspecting the sunset coaster. Consolidated Phase 10.6 now takes priority before Phase 11 — NEEDLEPOINT.
 
 Keep broader SHAPE Z-raise, optional Base and physical component partitioning work in FUTURE. Preserve existing residual Base behavior and omission of empty residual Base components. Do not introduce physical extrusion merely to support planar SVG features.
 
@@ -54,17 +54,14 @@ semantics merely to support planar SVG features.
 
 | Order | Phase | Primary result |
 | --- | --- | --- |
-| 0 | 10.5 — Hybrid ARTWORK | Registered co-located PNG and native vector paths in SVG/XS |
-| 1 | 11 — NEEDLEPOINT Model and Counted-Stitch Products | Editable OXS and pixel-exact PNG |
-| 2 | 12 — SHAPE Clipping and Deterministic Planar Composition | Manufacturing-correct planar clipping and precedence |
-| 3 | 13 — Artwork Scaling and Boundary Policies | Explicit enlargement with fixed outer SHAPE boundary |
+| 1 | 10.6 — Artwork Fitting, Boundary Policies and Planar Precedence | Occupied-envelope fit, intentional boundary crossing, clipped and independently editable SVG/XS |
+| 2 | 11 — NEEDLEPOINT Model and Counted-Stitch Products | Editable OXS and pixel-exact PNG |
 
 **Dependency policy:** Execution order is the table order, not Phase numbering.
-Phase 11 is an independent consumer of registered ARTWORK and does not require
-SHAPE or XS. Phase 12 defines clipping and precedence for existing registered
-geometry and decorations; Phase 13 reuses those contracts for Artwork enlargement.
-Execute Phases 12 and 13 consecutively. Native XS assembly is complete for its
-supported subset. The former conditional Phase 14 (hierarchical neutral SVG
+Former Phases 12 and 13 are consolidated into Phase 10.6. Complete the
+coordinated fitting, boundary and precedence work before Phase 11. Phase 11
+remains an independent consumer of registered ARTWORK and does not depend on
+SHAPE or XS. Native XS assembly is implemented for its supported subset. The former conditional Phase 14 (hierarchical neutral SVG
 assembly) is deferred to FUTURE until a separate jig, single-workspace or
 interchange requirement justifies it. Do not duplicate native XS capabilities.
 Independent defects may be corrected earlier without changing Product or dependency
@@ -74,7 +71,7 @@ contracts.
 
 ## Prior Development Closeout — Outstanding Verification
 
-Development scope for Phases 8, 7A, 9.1, 7B.1 and 10 is closed. The operator
+Development scope for Phases 8, 7A, 9.1, 7B.1 and 10 through 10.5 is closed. The operator
 reported the applicable non-slow suite, Pyright and Ruff passing at the
 following baselines. This is not evidence of slow-suite or manufacturing
 acceptance, and no additional blank catalog development is scheduled.
@@ -100,15 +97,27 @@ The XTS 1.11.9 format feasibility probes had previously established editable
 processing bindings and device-dependent laser selection. Phase 10 acceptance
 covers the supported SVG subset and native XS v2 format; it is not a claim
 of arbitrary SVG compatibility, a slow-suite pass or actual laser manufacturing
-calibration. Masks, clipping and unsupported effects remain explicitly rejected.
+calibration. Masks, clipping and unsupported effects remain explicitly rejected
+unless a bounded canonical Product requirement is implemented in Phase 10.6.
+
+**Phase 10.5 closeout:** The operator approved closing hybrid ARTWORK after
+reviewing the generated `leonard-sunset:shape_coaster` image with its gradient
+bitmap and slate vector foreground. The gap between its circular visible
+Artwork and Inner Ridge is a known limitation of registered rectangular-page
+fitting, not a reason to reopen hybrid registration. Address it in 10.6.
+The exact post-Ruff-fix test count and hybrid XTS save/reopen evidence were not
+reported in this thread; do not infer those results from approval to close.
 
 Retain the following consolidated prior acceptance checklist until evidence is
 reported. These are verification obligations, not additional implementation
-phases or prerequisites for starting Phase 11. The representative decorated
+phases or prerequisites for starting Phase 10.6. The representative decorated
 circular Perimeter XS round-trip above partially addresses the Perimeter and
 decoration items; retain the broader SVG, rectangular and stock checks.
 Resolve observed defects at the appropriate owning boundary.
 
+- [ ] Record the final 10.5 non-slow, Ruff and Pyright results and hybrid XS
+  round-trip evidence when available; no additional hybrid registration work
+  is scheduled unless verification reveals a defect.
 - [ ] Run applicable slow tests, including registered SVG builds for Perimeter,
   rectangular/business-card geometry and the circular coin blank; confirm
   existing undecorated SVG and applicable 3MF workflows.
@@ -136,39 +145,182 @@ Resolve observed defects at the appropriate owning boundary.
 
 ---
 
-## Phase 10.5 — Hybrid ARTWORK registration and composition
+## Phase 10.6 — Artwork Fitting, Boundary Policies and Planar Precedence
 
-**Status:** Implementation proposed; operator RED/GREEN and XTS verification pending.
+**Status:** NEXT — Consolidates former Phases 12 and 13; complete before Phase 11.
 
-The sunset input demonstrates a real hybrid manufacturing requirement: one
-embedded PNG gradient layer and a solid native vector foreground. Preserve
-both as independent editable elements on a common registered page.
+### Purpose
 
-- Explicit `hybrid + none`; retain existing source, raster and vector semantics.
-- Independent `hybrid_source/svg` Product; no color discovery, tracing,
-  pixel flattening, background removal or physical extrusion.
-- SHAPE consumes the selected `hybrid_svg` Product and fits the entire
-  page once, preserving viewBox origin, payload, path geometry and order.
-- Existing XS assembly consumes the canonical SVG with separate native
-  bitmap and vector displays. No automatic laser assignments are introduced.
+Permit Artwork to fit its intended visible region and intentionally cross
+internal SHAPE boundaries while preserving the nominal manufactured Shape.
+Establish deterministic planar precedence and clipping for Artwork, decorations,
+ridges, labels, QR codes and other participating components. This is a planar
+manufacturing capability, not a new 3D relief or depth-map workflow.
 
-**RED/GREEN:** Verify explicit and default producer selection, byte-preserved
-PNG, inherited paint and path identities, shared placement, minimum Stage
-closure, incremental reuse and propagation, unsupported-source rejection,
-3MF ineligibility, and independent native XS display records.
+### Demonstrated acceptance cases
 
-**VERIFY:** Run focused tests, all non-slow tests, Ruff and Pyright. Build
-`leonard-sunset` as hybrid ARTWORK and as a coaster; assemble XS, open it in
-Studio, check the two registered layers and independent processing modes,
-save and reopen. Verify the bitmap/vector order and physical dimensions.
-Do not assume visual painting order defines laser-material removal.
-Close this slice after acceptance; return to Phase 11.
+1. **Sunset coaster (hybrid Artwork).** The source is a square registered SVG
+   page with a circular gradient PNG and native vector foreground. Current
+   rectangular-page fitting inscribes the square inside the Inner Ridge, so
+   the visible circle is only approximately 70.7% of the available diameter.
+   Permit the transparent corners of the page to extend outside the Artwork
+   region while the visible circle fits it. The bitmap and vector foreground
+   must remain co-registered; transparent corners must not erase ridges or
+   background geometry. Preserve original PNG bytes when placement alone
+   suffices. The blank remains the same 89 mm coaster.
+2. **Angel coin design (precedence).** An angel occupies the center, with wings
+   reaching across the Inner Ridge into the border. Treat the wings as
+   foreground Artwork: the Inner Ridge is interrupted where it is occupied by
+   the wings, while the remaining ridge retains its geometry and identity.
+   Evaluate intentional crossing of the Outer Ridge separately; the nominal
+   blank envelope and outside CUT contour remain authoritative and unchanged.
+   The reference illustrates planar foreground precedence, not a requirement
+   to reproduce its design, material, relief height or engraving process.
+
+### Architectural boundaries
+
+- Distinguish the registered page/coordinate bounding box, occupied Artwork
+  envelope, initial fitting region, selected clipping region, nominal Shape
+  boundary and manufactured envelope. They are not interchangeable. Do not
+  infer occupation from a transparent image's rectangular page.
+- ARTWORK owns its source interpretation and registered geometry. Reuse
+  existing vector envelopes, actual raster alpha support and hybrid
+  registration on their common coordinate system. SHAPE owns placement,
+  fitting, regional constraints and precedence. Never refit components
+  individually or change authored vector geometry simply to place them.
+- Preserve existing default fitting, scale, offset and composition behavior
+  for unmodified configurations. Add only the explicit policy/control
+  needed to choose occupied-envelope fitting and allow intentional crossings.
+  Resolve parameter names and defaults in the normative definitions first.
+- Initially support a fixed nominal Shape with **clip** at the outside
+  manufacturing boundary. Internal crossings are deliberate, not failures
+  of bounding-box validation. The Shape size, blank geometry and optional
+  outer CUT contour must not grow, shift, or be clipped as a consequence of
+  Artwork placement. Do not implement the deferred `extend` or `expand`
+  policies that would retain out-of-blank geometry or enlarge the blank.
+- Define selectable clip regions initially considering Base, Artwork,
+  Inner Ridge and Outer Ridge. Specify enclosed area versus occupied region,
+  absent/empty-region behavior and interaction with shared transforms.
+  The reference to Base does not require generating a solid physical Base
+  in canonical SVG.
+- Precedence means registered occupied geometry, not rectangular bounding
+  boxes or arbitrary document paint order. For an explicitly enabled
+  Artwork-over-ridge crossing, subtract the Artwork's occupied geometry
+  from the lower-precedence ridge instead of hiding it under visible SVG
+  paint. Preserve holes and transparent/unoccupied regions. The Inner Ridge
+  crossing is the required initial case; specify conditions for optional
+  Outer Ridge crossing. Protect QR/quiet-zone, contact labels and boundary
+  roles from unintended overlap; define additional Feature and decoration
+  precedence explicitly rather than inventing a universal z-order parameter.
+- Preserve component/instance identities, logical colors, common registration,
+  aspect ratio and deterministic planar geometry. Reuse existing boolean
+  geometry, envelope and partition machinery. Do not silently permit
+  prohibited positive-area overlap of vector material partitions; raster
+  alpha and display pixels are not separate physical material partitions.
+- Clipping must change actual manufacturable geometry, not only visibility.
+  For supported vector overlaps, persist clipped/subtracted paths. For
+  raster/hybrid overlap, define alpha occupancy, antialiasing, holes and
+  partial opacity; reject ambiguous cases or apply explicitly specified
+  compositing rules. Do not pretend that a pixel covered in SVG will not
+  receive laser processing in XS.
+- Preserve source Artwork and original registered PNG resources. If actual
+  clipping or transparent-only cropping is needed for a finite XS viewport,
+  use a derived, registered resource with the appropriate placement and
+  documented provenance; do not modify the producer Product. Avoid pixel
+  resampling where possible. Unclipped images must remain byte-preserved.
+- The existing XS writer rejects arbitrary SVG masks/clips and out-of-page
+  display bounds. Prefer explicit final paths and embedded PNGs it already
+  supports. Extend the adapter only where a concrete canonical Product cannot
+  otherwise be faithfully represented, and verify all independent editable
+  components after import. No machine settings or processing modes are inferred.
+- Distinguish planar precedence from physical Z-dimensionalization. No new
+  Extrude behavior, raised/inlaid partitions, relief, material calibration or
+  3MF semantics are introduced. Preserve existing supported 3MF configurations;
+  explicitly reject unsupported newly overlapping physical realizations.
+
+### Work and TDD slices
+
+#### 10.6a — Occupied-envelope fitting and placement
+
+Review existing vector, raster and hybrid bounds, fitting and validation.
+Establish a shared registered coordinate contract for occupied extent.
+Use an opt-in occupied-envelope fit (or equally explicit placement policy)
+that permits transparent page corners beyond the initial Artwork area.
+A page-only overhang is not occupied-geometry crossing; preserve existing
+default fitting. Define safe explicit enlargement/offset semantics and prepare
+the shared placement-to-clipping boundary for the next slice.
+
+**RED:** A synthetic circular transparent PNG in a square SVG with a
+co-registered vector layer, as in the sunset coaster, retains its baseline
+fit by default but can fill the intended circular space under the new fit
+policy. Include nonzero viewBox origins, asymmetric content, opaque rectangles,
+transparent holes and empty/invalid occupied geometry. Assert one shared
+transform, original PNG bytes, unchanged source/blank/cut contour, relevant
+freshness, and no unintended overlap in this fitting-only slice.
+
+**GREEN:** Reuse registered envelopes where applicable, derive occupied
+raster/hybrid support without color tracing, and extend existing placement
+rather than adding another build workflow.
+
+#### 10.6b — Boundary crossing, regional clipping and planar precedence
+
+Resolve the initial `clip` policy and region contracts, first for actual
+vector geometry. Enable explicit enlargement beyond the initial Artwork
+region. Support the required angel-wing/Inner Ridge intersection
+with foreground Artwork ownership; define opt-in Outer Ridge interactions
+without changing the outside CUT contour. Implement bounded decoration
+clipping and relevant overlap cases, using established precedence for
+other SHAPE Features or rejecting conflicts not yet supported.
+
+**RED:** Synthetic wing-like paths overlap the Inner Ridge, leaving it
+intact elsewhere; transparent/unoccupied gaps do not erase it. Cover
+intentional Outer Ridge crossing, out-of-blank clipping, different logical
+colors, decoration instances restricted to different regions, missing/empty
+regions, protected-label/QR conflicts and unchanged default configurations.
+Verify actual resulting registered paths, not only SVG appearance.
+
+**GREEN:** Reuse registered geometry and boolean operations; resolve overlap
+once at composition and publish the resulting geometry with component
+identities intact.
+
+#### 10.6c — Raster/hybrid clipping and native XS acceptance, as needed
+
+Integrate raster alpha support and hybrid page placement with the same
+region and precedence contract; consolidate with 10.6b if the implementation
+is small. Address the bounded bitmap clipping/viewport issues illustrated
+by the sunset case and any demonstrated hybrid Artwork-over-ridge example.
+Keep independent bitmap and vector processing intact. Do not broaden XS
+support beyond needed Products.
+
+**RED/GREEN:** Verify alpha-aware clipping and lower-precedence vector
+subtraction when actual occupied raster/hybrid Artwork crosses a ridge;
+preserve transparent corners, co-registration and untouched resources.
+Clip occupied pixels at the nominal outside boundary only when required,
+using derived registered PNG data when necessary. Check native XS records,
+actual clipped geometry, PNG provenance, component identity and dimensions.
+Reject unsupported partial-opacity/compositing or geometry cases explicitly.
+
+### Verification and completion
+
+Build the sunset coaster with its existing defaults and with the new
+fit policy. Confirm that only the intended occupied envelope fills the
+Artwork region, without independently scaling its layers. Build an
+operator-owned angel-like test fixture with wings crossing the Inner Ridge
+and verify actual interruptions in the ridge, then verify the explicitly
+supported Outer Ridge/boundary and decoration cases. Open canonical SVG/XS
+in xTool Studio, verify locations, independent processing assignment and
+the unchanged cut contour and physical size; save and reopen. Confirm
+registered geometry, incremental source and policy changes, no unintended
+3MF execution, existing non-overlap 3MF compatibility, and explicit
+diagnostics for unsupported physical composition. Run focused and all
+applicable non-slow tests, Ruff and Pyright. Record operator-reported
+results before closeout and return to Phase 11.
 
 ---
 
 ## Phase 11 — NEEDLEPOINT Model and Counted-Stitch Products
 
-**Status:** NEXT after 10.5 acceptance — Begin Slice 11.1 (technical study and specification).
+**Status:** QUEUED after Phase 10.6 — Begin Slice 11.1 (technical study and specification).
 Implementation and interoperability verification pending.
 
 ### Purpose
@@ -271,96 +423,6 @@ Physical canvas registration and printing remain separate future work.
 
 ---
 
-## Phase 12 — SHAPE Clipping and Deterministic Planar Composition
-
-**Status:** OPEN — Specification and implementation pending.
-
-### Purpose
-
-Allow a positioned decoration to be restricted to a selected SHAPE region, and define deterministic overlap behavior among decorations, Artwork, ridges, labels, QR codes, and other participating components.
-
-This combines the former clipping and planar-composition phases because clipping and overlap precedence must yield one coherent manufacturing result, not merely the right SVG appearance.
-
-### Architectural Boundaries
-- SHAPE remains authoritative for its registered planar geometry, including the Shape boundary, Artwork, Inner Ridge, Outer Ridge, and other participating regions.
-- Clipping modifies registered planar geometry, not merely SVG visibility.
-- Planar precedence is distinct from physical Z-dimensionalization.
-- Preserve common registration, component identity, logical colors, and deterministic planar geometry.
-- Do not silently permit prohibited positive-area overlap between distinct vector material partitions. Distinguish raster display layering from 3D color-partition constraints; raster image pixels are not separate SHAPE material partitions.
-- Reuse existing planar overlap, subtraction, and partitioning machinery; prefer fixed semantic precedence over configurable ordering unless real use cases demand it.
-- Preserve existing default Artwork fitting and SHAPE composition.
-- Do not introduce new Extrude behavior or physical Z-partitioning requirements in this phase.
-
-### Work
-1. Define selectable clipping regions initially considering Base, Artwork, Inner Ridge, and Outer Ridge.
-2. For each region, explicitly define whether it means enclosed area, occupied physical area, or another precise geometric domain.
-3. Define absent/empty-region behavior and how clipping interacts with transforms and color-separated components.
-4. Review current overlap precedence among existing SHAPE Features before adding decoration-specific behavior.
-5. Establish deterministic planar semantics for supported overlaps, distinguishing visible SVG layering, registered component ownership, and deferred physical partitioning.
-6. Clip against authoritative registered geometry and preserve resulting component identities.
-7. Reject ambiguous or unsupported overlap combinations with actionable diagnostics.
-8. Carry the resulting registered geometry into canonical SVG manufacturing, preserving component identities and deterministic planar relationships. Defer new raised/inlaid physical realization behavior.
-
-### TDD Work
-
-**RED:** Boundary-crossing motifs clipped to different regions; missing-region validation; overlaps between decorations and representative SHAPE Features; cases with different logical colors.
-
-**GREEN:** Implement only missing planar clipping, precedence, subtraction, or registration behavior.
-
-**VERIFY:** Confirm that clipping changes registered planar geometry rather than only SVG display. Inspect canonical SVG output, including component boundaries, colors, registration, and overlap behavior. Confirm existing 3MF workflows remain compatible without introducing new extrusion semantics. Run required tests and quality checks.
-
-### Completion
-
-Supported clipping and overlap cases have documented, deterministic planar manufacturing semantics. Canonical SVG preserves intended registered regions and component identities, with no unintended changes to existing SHAPE configurations or existing 3MF behavior.
-
----
-
-## Phase 13 — Artwork Scaling and Boundary Policies
-
-**Status:** OPEN — Specification and implementation pending.
-
-### Purpose
-
-Permit incorporated Artwork to grow beyond its initial fitting region while preserving a deliberate relationship between Artwork extent, internal SHAPE regions, and the outer manufacturing boundary.
-
-The initial policy is **clip**. More expansive boundary behavior is deferred.
-
-### Architectural Boundaries
-- Existing Artwork fitting and registration remain the default.
-- Artwork scaling, clipping, nominal SHAPE boundary, and manufactured envelope are separate concepts.
-- Preserve aspect ratio, logical color identity, and registration.
-- Do not automatically enlarge the authoritative Shape envelope, alter `shape_size`, or change the outer cut contour when Artwork grows.
-- Reuse the implemented SHAPE placement contract and the clipping and composition contracts from Phase 12.
-- Do not implement `extend` or `expand` without a separate manufacturing specification.
-
-### Work
-1. Review existing Artwork fit/scale behavior and the new SHAPE placement and clipping contracts.
-2. Define explicit enlargement beyond the initial Artwork fitting region.
-3. Establish initial `clip` semantics:
-
-   - Artwork may cross internal SHAPE regions.
-
-   - Artwork beyond the nominal SHAPE boundary is clipped.
-
-   - The authoritative Shape envelope, `shape_size`, and the outer cut contour remain unchanged.
-4. Define interactions with ridges, labels, QR codes, and decorations using established planar precedence.
-5. Preserve correct registered planar geometry and canonical SVG manufacturing under the `clip` policy. Do not modify raised/inlaid physical realization behavior as part of this phase.
-6. Record `extend` and `expand` as deferred possibilities, not automatic consequences of scaling.
-
-### TDD Work
-
-**RED:** Enlarged Artwork crosses an internal boundary and the nominal outer boundary while preserving aspect ratio, registration, component identity, and fixed Shape envelope and outer cut-contour dimensions.
-
-**GREEN:** Extend existing Artwork fitting and clipping rather than introducing an alternate composition path.
-
-**VERIFY:** Check canonical SVG output for enlarged Artwork, clipping, fixed Shape dimensions, registration, and component identity. Confirm unchanged default Artwork fitting and existing 3MF compatibility. Run required tests and quality checks.
-
-### Completion
-
-Explicit Artwork enlargement is manufacturing-correct under the `clip` policy, and existing SHAPE dimensions and default Artwork behavior remain stable.
-
----
-
 ## Deferred Work and Explicit Non-Goals
 
 These are not additional active phases. Revisit them only when a real manufacturing requirement justifies a separate specification and plan:
@@ -368,7 +430,7 @@ These are not additional active phases. Revisit them only when a real manufactur
 - **Depth-map grayscale compatibility validation:** compare an ARTWORK depth map's actual minimum/maximum grayscale values with existing SHAPE component fills (for example `shape_outer_ridge_color`, `shape_border_fill_color`, and `shape_label_color`), warn about or reject specifically defined incompatible depth relationships, and preserve intended component heights. Do not add depth-specific SHAPE parameters by default.
 - **Depth-map xTool manufacturing calibration:** verify whether xTool Studio treats vector SVG grayscale fills and embedded grayscale rasters consistently, including the relationship between luminance, power, passes, and physical material removal. A grayscale value does not itself guarantee a particular removal depth.
 - Native height-field-to-mesh or 3MF relief generation, if future manufacturing needs it. Ordinary raster-preserving SHAPE SVG composition must not depend on it.
-- Advanced XS processing-profile assignment, machine automation, additional native payloads, and unsupported SVG representations (including masks/clips, gradients, text and arbitrary effects) remain deferred. Extend the XS adapter only against a demonstrated canonical Product requirement; preserve explicit rejection until supported.
+- Advanced XS processing-profile assignment, machine automation, additional native payloads, and unsupported SVG representations (including arbitrary masks/clips, gradients, text and arbitrary effects) remain deferred. Phase 10.6 may address only the bounded canonical Product requirements arising from actual planar clipping and placement; preserve explicit rejection of other unsupported representations.
 - Hierarchical neutral single-workspace SVG project assembly (former conditional Phase 14) remains in FUTURE; revisit only for a distinct demonstrated need.
 - Physical needlepoint canvas scanning, mesh registration, image warping and calibrated direct printing (see FUTURE.md); fractional stitches and additional chart formats beyond the initial Phase 11 contract.
 - Additional commercial blank Variants, reusable closed custom outlines and attachment exclusions, richer contact layouts, independent logo/photo instances and expanded decoration catalogs (see FUTURE.md).
@@ -397,9 +459,17 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Verify 10.5, then Slice 11.1 (NEEDLEPOINT technical study and specification)
+## Next Action — Slice 10.6a (Occupied-envelope fitting and placement)
 
-Complete the Phase 10.5 verification and closeout before beginning the independent study below.
+Reload HEAD after the operator's 10.5 commit. Review registered vector envelopes,
+PNG alpha and hybrid SVG registration; inspect SHAPE fitting, validation, Product
+freshness, and XS viewport checks. Establish the occupied-envelope and opt-in
+fitting contract, including transparent margins and a reproducible sunset
+fixture; update relevant normative definitions before RED. Then proceed through
+10.6b and, if needed, 10.6c in order. Keep the angel overlap example for the
+precedence acceptance case.
+
+### Subsequent action — Slice 11.1 (NEEDLEPOINT technical study and specification)
 
 Reload HEAD and review the repository instructions, the registered ARTWORK
 Product/Realization contracts, and the Phase 11 boundaries above. Examine the

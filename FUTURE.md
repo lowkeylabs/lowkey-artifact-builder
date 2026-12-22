@@ -55,7 +55,7 @@ to place existing SVG geometry.
 
 ### Raster Artwork alongside vector geometry
 
-****Goal:**** Allow a choice of raster or vector representation for incorporated
+****Goal:**** Allow a choice of raster, vector or bounded hybrid representation for incorporated
 Artwork, supporting photographic or grayscale bitmap engraving and full-color
 printing while retaining vector ridges, labels, cut contours, and decorations.
 
@@ -66,8 +66,10 @@ verified. Do not silently convert a requested raster representation into a
 limited-color vector approximation.
 
 Canonical raster/vector SVG contracts and explicit SHAPE consumption are
-implemented. Phase 10.5 establishes bounded hybrid SVG registration as a separate
-representation; arbitrary mixed SVG rendering and multiple images remain deferred. Further raster processing strategies and importer-specific
+implemented; Phase 10.5 adds bounded hybrid SVG registration (one PNG plus
+native filled paths). Occupied-envelope fitting, intentional boundary
+crossing, and planar precedence are scheduled together in CHANGEPLAN
+Phase 10.6. Further raster processing strategies and importer-specific
 behavior remain subject to separate investigation.
 
 ### Device-independent design colors
@@ -205,7 +207,7 @@ SVG source reused through named decoration instances are implemented.
 Introduce extensions only for demonstrated use cases; preserve authored
 overrides, source identity, registration, incremental execution and existing
 layout/clearance rules. General clipping and planar precedence remain
-scheduled in CHANGEPLAN Phase 12 rather than being duplicated here.
+scheduled in CHANGEPLAN Phase 10.6 rather than being duplicated here.
 
 ### Coin stock and calibrated deep engraving
 
@@ -448,7 +450,7 @@ Continue the active `CHANGEPLAN.md` phases focused on SVG composition, registere
 
 The initial ARTWORK representation architecture supports independently selected `artwork_representation` and `artwork_processing` parameters.
 
-The initial implementation establishes source-preserving, raster-preserving, vector-processing and bounded hybrid-preserving capabilities without implementing every possible processing strategy.
+The implementation establishes source-preserving, raster-preserving, vector-processing and bounded hybrid-preserving capabilities without implementing every possible processing strategy.
 
 The following capabilities are deferred pending specific manufacturing requirements, normative specifications, and independent TDD implementation slices.
 
