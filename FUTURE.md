@@ -110,10 +110,11 @@ and additional chart formats remain separate prospective capabilities.
 ### Advanced xTool Studio XS packaging and manufacturing automation
 
 Native multi-canvas XS creation from selected current ARTWORK and SHAPE SVG
-Products has been promoted to CHANGEPLAN Phase 10. That phase includes format
-feasibility, safe write/read verification, explicit Product selection, and
-xTool Studio acceptance. The existing read-only `lowkey_xs` investigation in
-`lowkeylabs/studies` is a starting point, not proof of a supported writer.
+Products is implemented and Phase 10 is closed. Representative canonical vector,
+raster and decorated/perimeter Products passed operator-reported XTS round-trip
+acceptance; M2/X1 device switching also worked. Preserve the supported native
+v2 XS contract in ARCHITECTURE and the CLI README. This is not evidence of
+arbitrary SVG import compatibility or manufacturing calibration.
 
 Deferred beyond that initial contract are richer machine/material profiles,
 automatic assignment of PRINT/CUT/ENGRAVE/SCORE operations, calibrated
@@ -122,6 +123,40 @@ where demonstrated), layout/nesting automation, and broader version or template
 support. The operator and external manufacturing applications own these
 decisions. Preserve neutral SVG and 3MF outputs, physical dimensions, object
 identity, independent cut-contour selection and print/cut registration.
+
+Unsupported SVG representations (including QR Artwork masks, clip paths,
+gradients, live text, unsupported affine transforms and effects) remain explicit
+format limitations. Extend only for demonstrated Product requirements and
+verify actual importer behavior.
+
+### Hierarchical neutral SVG project assembly
+
+**Goal:** If a distinct neutral single-workspace SVG need arises (for example,
+jigs, interchange or workflows that cannot consume native multi-canvas XS),
+combine existing independently manufacturable SVG Products with independent
+placement within a self-contained workspace. This was conditional CHANGEPLAN
+Phase 14; native XS acceptance removes its original multi-canvas motivation.
+Do not duplicate the accepted XS capability merely to introduce another format.
+
+**Preserve:** Keep Product selection at the application boundary and reuse
+current canonical Products without retracing, reconstructing SHAPE, extruding,
+repackaging or remapping colors. Use an outer project group containing one
+named group per Product, with meaningful nested manufacturing components
+preserved. Maintain physical dimensions, relative registration, independent
+positioning, vector and embedded raster content, transparency, definitions,
+internal references and collision-free identifiers. Output should be
+deterministic and self-contained. Do not rely on undocumented XS metadata or
+infer machine operations from group names or colors.
+
+**Acceptance if promoted:** Evaluate representative coasters, keychains and
+stickers, including nested geometry and embedded rasters. Verify the exact
+usable group hierarchy in an actual importer: ungroup once to reveal individual
+Products, ungroup one Product to reveal its manufacturing components while
+others remain intact, then verify independent positioning and processing-mode
+assignment. Preserve existing neutral SVG/3MF and native XS workflows. Reject
+unsupported representations instead of silently changing geometry. Reassess
+whether native multi-object canvas assembly meets the requirement before
+promoting this item.
 
 ### Additional commercial blank Variants and custom outlines
 

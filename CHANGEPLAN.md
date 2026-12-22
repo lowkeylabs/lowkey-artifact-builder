@@ -30,7 +30,7 @@ Phases 1–6 established independently buildable ARTWORK and SHAPE SVG and appli
 
 Realizations are independently configured applications of Model-scoped Variants. Reuse current registered Products through logical dependency references; the planner owns producer selection and minimal execution. Illustrative Realization names are not declarations of catalog Variants.
 
-Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native XS assembly is the next development priority. Phase 11 adds a NEEDLEPOINT Model consuming registered ARTWORK. External applications and operators own equipment, materials, operation assignment and calibration. XS assembly consumes existing Products at the application boundary, not within Model execution.
+Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native multi-canvas XS assembly is implemented and operator-accepted for representative vector, raster and decorated/perimeter SHAPE Products. `artifact xs` consumes selected current canonical SVG Products at the application boundary, not within Model execution. External applications and operators own equipment, materials, operation assignment and calibration. Phase 11 — NEEDLEPOINT — is the next development priority.
 
 Keep broader SHAPE Z-raise, optional Base and physical component partitioning work in FUTURE. Preserve existing residual Base behavior and omission of empty residual Base components. Do not introduce physical extrusion merely to support planar SVG features.
 
@@ -54,29 +54,26 @@ semantics merely to support planar SVG features.
 
 | Order | Phase | Primary result |
 | --- | --- | --- |
-| 1 | 10 — Native xTool Studio XS Creation and Multi-Canvas Assembly | One valid XS document containing independently selectable manufacturing Products on separate canvases |
-| 2 | 11 — NEEDLEPOINT Model and Counted-Stitch Products | Editable OXS and pixel-exact PNG |
-| 3 | 12 — SHAPE Clipping and Deterministic Planar Composition | Manufacturing-correct planar clipping and precedence |
-| 4 | 13 — Artwork Scaling and Boundary Policies | Explicit enlargement with fixed outer SHAPE boundary |
-| Conditional | 14 — Hierarchical SVG Manufacturing Project Assembly | Grouped SVG containing independently manufacturable Products, if still needed after XS acceptance |
+| 1 | 11 — NEEDLEPOINT Model and Counted-Stitch Products | Editable OXS and pixel-exact PNG |
+| 2 | 12 — SHAPE Clipping and Deterministic Planar Composition | Manufacturing-correct planar clipping and precedence |
+| 3 | 13 — Artwork Scaling and Boundary Policies | Explicit enlargement with fixed outer SHAPE boundary |
 
 **Dependency policy:** Execution order is the table order, not Phase numbering.
-Phase 10 assembles neutral Products using the implemented ARTWORK and SHAPE
-capabilities; it does not depend on additional blank Variants, general clipping,
-or hierarchical SVG assembly. Phase 11 is an independent consumer of registered
-ARTWORK and does not require SHAPE or XS. Phase 12 defines clipping and precedence
-for existing registered geometry and decorations; Phase 13 reuses those
-contracts for Artwork enlargement. Execute Phases 12 and 13 consecutively.
-Reassess Phase 14 after actual XS acceptance: a neutral single-workspace SVG
-assembly may still be valuable for jigs or interchange, but do not develop it
-merely to duplicate native XS capabilities. Independent defects may be corrected
-earlier without changing Product or dependency contracts.
+Phase 11 is an independent consumer of registered ARTWORK and does not require
+SHAPE or XS. Phase 12 defines clipping and precedence for existing registered
+geometry and decorations; Phase 13 reuses those contracts for Artwork enlargement.
+Execute Phases 12 and 13 consecutively. Native XS assembly is complete for its
+supported subset. The former conditional Phase 14 (hierarchical neutral SVG
+assembly) is deferred to FUTURE until a separate jig, single-workspace or
+interchange requirement justifies it. Do not duplicate native XS capabilities.
+Independent defects may be corrected earlier without changing Product or dependency
+contracts.
 
 ---
 
 ## Prior Development Closeout — Outstanding Verification
 
-Development scope for Phases 8, 7A, 9.1 and 7B.1 is closed. The operator
+Development scope for Phases 8, 7A, 9.1, 7B.1 and 10 is closed. The operator
 reported the applicable non-slow suite, Pyright and Ruff passing at the
 following baselines. This is not evidence of slow-suite or manufacturing
 acceptance, and no additional blank catalog development is scheduled.
@@ -88,12 +85,28 @@ acceptance, and no additional blank catalog development is scheduled.
 | Slice 7A.2 — business card, contact fields and vCard | 3,004 non-slow tests, Pyright and Ruff at `b21f1e2` |
 | Slice 9.1 — reusable SVG decorations | 3,029 non-slow tests, Pyright and Ruff at `198bc9d` |
 | Slice 7B.1 — circular coin blank | All non-slow tests, Pyright and Ruff pass; committed at `d00f0f76` (count not reported) |
+| Phase 10 — native XS assembly, including outlined-label metadata correction | 3,048 non-slow tests, Pyright and Ruff at `63e48edf` |
 
-Retain the following consolidated acceptance checklist until evidence is
+**Phase 10 acceptance evidence:** The operator confirmed creation, opening, saving
+and reopening of an XS containing the two independent canonical vector coasters
+`leonard-surfer:shape_coaster` and `leonard-surfcity:shape_coaster`, with canvases
+appearing correct and M2/X1/M2 device switching working. The same round-trip
+passed for `cuervo-gold:shape_coaster` containing background-removed raster
+Artwork, and for `xs-decoration-test:decorated`. Inspection of the latter XS
+confirmed an 89 mm cut contour, 4 mm filled Perimeter and independently grouped
+12 × 8 mm and 8 × 12 mm arrow instances, the second rotated 90 degrees.
+The XTS 1.11.9 format feasibility probes had previously established editable
+processing bindings and device-dependent laser selection. Phase 10 acceptance
+covers the supported SVG subset and native XS v2 format; it is not a claim
+of arbitrary SVG compatibility, a slow-suite pass or actual laser manufacturing
+calibration. Masks, clipping and unsupported effects remain explicitly rejected.
+
+Retain the following consolidated prior acceptance checklist until evidence is
 reported. These are verification obligations, not additional implementation
-phases or prerequisites for starting Phase 10 feasibility. Resolve observed
-defects at the appropriate owning boundary; verify any relevant SVG behavior
-before relying on it in an XS compatibility claim.
+phases or prerequisites for starting Phase 11. The representative decorated
+circular Perimeter XS round-trip above partially addresses the Perimeter and
+decoration items; retain the broader SVG, rectangular and stock checks.
+Resolve observed defects at the appropriate owning boundary.
 
 - [ ] Run applicable slow tests, including registered SVG builds for Perimeter,
   rectangular/business-card geometry and the circular coin blank; confirm
@@ -122,126 +135,10 @@ before relying on it in an XS compatibility claim.
 
 ---
 
-## Phase 10 — Native xTool Studio XS Creation and Multi-Canvas Assembly
-
-**Status:** ACTIVE — 10.1 feasibility established for controlled probes;
-10.2 contract and initial 10.3 RED/GREEN delivery prepared. Operator tests
-and canonical Product acceptance in xTool Studio are pending.
-
-### Feasibility evidence (10.1)
-
-Authentic XTS 1.11.9 empty, single/multi-SVG and X1 project records establish
-native directory-format v2, project version 2.0.0/schema 2.1.0. Controlled
-89 mm vector and embedded-PNG raster coaster probes opened and saved.
-An unbound imported vector could not be assigned a processing mode.
-A subsequent project with native import profiles and primary/shadow bindings
-allowed cut/engrave/score selection. Operator confirmed laser selection
-appears with X1 and disappears when switching to M2 in XTS. Studio owns
-device-dependent UI; do not infer selectable lasers from SVG colors.
-These observations establish feasibility, not canonical Product acceptance.
-
-### Purpose
-
-Reduce the manual transfer of independently manufacturable SVG Products into
-xTool Studio. Create a native `.xs` project containing selected ARTWORK and
-SHAPE SVG Products, initially one independently named canvas per selected
-Artifact/Realization Product. Support a two-sided cork coaster or several
-coaster designs in one project without reinterpreting source artwork or
-requiring an extra manufacturing Model.
-
-Example (logical selection; exact CLI syntax is to be specified):
-
-```text
-leonard-coasters.xs
-├── Canvas: leonard-surfer
-│   └── leonard-surfer / shape_coaster / SVG
-└── Canvas: leonard-surfcity
-    └── leonard-surfcity / shape_coaster / SVG
-```
-
-### Architectural boundaries
-- ARTWORK and SHAPE own canonical geometry and manufacturing Products; native
-  XS assembly consumes them as Products. It must not reconstruct SHAPE
-  composition, convert logical identity into machine operations, or add
-  XS-specific Stages, Model dependencies or a LASER Model.
-- Resolve explicitly selected Artifact/Realization/Product identities within the
-  active Library or standalone context. Preserve deterministic canvas naming,
-  ordering and duplicate-selection handling without parsing customer identity.
-  A standalone Artifact may supply multiple applicable Realizations; no
-  implicit discovery or mutation outside its scope.
-- Bring only requested applicable Products current through ordinary
-  dependency-driven execution when needed; reuse current Products and avoid
-  unrelated Extrude or Package execution. Native XS creation is explicit and
-  not a side effect of ordinary BUILD of an SVG or 3MF.
-- Preserve physical dimensions, source orientation, registration, authored
-  logical colors, object/component identity and independently selectable cut
-  contours, labels, ridges, Artwork, Perimeter and supported decorations.
-  Include the selected content in a self-contained XS output; do not rely on
-  private machine paths, missing external resources or customer metadata.
-- xTool Studio and the operator own device selection, material, processing
-  operation assignments and settings. Do not automatically assign laser power,
-  speed, passes, line density, or infer CUT/ENGRAVE/PRINT from colors. Do not
-  overwrite original source, authored Product or existing XS output silently.
-- Native XS assembly must remain separate from standard SVG and 3MF generation.
-  An unsupported XS version, missing optional packaging capability or
-  unsupported selected representation must produce an actionable diagnostic,
-  not invalidate neutral Products.
-
-### Work and TDD slices
-1. **Slice 10.1 — Feasibility and fixtures.** Reload the existing read-only `lowkey_xs`
-   investigation in `lowkeylabs/studies`. Examine authentic operator-provided
-   single- and multi-canvas XS fixtures, separately selectable object groups
-   and SVG/raster content. Establish the actual format/version, object identity,
-   coordinate units, embedded resources, required metadata, and safe write/read
-   round-trip. Compare template-based assembly with independent generation;
-   select a feasible capability before implementation. Do not invent a format
-   or claim compatibility merely because an archive can be opened.
-2. **Slice 10.2 — Normative packaging and selection contract.** Define the smallest explicit
-   CLI/application assembly operation, selected Product references, default and
-   explicit canvas names, order, destination/output ownership, overwrite
-   behavior, supported XS version and validation. Update permanent architecture
-   and CLI specifications before RED. Keep optional format-adapter dependencies
-   outside Model execution. Start with canonical SVG; 3MF or other embedded
-   manufacturing payloads require a distinct demonstrated contract.
-3. **Slice 10.3 — RED / GREEN assembly. Initial supported subset.** Use controlled fixtures to test correct selection,
-   one canvas per Product, stable names/order, aspect ratio and dimensions,
-   independent registered component identities, supported vector/raster payload
-   preservation, embedded resource completeness, incremental input build/reuse,
-   no unrelated manufacturing, invalid selection/version, output collision and
-   failure without a partial published project. Implement only missing packaging
-   behavior using the existing Product resolver and application boundaries.
-   The initial writer targets canonical physical SVGs with supported solid
-   vector paths, groups, positive uniform placement and vector rotations,
-   and embedded PNG resources. Unsupported SVG appearance (especially QR
-   Artwork masks, clipping, complex affine transforms, and text/effects)
-   fails explicitly. Extend only after actual representative acceptance
-   identifies necessary behavior. Native layer-palette normalization and
-   resource bucket/chunk behavior for complex Products require verification.
-4. **Slice 10.4 — VERIFY.** Operator opens the two-coaster XS in the targeted xTool Studio
-   version, switches canvases, verifies each design's physical dimensions
-   (including representative 89 mm coasters), position/orientation, independent
-   object selection, source colors and expected cut/engrave/print preparation.
-   Verify separately a decorated/perimeter SVG and an applicable raster-containing
-   SVG if supported. Confirm existing independent SVG and 3MF workflows and run
-   focused and non-slow tests, Ruff and Pyright locally. Record actual software
-   compatibility; if feasibility or importer verification fails, narrow or defer
-   the unsupported case rather than claim native XS completion.
-
-### Completion
-
-The operator can explicitly produce a verified native multi-canvas XS project
-from selected current manufacturing Products, including two independent
-coaster SVG designs, without manually importing each one. Neutral SVG and 3MF
-Products, geometry ownership and machine-setting boundaries remain unchanged.
-Advanced XS processing profiles, machine automation, multi-object operation
-assignment and unsupported formats remain deferred.
-
----
-
 ## Phase 11 — NEEDLEPOINT Model and Counted-Stitch Products
 
-**Status:** OPEN — Technical study, normative specification, implementation
-and interoperability verification pending.
+**Status:** NEXT — Begin Slice 11.1 (technical study and specification).
+Implementation and interoperability verification pending.
 
 ### Purpose
 
@@ -433,111 +330,6 @@ Explicit Artwork enlargement is manufacturing-correct under the `clip` policy, a
 
 ---
 
-## Phase 14 — Hierarchical SVG Manufacturing Project Assembly
-
-**Status:** CONDITIONAL — Reassess after actual Phase 10 acceptance; proceed
-only if a distinct neutral single-workspace SVG assembly need remains.
-
-### Purpose
-
-Combine multiple existing, independently manufacturable Products into one self-contained, hierarchically grouped SVG document for xTool Studio import.
-
-This is a **manufacturing project assembly operation**, not a new ARTWORK or SHAPE interpretation pipeline. It should consume completed Products without rebuilding their geometry.
-
-### Example Project
-
-```text
-
-manufacturing-project.svg
-
-└── project
-
-    ├── coaster-front
-
-    │   ├── engraving
-
-    │   └── cut-outline
-
-    ├── coaster-back
-
-    │   └── engraving
-
-    ├── keychain-front
-
-    │   ├── engraving
-
-    │   └── cut-outline
-
-    ├── keychain-back
-
-    │   └── engraving
-
-    └── sticker-front
-
-        ├── printable-artwork
-
-        └── cut-contour
-
-```
-
-Each product or product face has an independent position within the project workspace.
-
-### Architectural Boundaries
-- Prefer application-level assembly of existing manufacturing Products; select the exact boundary after reviewing current Product identity and publication mechanisms.
-- Preserve source Products unchanged and avoid retracing, extruding, repackaging 3MF, or reassigning printer colors.
-- Keep XTS-specific assumptions outside the generic engine.
-- Distinguish SVG grouping and semantic operation identities from XTS processing layers and actual machine settings.
-- Do not assume SVG IDs, colors, or groups automatically create XTS processing layers.
-- Keep neutral hierarchical SVG output independent of the Phase 10 XS writer and undocumented XTS metadata. Reuse common Product selection/assembly mechanisms where appropriate, but do not require SVG assembly as a prerequisite for XS creation.
-- Preserve standalone SVG and 3MF manufacturing behavior.
-
-### Required Behavior
-1. Accept multiple existing compatible SVG Products from ARTWORK, SHAPE or other registered producers.
-2. Produce one outer project group with each product as an immediate named child group.
-3. Preserve meaningful nested manufacturing component groups without unnecessary wrappers.
-4. Support native vector geometry and embedded raster content.
-5. Preserve physical size, transparency, transforms, orientation, and artwork registration.
-6. Support independent positioning of product groups in one workspace.
-7. Resolve identifier collisions and references, including SVG definitions and nested coordinate systems.
-8. Produce deterministic, self-contained SVG.
-9. Preserve source Products and their semantic operation/component identities.
-10. Permit independently assigning engraving, cutting, and printing operations in XTS after import.
-
-### Grouping Acceptance Contract
-
-The intended interaction is:
-1. Import the combined SVG as one grouped manufacturing project.
-2. Ungroup once to expose individual product groups.
-3. Ungroup an individual product to expose its immediate manufacturing components.
-4. Leave other product groups intact.
-5. Assign processing settings to intended components without unintentionally affecting unrelated Products.
-
-**XTS behavior must be observed, not inferred.** If XTS changes the authored hierarchy, document the observed behavior and revise the export contract before considering the phase complete.
-
-### TDD Work
-
-**RED**
-- Assemble multiple representative coaster, keychain, and sticker Products.
-- Verify exact group depth and stable, unique IDs.
-- Preserve physical dimensions, independent placement, and nested component identities.
-- Preserve embedded raster data, SVG definitions, and internal references.
-- Verify deterministic output and unchanged source Products.
-- Reject unsupported or incompatible Product representations clearly.
-
-**GREEN**
-
-Implement the smallest reusable assembly operation using established Product, SVG, coordinate, and registration mechanisms. Do not add a new Model, Stage, or generalized project framework without a demonstrated architectural need.
-
-**VERIFY**
-
-Import representative assemblies into xTool Studio and verify grouping, ungrouping, dimensions, raster/vector registration, and independent processing assignments. Run required tests and quality checks.
-
-### Completion
-
-Multiple existing Products can be imported as one manufacturing SVG, remain independently identifiable and positionable, and retain usable component grouping and registration in XTS.
-
----
-
 ## Deferred Work and Explicit Non-Goals
 
 These are not additional active phases. Revisit them only when a real manufacturing requirement justifies a separate specification and plan:
@@ -545,7 +337,8 @@ These are not additional active phases. Revisit them only when a real manufactur
 - **Depth-map grayscale compatibility validation:** compare an ARTWORK depth map's actual minimum/maximum grayscale values with existing SHAPE component fills (for example `shape_outer_ridge_color`, `shape_border_fill_color`, and `shape_label_color`), warn about or reject specifically defined incompatible depth relationships, and preserve intended component heights. Do not add depth-specific SHAPE parameters by default.
 - **Depth-map xTool manufacturing calibration:** verify whether xTool Studio treats vector SVG grayscale fills and embedded grayscale rasters consistently, including the relationship between luminance, power, passes, and physical material removal. A grayscale value does not itself guarantee a particular removal depth.
 - Native height-field-to-mesh or 3MF relief generation, if future manufacturing needs it. Ordinary raster-preserving SHAPE SVG composition must not depend on it.
-- Advanced XS processing-profile assignment, machine automation and unsupported native payloads remain deferred beyond Phase 10.
+- Advanced XS processing-profile assignment, machine automation, additional native payloads, and unsupported SVG representations (including masks/clips, gradients, text and arbitrary effects) remain deferred. Extend the XS adapter only against a demonstrated canonical Product requirement; preserve explicit rejection until supported.
+- Hierarchical neutral single-workspace SVG project assembly (former conditional Phase 14) remains in FUTURE; revisit only for a distinct demonstrated need.
 - Physical needlepoint canvas scanning, mesh registration, image warping and calibrated direct printing (see FUTURE.md); fractional stitches and additional chart formats beyond the initial Phase 11 contract.
 - Additional commercial blank Variants, reusable closed custom outlines and attachment exclusions, richer contact layouts, independent logo/photo instances and expanded decoration catalogs (see FUTURE.md).
 - Ring and curved-surface manufacturing; additional 3D formats or crystal-specific geometry unless a demonstrated requirement justifies them.
@@ -573,20 +366,24 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Slices 10.3 / 10.4
+## Next Action — Slice 11.1 (NEEDLEPOINT technical study and specification)
 
-Install the combined RED/GREEN delivery on the verified HEAD. Run the focused
-`tests/formats/test_xs.py` and `tests/cli/test_xs.py`, then the non-slow suite,
-Ruff and Pyright. Confirm two independent 89 mm canonical coaster SVGs in
-one XS (vector and raster), preserved geometry and registration, selectable
-components, operation switching and source Product reuse. Test M2 and X1
-initial device selection and verify laser choices remain Studio-dependent.
-Inspect a decorated/perimeter Product and a larger vector-resource Product.
-Open, edit, save, and reopen in xTool Studio 1.11.9. Report any unsupported
-canonical geometry or native compatibility issues before extending scope.
+Reload HEAD and review the repository instructions, the registered ARTWORK
+Product/Realization contracts, and the Phase 11 boundaries above. Examine the
+current reference implementations and their licenses (StitchIt,
+trifun-stitch-cli, CrossStitchApp, and Embroiderly as an independent importer)
+and the published OXS interchange specification. Compare representative
+source-preserving raster and native-vector inputs, deterministic sampling,
+perceptual color reduction/matching, unstitched transparency, grid rounding,
+thread palette provenance and interoperability. Identify existing LAB machinery
+that can be reused without invoking another Model's Stages.
 
-Do not close Phase 10 until the scoped native assembly is accepted. Keep
-unsupported SVG/XS behavior explicit, especially mask/clip handling.
+Deliver the technical assessment and proposed normative NEEDLEPOINT definition
+before RED. Resolve the initial grid, mesh, dimension, palette, fitting,
+coordinate and Product contracts, including the intended OXS compatibility
+target and a local verification plan. Keep physical canvas scanning,
+registration, warping and direct printing in FUTURE. Do not begin an
+implementation or select dependencies until the study and contract justify them.
 
 Deliver complete repository-relative files in one ZIP per requested coherent
 slice. The operator runs all tests and quality checks locally and owns commits.

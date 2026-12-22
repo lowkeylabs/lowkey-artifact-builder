@@ -1356,6 +1356,9 @@ artifact xs --device m2 --output coasters.xs \
   selected, cutting is not activated, and no settings are inferred from
   colors or component names. Select the appropriate machine/laser, material,
   processing mode and parameters in xTool Studio before manufacturing.
-- Inspect each canvas in Studio. This initial version requires actual
-  importer acceptance for canonical vector, raster, and decorated/perimeter
-  Products; XTS may normalize layer colors or path bounds during import.
+- Inspect each canvas in Studio. Representative canonical vector, raster,
+  and decorated/perimeter SHAPE Products passed operator-reported open/save/reopen
+  acceptance, including M2/X1 device switching. This does not establish
+  compatibility for every possible SVG or Studio version. XTS may normalize
+  layer colors or path bounds during import; verify actual geometry and
+  processing assignments before manufacturing.
