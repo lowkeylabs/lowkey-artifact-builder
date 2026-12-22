@@ -78,27 +78,43 @@ def _processing(
     bindings: list[dict[str, Any]] = []
     for op, display_ids in groups.items():
         primary = _binding_id()
-        bindings.append({
-            "bindingId": primary, "canvasId": cid, "mode": "LASER_PLANE",
-            "baseProfileId": ids[op], "displayIds": display_ids,
-        })
+        bindings.append(
+            {
+                "bindingId": primary,
+                "canvasId": cid,
+                "mode": "LASER_PLANE",
+                "baseProfileId": ids[op],
+                "displayIds": display_ids,
+            }
+        )
         alternatives = (
-            ("INK_PRINT",) if op == "BITMAP_ENGRAVING" else
-            ("VECTOR_ENGRAVING", "FILL_VECTOR_ENGRAVING", "VECTOR_CUTTING", "INK_PRINT")
+            ("INK_PRINT",)
+            if op == "BITMAP_ENGRAVING"
+            else ("VECTOR_ENGRAVING", "FILL_VECTOR_ENGRAVING", "VECTOR_CUTTING", "INK_PRINT")
         )
         for alternative in alternatives:
             if alternative == op or alternative not in ids:
                 continue
-            bindings.append({
-                "bindingId": _binding_id(), "canvasId": cid, "mode": "LASER_PLANE",
-                "baseProfileId": ids[alternative], "displayIds": [], "shadowOf": primary,
-            })
+            bindings.append(
+                {
+                    "bindingId": _binding_id(),
+                    "canvasId": cid,
+                    "mode": "LASER_PLANE",
+                    "baseProfileId": ids[alternative],
+                    "displayIds": [],
+                    "shadowOf": primary,
+                }
+            )
     return {
-        "id": cid, "activeMode": "LASER_PLANE", "modes": {
+        "id": cid,
+        "activeMode": "LASER_PLANE",
+        "modes": {
             "LASER_PLANE": {
-                "ignoredDisplayIds": [], "data": deepcopy(defaults["mode_data"]),
+                "ignoredDisplayIds": [],
+                "data": deepcopy(defaults["mode_data"]),
                 "profileRefs": list(dict.fromkeys(b["baseProfileId"] for b in bindings)),
-                "patches": {}, "bindings": bindings,
+                "patches": {},
+                "bindings": bindings,
             }
         },
     }
@@ -121,11 +137,17 @@ def _write_project(
             if resource in images_written:
                 continue
             archive.writestr(resource, pixels)
-            _json(archive, resource + ".meta.json", {
-                "ref": resource, "metadata": {
-                    "kind": "image", "source": {"type": "workspace", "value": Path(resource).name},
-                }
-            })
+            _json(
+                archive,
+                resource + ".meta.json",
+                {
+                    "ref": resource,
+                    "metadata": {
+                        "kind": "image",
+                        "source": {"type": "workspace", "value": Path(resource).name},
+                    },
+                },
+            )
             images_written.add(resource)
         for display in converted.displays:
             if "dPath" not in display:
@@ -138,41 +160,75 @@ def _write_project(
                 vectors[digest] = data
                 del display["dPath"]
                 display["vectorRef"] = {
-                    "vectorHash": digest, "bucketType": "svg", "originalField": "dPath",
+                    "vectorHash": digest,
+                    "bucketType": "svg",
+                    "originalField": "dPath",
                 }
         canvas = deepcopy(CANVAS)
         canvas.update(
-            id=cid, title=selected.name, layerData=converted.layers, groupData=converted.groups,
-            chunkLayout={"displayCount":len(converted.displays),"chunkCount":1,"chunkIndexes":[0]},
+            id=cid,
+            title=selected.name,
+            layerData=converted.layers,
+            groupData=converted.groups,
+            chunkLayout={
+                "displayCount": len(converted.displays),
+                "chunkCount": 1,
+                "chunkIndexes": [0],
+            },
         )
         _json(archive, f"canvases/{cid}.json", canvas)
-        _json(archive, f"canvases/{cid}/displays-0.json", {
-            "canvasId": cid, "chunkIndex": 0, "displays": list(reversed(converted.displays)),
-        })
+        _json(
+            archive,
+            f"canvases/{cid}/displays-0.json",
+            {
+                "canvasId": cid,
+                "chunkIndex": 0,
+                "displays": list(reversed(converted.displays)),
+            },
+        )
         device["processing"][cid] = _processing(cid, converted.displays, defaults)
     if vectors:
-        _json(archive, "vectors/svg/index.json", {
-            "bucketType":"svg","version":"1.0","entryCount":len(vectors),
-            "entries":{key:{"hash":key,"size":len(d.encode("utf-8"))} for key,d in vectors.items()},
-        })
-        _json(archive, "vectors/svg/data-0.json", {
-            "bucketType":"svg","chunkIndex":0,"entries":vectors,
-        })
+        _json(
+            archive,
+            "vectors/svg/index.json",
+            {
+                "bucketType": "svg",
+                "version": "1.0",
+                "entryCount": len(vectors),
+                "entries": {
+                    key: {"hash": key, "size": len(d.encode("utf-8"))} for key, d in vectors.items()
+                },
+            },
+        )
+        _json(
+            archive,
+            "vectors/svg/data-0.json",
+            {
+                "bucketType": "svg",
+                "chunkIndex": 0,
+                "entries": vectors,
+            },
+        )
     project = deepcopy(PROJECT)
     pid = str(uuid4())
     now = time.time_ns() // 1_000_000
     project.update(
-        projectId=pid, projectTraceID=pid, projectName=output.stem, created=now, modify=now,
-        activeCanvasId=canvas_ids[0], activeDeviceId=device["id"],
-        modules={"canvases":canvas_ids,"devices":[device["id"]]},
-        customProjectData={"projectTraceID":pid},
+        projectId=pid,
+        projectTraceID=pid,
+        projectName=output.stem,
+        created=now,
+        modify=now,
+        activeCanvasId=canvas_ids[0],
+        activeDeviceId=device["id"],
+        modules={"canvases": canvas_ids, "devices": [device["id"]]},
+        customProjectData={"projectTraceID": pid},
     )
     project["schemaMeta"]["migratedAt"] = now
     project["versionInfo"]["savedAt"] = now
     archive.writestr(".format", b"v2")
     _json(archive, "project.json", project)
     _json(archive, f"devices/device-{device['id']}.json", device)
-    _json(archive, "profiles.json", {"profiles":defaults["profiles"]})
+    _json(archive, "profiles.json", {"profiles": defaults["profiles"]})
     _json(archive, "meta/persistence-meta.json", PERSISTENCE_METADATA)
     _json(archive, "resources/project-cover.png.meta.json", COVER_METADATA)
     archive.writestr("resources/project-cover.png", base64.b64decode(COVER_BASE64))

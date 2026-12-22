@@ -27,9 +27,20 @@ def cli(ctx: click.Context, device: str, output: Path, selections: tuple[str, ..
     messenger = SemanticMessenger(verbosity=(ctx.obj or {}).get("verbosity", 0), sink=click.echo)
     try:
         path = assemble_xs(
-            Path.cwd(), selections, output=output, device=device,
+            Path.cwd(),
+            selections,
+            output=output,
+            device=device,
             event_sink=messenger.execution_event,
         )
-    except (ConfigError, BuildPlanError, BuildError, DependencyBuildError, XSError, XSRepresentationError, OSError) as exc:
+    except (
+        ConfigError,
+        BuildPlanError,
+        BuildError,
+        DependencyBuildError,
+        XSError,
+        XSRepresentationError,
+        OSError,
+    ) as exc:
         raise click.ClickException(str(exc)) from exc
     messenger.message(f"Created XS: {display_path(path, project_root=Path.cwd())}")

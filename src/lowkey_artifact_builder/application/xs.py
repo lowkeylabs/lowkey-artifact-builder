@@ -49,13 +49,17 @@ def assemble_xs(
     if device not in DEVICES:
         raise XSError(f"Unsupported XS device {device!r}; select m2 or x1.")
     if context.kind is ContextKind.LEGACY_LIBRARY:
-        known = {state.artifact_id for state in discover_artifacts(project_root=root) if state.materialized}
+        known = {
+            state.artifact_id
+            for state in discover_artifacts(project_root=root)
+            if state.materialized
+        }
     else:
         known = set(context.artifact_ids)
     if context.artifact_id is not None:
         known = {context.artifact_id}
     parsed: list[_Selection] = []
-    identities: set[tuple[str,str]] = set()
+    identities: set[tuple[str, str]] = set()
     names: set[str] = set()
     for requested in selections:
         explicit, sep, reference = requested.partition("=")
@@ -88,7 +92,10 @@ def assemble_xs(
     canvases: list[XSCanvas] = []
     for selected in parsed:
         plans = create_artifact_build_plans(
-            selected.artifact, realization=selected.realization, product="svg", project_root=root,
+            selected.artifact,
+            realization=selected.realization,
+            product="svg",
+            project_root=root,
         )
         if len(plans) != 1:
             raise XSError(f"Selection does not identify one SVG Product: {selected.canvas}")
@@ -98,8 +105,10 @@ def assemble_xs(
         target = plan.targets[0]
         paths = [
             product.path
-            for stage in plan.stages if stage.name == target.stage
-            for product in stage.products if product.name == target.product
+            for stage in plan.stages
+            if stage.name == target.stage
+            for product in stage.products
+            if product.name == target.product
         ]
         if len(paths) != 1:
             raise XSError(f"Cannot resolve canonical SVG Product: {selected.canvas}")
@@ -107,8 +116,11 @@ def assemble_xs(
     for selected in parsed:
         materialize_artifact(selected.artifact, project_root=root)
         execute_artifact_build(
-            selected.artifact, realization=selected.realization, product="svg",
-            project_root=root, event_sink=event_sink,
+            selected.artifact,
+            realization=selected.realization,
+            product="svg",
+            project_root=root,
+            event_sink=event_sink,
         )
     write_xs(destination, canvases, device=device)
     return destination

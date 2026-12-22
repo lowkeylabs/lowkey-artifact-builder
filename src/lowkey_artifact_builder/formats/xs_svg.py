@@ -27,6 +27,7 @@ from .xs_defaults import BITMAP_DEFAULTS, LAYERS, PATH_DEFAULTS
 
 _NS = f"{{{SVG_NS}}}"
 _XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
+_SODIPODI_NS = "{http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd}"
 _NUMBER = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?"
 _TRANSFORM = re.compile(r"([a-zA-Z]+)\s*\(([^)]*)\)")
 _PAINT = {
@@ -112,15 +113,18 @@ class _Placement:
             self.multiplier * local.multiplier,
             self.multiplier * local.offset + self.offset,
         )
-        if not all(
-            math.isfinite(value)
-            for value in (
-                result.multiplier.real,
-                result.multiplier.imag,
-                result.offset.real,
-                result.offset.imag,
+        if (
+            not all(
+                math.isfinite(value)
+                for value in (
+                    result.multiplier.real,
+                    result.multiplier.imag,
+                    result.offset.real,
+                    result.offset.imag,
+                )
             )
-        ) or abs(result.multiplier) == 0:
+            or abs(result.multiplier) == 0
+        ):
             raise XSRepresentationError("SVG transform is singular or non-finite.")
         return result
 
@@ -147,16 +151,19 @@ def _transform(value: str) -> _Placement:
             multiplier = complex(math.cos(angle), math.sin(angle))
             center = complex(v[1], v[2]) if len(v) == 3 else 0j
             local = _Placement(multiplier, center - multiplier * center)
-        elif name == "matrix" and len(v) == 6 and math.isclose(
-            v[0], v[3], rel_tol=1e-10, abs_tol=1e-12
-        ) and math.isclose(v[1], -v[2], rel_tol=1e-10, abs_tol=1e-12):
+        elif (
+            name == "matrix"
+            and len(v) == 6
+            and math.isclose(v[0], v[3], rel_tol=1e-10, abs_tol=1e-12)
+            and math.isclose(v[1], -v[2], rel_tol=1e-10, abs_tol=1e-12)
+        ):
             local = _Placement(complex(v[0], v[1]), complex(v[4], v[5]))
         else:
             raise XSRepresentationError(
                 f"Unsupported SVG transform (requires uniform scale/rotation/translation): {match[0]}"
             )
         result = result.then_local(local)
-        remaining = remaining[match.end():].lstrip(" ,\t\r\n")
+        remaining = remaining[match.end() :].lstrip(" ,\t\r\n")
     return result
 
 
@@ -182,7 +189,14 @@ def _style(element: ET.Element, kind: str, inherited: dict[str, str]) -> dict[st
             continue
         elif key.startswith("data-") or key.startswith("{http://www.inkscape.org/"):
             continue
-        elif key.startswith("{http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd}"):
+        elif key.startswith(_SODIPODI_NS):
+            continue
+        elif key == "aria-label":
+            # Accessibility metadata does not affect SVG geometry or paint.
+            continue
+        elif kind == "path" and key in {"font-weight", "font-size", "font-family", "text-anchor"}:
+            # Inkscape's text-to-path export retains the originating typography.
+            # The outline is already fully represented by d; never reinterpret it.
             continue
         else:
             raise XSRepresentationError(f"Unsupported SVG attribute/style {key}={value!r}.")
@@ -212,7 +226,7 @@ def _path_data(element: ET.Element, kind: str) -> str:
         rx, ry = (n("r"), n("r")) if kind == "circle" else (n("rx"), n("ry"))
         if rx <= 0 or ry <= 0:
             raise XSRepresentationError("SVG ellipse radii must be positive.")
-        return f"M {x-rx} {y} A {rx} {ry} 0 1 0 {x+rx} {y} A {rx} {ry} 0 1 0 {x-rx} {y} Z"
+        return f"M {x - rx} {y} A {rx} {ry} 0 1 0 {x + rx} {y} A {rx} {ry} 0 1 0 {x - rx} {y} Z"
     if kind == "rect":
         x, y, w, h = n("x"), n("y"), n("width"), n("height")
         if w <= 0 or h <= 0:
@@ -225,10 +239,10 @@ def _path_data(element: ET.Element, kind: str) -> str:
         if not rx or not ry:
             return f"M {x} {y} h {w} v {h} h {-w} Z"
         return (
-            f"M {x+rx} {y} H {x+w-rx} A {rx} {ry} 0 0 1 {x+w} {y+ry} "
-            f"V {y+h-ry} A {rx} {ry} 0 0 1 {x+w-rx} {y+h} "
-            f"H {x+rx} A {rx} {ry} 0 0 1 {x} {y+h-ry} "
-            f"V {y+ry} A {rx} {ry} 0 0 1 {x+rx} {y} Z"
+            f"M {x + rx} {y} H {x + w - rx} A {rx} {ry} 0 0 1 {x + w} {y + ry} "
+            f"V {y + h - ry} A {rx} {ry} 0 0 1 {x + w - rx} {y + h} "
+            f"H {x + rx} A {rx} {ry} 0 0 1 {x} {y + h - ry} "
+            f"V {y + ry} A {rx} {ry} 0 0 1 {x + rx} {y} Z"
         )
     if kind == "line":
         return f"M {n('x1')} {n('y1')} L {n('x2')} {n('y2')}"
@@ -288,20 +302,33 @@ def _vector(
     rgb = _rgb(paint["fill"] if filled else paint["stroke"], paint)
     result = deepcopy(PATH_DEFAULTS)
     result.update(
-        x=x+x0*s, y=y+y0*s, width=(x1-x0)*s, height=(y1-y0)*s,
-        offsetX=x, offsetY=y, graphicX=x, graphicY=y, scale={"x": s, "y": s},
-        transform=[s, 0, 0, s, x, y], dPath=d, isFill=filled,
-        isClosePath=closed, isCompoundPath=len(subpaths)>1, fillRule=paint["fill-rule"],
+        x=x + x0 * s,
+        y=y + y0 * s,
+        width=(x1 - x0) * s,
+        height=(y1 - y0) * s,
+        offsetX=x,
+        offsetY=y,
+        graphicX=x,
+        graphicY=y,
+        scale={"x": s, "y": s},
+        transform=[s, 0, 0, s, x, y],
+        dPath=d,
+        isFill=filled,
+        isClosePath=closed,
+        isCompoundPath=len(subpaths) > 1,
+        fillRule=paint["fill-rule"],
         enableDash=stroked,
     )
-    result["fill"].update(visible=filled, color=int(rgb[1:],16) if filled else 0)
+    result["fill"].update(visible=filled, color=int(rgb[1:], 16) if filled else 0)
     width = _number(paint["stroke-width"].removesuffix("px")) if stroked else 1.0
     if stroked and width <= 0:
         raise XSRepresentationError("SVG stroke width must be positive.")
     result["stroke"].update(
-        visible=stroked, color=int(rgb[1:],16) if stroked else 0,
-        width=(width if stroked else 1)*s*72/25.4,
-        cap=paint["stroke-linecap"], join=paint["stroke-linejoin"],
+        visible=stroked,
+        color=int(rgb[1:], 16) if stroked else 0,
+        width=(width if stroked else 1) * s * 72 / 25.4,
+        cap=paint["stroke-linecap"],
+        join=paint["stroke-linejoin"],
         miterLimit=_number(paint["stroke-miterlimit"]) if stroked else 4,
     )
     if stroked and (
@@ -331,27 +358,36 @@ def _bitmap(
     if abs(placement.multiplier.imag) > 1e-10 or placement.multiplier.real <= 0:
         raise XSRepresentationError("Rotated or reflected PNG placement is unsupported.")
     s = placement.scale
-    x = _number(element.get("x", "0"))*s + placement.offset.real
-    y = _number(element.get("y", "0"))*s + placement.offset.imag
-    w = _number(element.get("width", ""))*s
-    h = _number(element.get("height", ""))*s
+    x = _number(element.get("x", "0")) * s + placement.offset.real
+    y = _number(element.get("y", "0")) * s + placement.offset.imag
+    w = _number(element.get("width", "")) * s
+    h = _number(element.get("height", "")) * s
     if w <= 0 or h <= 0:
         raise XSRepresentationError("SVG image dimensions must be positive.")
     aspect = element.get("preserveAspectRatio", "xMidYMid meet")
     if aspect in {"xMidYMid", "xMidYMid meet"}:
-        scale = min(w/pw,h/ph)
-        x, y = x + (w-pw*scale)/2, y + (h-ph*scale)/2
-        w, h = pw*scale, ph*scale
+        scale = min(w / pw, h / ph)
+        x, y = x + (w - pw * scale) / 2, y + (h - ph * scale) / 2
+        w, h = pw * scale, ph * scale
     elif aspect != "none":
         raise XSRepresentationError(f"Unsupported PNG preserveAspectRatio: {aspect!r}.")
-    sx, sy = w/pw, h/ph
+    sx, sy = w / pw, h / ph
     resource = f"resources/{hashlib.sha256(pixels).hexdigest()}.png"
     canvas.images[resource] = pixels
     result = deepcopy(BITMAP_DEFAULTS)
     result.update(
-        x=x, y=y, offsetX=x, offsetY=y, width=w, height=h, originWidth=pw,
-        originHeight=ph, scale={"x": sx, "y": sy}, transform=[sx,0,0,sy,x,y],
-        lockRatio=math.isclose(sx,sy), dpi={"dpiX":25.4/sx,"dpiY":25.4/sy},
+        x=x,
+        y=y,
+        offsetX=x,
+        offsetY=y,
+        width=w,
+        height=h,
+        originWidth=pw,
+        originHeight=ph,
+        scale={"x": sx, "y": sy},
+        transform=[sx, 0, 0, sy, x, y],
+        lockRatio=math.isclose(sx, sy),
+        dpi={"dpiX": 25.4 / sx, "dpiY": 25.4 / sy},
         resourcePath=resource,
     )
     return result, "#000000"
@@ -371,69 +407,94 @@ def read_svg_displays(source: Path, title: str) -> SVGDisplays:
         if len(box) != 4 or box[2] <= 0 or box[3] <= 0:
             raise XSRepresentationError("Expected a positive four-number SVG viewBox.")
         x0, y0, bw, bh = box
-        sx, sy = w/bw, h/bh
+        sx, sy = w / bw, h / bh
         if not math.isclose(sx, sy, rel_tol=1e-5):
             raise XSRepresentationError("SVG viewport and viewBox must have the same aspect ratio.")
         if root.get("preserveAspectRatio", "xMidYMid meet") not in {
-            "xMidYMid meet", "xMidYMid", "none"
+            "xMidYMid meet",
+            "xMidYMid",
+            "none",
         }:
             raise XSRepresentationError("Unsupported SVG viewport alignment.")
         # Each canvas starts at the same 10 mm page margin. This is placement,
         # not a jig, bed-fit or machine-specific layout decision.
         s = min(sx, sy)
-        placement = _Placement(complex(s), complex(10-x0*s+(w-bw*s)/2,10-y0*s+(h-bh*s)/2))
+        placement = _Placement(
+            complex(s), complex(10 - x0 * s + (w - bw * s) / 2, 10 - y0 * s + (h - bh * s) / 2)
+        )
         canvas = SVGDisplays()
         digest = hashlib.sha256(raw).hexdigest()
 
-        def walk(element: ET.Element, parent: _Placement, inherited: dict[str,str], tags: list[str]) -> None:
-            if element.tag in {_NS+"title", _NS+"desc", _NS+"metadata"} or (
-                element.tag == _NS+"defs" and not len(element)
-            ):
+        def walk(
+            element: ET.Element, parent: _Placement, inherited: dict[str, str], tags: list[str]
+        ) -> None:
+            if element.tag in {
+                _NS + "title",
+                _NS + "desc",
+                _NS + "metadata",
+                _SODIPODI_NS + "namedview",
+            } or (element.tag == _NS + "defs" and not len(element)):
                 return
             kind = element.tag.removeprefix(_NS)
-            if element.tag != _NS+kind or kind not in _GEOMETRY:
+            if element.tag != _NS + kind or kind not in _GEOMETRY:
                 raise XSRepresentationError(f"Unsupported SVG element: {element.tag}.")
             if kind == "svg" and element is not root:
                 raise XSRepresentationError("Nested SVG viewports are unsupported.")
-            paint = _style(element,kind,inherited)
-            local = parent.then_local(_transform(element.get("transform","")))
-            if kind in {"svg","g"}:
-                tag = "g-"+str(uuid4())
+            paint = _style(element, kind, inherited)
+            local = parent.then_local(_transform(element.get("transform", "")))
+            if kind in {"svg", "g"}:
+                tag = "g-" + str(uuid4())
                 start = len(canvas.displays)
                 for child in element:
-                    walk(child,local,paint,[tag,*tags])
-                if len(canvas.displays)>start:
+                    walk(child, local, paint, [tag, *tags])
+                if len(canvas.displays) > start:
                     canvas.groups[tag] = {
-                        "groupName": title if kind=="svg" else element.get("id", "group"),
-                        "groupTag":tag,"visible":True,"enableTransform":True,
-                        "zOrder":len(canvas.displays),"rotation":0,
+                        "groupName": title if kind == "svg" else element.get("id", "group"),
+                        "groupTag": tag,
+                        "visible": True,
+                        "enableTransform": True,
+                        "zOrder": len(canvas.displays),
+                        "rotation": 0,
                     }
                 return
             if len(element):
                 raise XSRepresentationError(f"Unexpected children within SVG {kind}.")
             if kind == "image":
-                display,rgb = _bitmap(element,local,canvas)
+                display, rgb = _bitmap(element, local, canvas)
             else:
-                display,rgb = _vector(element,kind,local,paint)
-            layer = LAYERS.get(rgb,rgb)
-            canvas.layers.setdefault(layer,{"name":layer.upper(),"order":len(canvas.layers)+1,"visible":True})
-            order = len(canvas.displays)+1
+                display, rgb = _vector(element, kind, local, paint)
+            layer = LAYERS.get(rgb, rgb)
+            canvas.layers.setdefault(
+                layer, {"name": layer.upper(), "order": len(canvas.layers) + 1, "visible": True}
+            )
+            order = len(canvas.displays) + 1
             display.update(
-                id=str(uuid4()),name=element.get("id",f"{kind}-{order}"),zOrder=order,
-                groupTags=tags,originColor=rgb,layerTag=layer,layerColor=layer,
-                customData={"from":{"xtool_trace_id":"sha256:"+digest},"tabBreaks":{},"startPoint":{}},
+                id=str(uuid4()),
+                name=element.get("id", f"{kind}-{order}"),
+                zOrder=order,
+                groupTags=tags,
+                originColor=rgb,
+                layerTag=layer,
+                layerColor=layer,
+                customData={
+                    "from": {"xtool_trace_id": "sha256:" + digest},
+                    "tabBreaks": {},
+                    "startPoint": {},
+                },
             )
             bounds = (display["x"], display["y"], display["width"], display["height"])
             if not all(math.isfinite(v) for v in bounds):
                 raise XSRepresentationError("Non-finite SVG display bounds.")
             # Do not silently discard viewport clipping. Small rounding differences
             # are possible in canonical SVG; stroke centerlines define bounds.
-            x,y,dw,dh = bounds
-            if x<9.99 or y<9.99 or x+dw>10+w+0.01 or y+dh>10+h+0.01:
-                raise XSRepresentationError("SVG geometry extends outside the supported physical viewport.")
+            x, y, dw, dh = bounds
+            if x < 9.99 or y < 9.99 or x + dw > 10 + w + 0.01 or y + dh > 10 + h + 0.01:
+                raise XSRepresentationError(
+                    "SVG geometry extends outside the supported physical viewport."
+                )
             canvas.displays.append(display)
 
-        walk(root,placement,_PAINT,[])
+        walk(root, placement, _PAINT, [])
         if not canvas.displays:
             raise XSRepresentationError("SVG contains no supported visible geometry.")
         return canvas
