@@ -18,9 +18,16 @@ from PIL import Image, ImageColor
 from svgpathtools import Path as SVGPath
 from svgpathtools import parse_path
 
+from lowkey_artifact_builder.model.models.artwork.occupied import (
+    OccupiedSupport,
+    Point,
+    path_support,
+    read_png_support,
+)
 from lowkey_artifact_builder.model.models.artwork.svg_geometry import (
     SVG_IDENTITY,
     SVGMatrix,
+    svg_apply,
     svg_multiply,
     svg_transform_matrix,
 )
@@ -130,7 +137,7 @@ def _placement(element: ET.Element, parent: SVGMatrix) -> SVGMatrix:
     return result
 
 
-def _validate_png(element: ET.Element) -> None:
+def _embedded_png_bytes(element: ET.Element) -> bytes:
     if "href" in element.attrib and _XLINK in element.attrib:
         raise HybridSVGError("Hybrid SVG image must have one unambiguous href.")
     href = element.get("href", element.get(_XLINK, ""))
@@ -138,7 +145,14 @@ def _validate_png(element: ET.Element) -> None:
     if not sep or prefix != "data:image/png;base64":
         raise HybridSVGError("Hybrid Artwork requires a self-contained Base64 PNG image.")
     try:
-        png = base64.b64decode("".join(encoded.split()), validate=True)
+        return base64.b64decode("".join(encoded.split()), validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise HybridSVGError(f"Invalid hybrid PNG: {exc}") from exc
+
+
+def _validate_png(element: ET.Element) -> None:
+    png = _embedded_png_bytes(element)
+    try:
         with Image.open(BytesIO(png)) as image:
             if image.format != "PNG" or getattr(image, "n_frames", 1) != 1:
                 raise HybridSVGError("Hybrid Artwork requires a single-frame PNG.")
@@ -148,6 +162,54 @@ def _validate_png(element: ET.Element) -> None:
     # Keep the original encoded image, not Pillow's decoded pixels.
     if element.get("preserveAspectRatio", "xMidYMid meet") not in _ASPECT:
         raise HybridSVGError("Unsupported hybrid PNG preserveAspectRatio.")
+
+
+def hybrid_occupied_support(artwork: RegisteredHybridArtwork) -> OccupiedSupport:
+    """Bound the bitmap and vector union in page-relative registered units.
+
+    Registration already established the supported hierarchy and appearance.
+    Decode alpha only for fitting; preserve the original path and PNG payload.
+    """
+    root = ET.parse(artwork.path).getroot()
+    points: list[Point] = []
+    # Limit conservative curved-edge overestimation to 0.1% of the page's
+    # longest edge. The support is used for containment, not clipping.
+    tolerance = max(artwork.width, artwork.height) * 0.001
+
+    def visit(element: ET.Element, parent: SVGMatrix) -> None:
+        matrix = _placement(element, parent)
+        if element.tag in {_NS + "svg", _NS + "g"}:
+            for child in element:
+                visit(child, matrix)
+            return
+        if element.tag == _NS + "image":
+            raster = read_png_support(_embedded_png_bytes(element))
+            x = _number(element.get("x", "0"))
+            y = _number(element.get("y", "0"))
+            width = _number(element.get("width", ""))
+            height = _number(element.get("height", ""))
+            sx, sy = width / raster.width, height / raster.height
+            aspect = element.get("preserveAspectRatio", "xMidYMid meet")
+            if aspect in {"xMidYMid", "xMidYMid meet"}:
+                sx = sy = min(sx, sy)
+                x += (width - raster.width * sx) / 2
+                y += (height - raster.height * sy) / 2
+            elif aspect != "none":
+                raise HybridSVGError("Unsupported hybrid PNG preserveAspectRatio.")
+            points.extend(
+                svg_apply(matrix, complex(x + px * sx, y + py * sy)) for px, py in raster.points
+            )
+        elif element.tag == _NS + "path":
+            points.extend(
+                svg_apply(matrix, complex(px, py))
+                for px, py in path_support(element.get("d", ""), tolerance=tolerance / matrix[0])
+            )
+        else:
+            raise HybridSVGError(f"Unsupported registered hybrid element: {element.tag}.")
+
+    # Match the page-relative origin used by SHAPE's common raster-page fit.
+    visit(root, (1.0, 0.0, 0.0, 1.0, -artwork.x, -artwork.y))
+    return OccupiedSupport(tuple(points))
 
 
 def register_hybrid_svg(source: Path, output: Path, *, presentation_size: float) -> None:

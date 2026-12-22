@@ -634,6 +634,11 @@ shape_artwork_offset_y = 0.0
 
 shape_artwork_scale = 1.0
 
+# "registered" retains established vector-envelope and raster/hybrid-page fitting.
+# "occupied" additionally fits raster/hybrid nonzero-alpha and vector support.
+# Transparent margins may overhang the fitting region; occupied geometry may not.
+shape_artwork_fit_mode = "registered"
+
 # =========================================================
 # Contact fields (rectangular SVG)
 # =========================================================

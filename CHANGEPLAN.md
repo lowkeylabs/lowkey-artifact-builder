@@ -105,8 +105,9 @@ reviewing the generated `leonard-sunset:shape_coaster` image with its gradient
 bitmap and slate vector foreground. The gap between its circular visible
 Artwork and Inner Ridge is a known limitation of registered rectangular-page
 fitting, not a reason to reopen hybrid registration. Address it in 10.6.
-The exact post-Ruff-fix test count and hybrid XTS save/reopen evidence were not
-reported in this thread; do not infer those results from approval to close.
+The operator subsequently reported 3,068 non-slow tests, Pyright and Ruff
+passing GREEN. Hybrid XTS save/reopen evidence was not separately reported;
+do not infer that result from approval to close.
 
 Retain the following consolidated prior acceptance checklist until evidence is
 reported. These are verification obligations, not additional implementation
@@ -115,9 +116,9 @@ circular Perimeter XS round-trip above partially addresses the Perimeter and
 decoration items; retain the broader SVG, rectangular and stock checks.
 Resolve observed defects at the appropriate owning boundary.
 
-- [ ] Record the final 10.5 non-slow, Ruff and Pyright results and hybrid XS
-  round-trip evidence when available; no additional hybrid registration work
-  is scheduled unless verification reveals a defect.
+- [ ] Record hybrid XS round-trip evidence when available; 10.5 fast tests and
+  quality checks have passed. No additional hybrid registration work is
+  scheduled unless verification reveals a defect.
 - [ ] Run applicable slow tests, including registered SVG builds for Perimeter,
   rectangular/business-card geometry and the circular coin blank; confirm
   existing undecorated SVG and applicable 3MF workflows.
@@ -242,6 +243,8 @@ manufacturing capability, not a new 3D relief or depth-map workflow.
 
 #### 10.6a — Occupied-envelope fitting and placement
 
+**Status:** Combined RED/GREEN delivery prepared; local verification pending.
+
 Review existing vector, raster and hybrid bounds, fitting and validation.
 Establish a shared registered coordinate contract for occupied extent.
 Use an opt-in occupied-envelope fit (or equally explicit placement policy)
@@ -261,6 +264,17 @@ freshness, and no unintended overlap in this fitting-only slice.
 **GREEN:** Reuse registered envelopes where applicable, derive occupied
 raster/hybrid support without color tracing, and extend existing placement
 rather than adding another build workflow.
+
+**Delivered contract:** `shape_artwork_fit_mode="occupied"` is an opt-in
+SHAPE Realization parameter, default `registered`. Raster/hybrid support
+uses nonzero alpha pixel edges and conservative vector support in shared
+page coordinates. The fit is centered on occupied bounds, preserves
+the full original PNG and all registered vector paths, and validates
+occupied geometry against the initial interior. Default fitting remains
+unchanged. The manifest records placed occupied bounds for clearance;
+these bounds/support are not a polygon for subtraction. A transparent
+image-page overhang beyond the physical SVG viewport remains an explicit
+XS limitation pending the bounded work in 10.6c.
 
 #### 10.6b — Boundary crossing, regional clipping and planar precedence
 
@@ -459,15 +473,14 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Slice 10.6a (Occupied-envelope fitting and placement)
+## Next Action — Verify Slice 10.6a (Occupied-envelope fitting and placement)
 
-Reload HEAD after the operator's 10.5 commit. Review registered vector envelopes,
-PNG alpha and hybrid SVG registration; inspect SHAPE fitting, validation, Product
-freshness, and XS viewport checks. Establish the occupied-envelope and opt-in
-fitting contract, including transparent margins and a reproducible sunset
-fixture; update relevant normative definitions before RED. Then proceed through
-10.6b and, if needed, 10.6c in order. Keep the angel overlap example for the
-precedence acceptance case.
+Run the focused occupied-fit tests, applicable non-slow tests, Ruff and
+Pyright. Add `shape_artwork_fit_mode="occupied"` to the sunset SHAPE
+Realization, build SVG and XS, inspect compare-to-default occupancy,
+unchanged ridges and physical dimensions, image/vector editability and
+save/reopen. Record evidence and close 10.6a before implementing 10.6b
+with the angel overlap example. Then perform 10.6c if needed.
 
 ### Subsequent action — Slice 11.1 (NEEDLEPOINT technical study and specification)
 

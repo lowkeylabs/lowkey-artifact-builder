@@ -1341,8 +1341,8 @@ Only the final command is needed to request and assemble the current SHAPE
 SVG automatically. The other commands are useful for inspecting the
 intermediate canonical Products.
 
-Hybrid does not trace or remove background from the bitmap. It fits the
-whole authored page and preserves the original PNG bytes and the vector
+Hybrid does not trace or remove background from the bitmap. By default, it fits
+the whole authored page and preserves the original PNG bytes and the vector
 foreground in native form. The initial subset accepts one embedded PNG
 and closed solid-filled paths, ordinary groups, congruent absolute page
 dimensions and viewBox, and positive uniform scale and translation.
@@ -1350,6 +1350,32 @@ Unsupported constructs fail explicitly. Hybrid is not eligible for 3MF.
 In Studio inspect and assign operations separately; document painting order
 is not a guarantee that engraving operations will subtract overlapping
 regions. The existing QR mask/XS limitation remains.
+
+### Occupied Artwork fitting
+
+For a circular or asymmetric raster/hybrid image on a transparent
+rectangular page (for example the sunset coaster), opt into fitting its
+occupied support instead of all page corners. Add the following assignment
+inside the existing SHAPE Realization parameter table:
+
+```toml
+[realizations.shape_coaster.parameters]
+shape_artwork_fit_mode = "occupied"
+```
+
+The default `registered` keeps prior behavior. The new mode counts every
+nonzero-alpha pixel and the native hybrid paths, preserves their common
+transform and complete original PNG resource, and permits transparent
+corners to overhang the inner Artwork region. Opaque images and existing
+vector envelopes retain their fitting rules. Scale and offset still may
+not move occupied geometry across the interior boundary. The physical
+size, inner/outer ridges and CUT contour are unchanged.
+
+Rebuild the chosen SHAPE SVG or assemble it directly with `artifact xs`.
+If a bitmap rectangle itself extends outside the nominal SVG viewport
+(despite its transparent margins), SVG is still valid but the current XS
+writer rejects that display. Intentional occupied Artwork crossing,
+actual clipping and additional XS viewport handling are separate work.
 
 ## XS — native xTool Studio project assembly
 

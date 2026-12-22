@@ -24,7 +24,14 @@ from pathlib import Path
 from typing import Any
 
 from lowkey_artifact_builder.engine import StageContext
-from lowkey_artifact_builder.model.models.artwork.hybrid_svg import RegisteredHybridArtwork
+from lowkey_artifact_builder.model.models.artwork.hybrid_svg import (
+    RegisteredHybridArtwork,
+    hybrid_occupied_support,
+)
+from lowkey_artifact_builder.model.models.artwork.occupied import (
+    OccupiedSupport,
+    read_png_support,
+)
 from lowkey_artifact_builder.model.models.shape.border_labels import (
     bottom_label_path,
     fit_circular_border_labels,
@@ -599,6 +606,8 @@ def execute(
     hybrid_artwork: RegisteredHybridArtwork | None = None
     artwork_transform: RegisteredArtworkTransform | None = None
     artwork_fill: RegisteredArtworkFillRegion | None = None
+    occupied_support: OccupiedSupport | None = None
+    placed_occupied_bounds: RegisteredBounds | None = None
 
     # The build engine exposes selected cross-Product dependencies
     # under their declared semantic input names.
@@ -642,8 +651,18 @@ def execute(
             context.input("raster_metadata"),
         )
 
+        if context.resolver("shape_artwork_fit_mode") == "occupied":
+            raster_support = read_png_support(raster_artwork.path)
+            if (raster_support.width, raster_support.height) != (
+                raster_artwork.width,
+                raster_artwork.height,
+            ):
+                raise ValueError("Registered raster metadata and PNG dimensions differ.")
+            occupied_support = OccupiedSupport(raster_support.points)
+
         artwork_transform = fit_registered_raster_to_shape(
             raster_artwork,
+            occupied=occupied_support,
             composition=composition_output,
             shape_size=shape_size,
             offset_x=float(context.resolver("shape_artwork_offset_x")),
@@ -653,13 +672,26 @@ def execute(
 
     elif has_hybrid:
         hybrid_artwork = RegisteredHybridArtwork.load(context.input("hybrid_svg"))
+        if context.resolver("shape_artwork_fit_mode") == "occupied":
+            occupied_support = hybrid_occupied_support(hybrid_artwork)
         artwork_transform = fit_registered_raster_to_shape(
             hybrid_artwork,
+            occupied=occupied_support,
             composition=composition_output,
             shape_size=shape_size,
             offset_x=float(context.resolver("shape_artwork_offset_x")),
             offset_y=float(context.resolver("shape_artwork_offset_y")),
             scale=float(context.resolver("shape_artwork_scale")),
+        )
+
+    if occupied_support is not None and artwork_transform is not None:
+        left, top, right, bottom = occupied_support.bounds()
+        transform = artwork_transform
+        placed_occupied_bounds = RegisteredBounds(
+            x=transform.translate_x + left * transform.scale,
+            y=transform.translate_y + top * transform.scale,
+            width=(right - left) * transform.scale,
+            height=(bottom - top) * transform.scale,
         )
 
     qr: RegisteredQR | None = None
@@ -690,7 +722,10 @@ def execute(
         if qr is not None:
             footprint = qr.footprint
             obstacles.append(FieldBox(footprint.x, footprint.y, footprint.width, footprint.height))
-        if artwork_transform is not None:
+        if placed_occupied_bounds is not None:
+            bounds = placed_occupied_bounds
+            obstacles.append(FieldBox(bounds.x, bounds.y, bounds.width, bounds.height))
+        elif artwork_transform is not None:
             transform = artwork_transform
             x, y = transform.translate_x, transform.translate_y
             if artwork is not None:
@@ -754,6 +789,7 @@ def execute(
         raster_artwork=raster_artwork,
         hybrid_artwork=hybrid_artwork,
         artwork_transform=artwork_transform,
+        occupied_bounds=placed_occupied_bounds,
         artwork_fill=artwork_fill,
         qr=qr,
         shape_size=shape_size,
@@ -1386,6 +1422,7 @@ def _write_composition_manifest(
     shape_size: float | None = None,
     raster_artwork: RegisteredRasterArtwork | None = None,
     hybrid_artwork: RegisteredHybridArtwork | None = None,
+    occupied_bounds: RegisteredBounds | None = None,
     fields: RegisteredFieldLayout | None = None,
     decorations: tuple[RegisteredDecoration, ...] = (),
 ) -> None:
@@ -1482,6 +1519,15 @@ def _write_composition_manifest(
                 - hybrid_artwork.y * artwork_transform.scale,
             },
             "components": [],
+        }
+
+    if artwork_manifest is not None and occupied_bounds is not None:
+        artwork_manifest["fit_mode"] = "occupied"
+        artwork_manifest["occupied_bounds"] = {
+            "x": occupied_bounds.x,
+            "y": occupied_bounds.y,
+            "width": occupied_bounds.width,
+            "height": occupied_bounds.height,
         }
 
     if border_labels is None:
@@ -3389,13 +3435,14 @@ def load_registered_raster_artwork(
 def fit_registered_raster_to_shape(
     artwork: RegisteredRasterArtwork | RegisteredHybridArtwork,
     *,
+    occupied: OccupiedSupport | None = None,
     composition: Path,
     shape_size: float,
     offset_x: float = 0.0,
     offset_y: float = 0.0,
     scale: float = 1.0,
 ) -> RegisteredArtworkTransform:
-    """Fit the complete registered raster or hybrid page inside the Shape interior."""
+    """Fit a raster/hybrid page or its occupied support, retaining page dimensions."""
     if not math.isfinite(shape_size) or shape_size <= 0:
         raise ValueError("Shape size must be positive and finite.")
 
@@ -3405,48 +3452,63 @@ def fit_registered_raster_to_shape(
     if not all(math.isfinite(value) for value in (offset_x, offset_y)):
         raise ValueError("Artwork offsets must be finite.")
 
+    width, height = float(artwork.width), float(artwork.height)
+    if not all(math.isfinite(v) and v > 0 for v in (width, height)):
+        raise ValueError("Artwork placement requires positive finite page dimensions.")
+    if occupied is None:
+        occupied = OccupiedSupport(((0.0, 0.0), (width, 0.0), (0.0, height), (width, height)))
+    left, top, right, bottom = occupied.bounds()
+    bounds = RegisteredBounds(x=left, y=top, width=right - left, height=bottom - top)
+    if not all(math.isfinite(v) and v > 0 for v in (bounds.width, bounds.height)):
+        raise ValueError("Occupied Artwork fitting requires positive finite planar bounds.")
+
     interior = registered_interior_region(composition)
     if _is_rectangle_composition(composition):
-        return _fit_artwork_rectangle(
+        transform = _fit_artwork_rectangle(
             interior,
-            RegisteredBounds(x=0.0, y=0.0, width=artwork.width, height=artwork.height),
+            bounds,
             shape_size=shape_size,
             offset_x=offset_x,
             offset_y=offset_y,
             scale=scale,
         )
+        return RegisteredArtworkTransform(
+            scale=transform.scale,
+            width=width * transform.scale,
+            height=height * transform.scale,
+            translate_x=transform.translate_x,
+            translate_y=transform.translate_y,
+        )
     placement = artwork_placement_circle(interior)
 
-    if placement.radius <= 0:
-        raise ValueError("Artwork placement requires a positive interior radius.")
+    if not math.isfinite(placement.radius) or placement.radius <= 0:
+        raise ValueError("Artwork placement requires a positive finite interior radius.")
 
-    width = float(artwork.width)
-    height = float(artwork.height)
-
-    # Fit all four corners, not merely the image's bounding width.
-    fitted_scale = 2.0 * placement.radius / math.hypot(width, height)
+    source_center_x = left + bounds.width / 2
+    source_center_y = top + bounds.height / 2
+    radius = occupied.radius(source_center_x, source_center_y)
+    if not math.isfinite(radius) or radius <= 0:
+        raise ValueError("Occupied Artwork fitting requires a positive finite support radius.")
+    fitted_scale = placement.radius / radius
     adjusted_scale = fitted_scale * scale
 
     center_x = placement.center_x + offset_x / shape_size
     center_y = placement.center_y - offset_y / shape_size
 
-    translate_x = center_x - width * adjusted_scale / 2.0
-    translate_y = center_y - height * adjusted_scale / 2.0
+    translate_x = center_x - source_center_x * adjusted_scale
+    translate_y = center_y - source_center_y * adjusted_scale
 
-    # Validate the actual displaced rectangle.
-    for x in (0.0, width):
-        for y in (0.0, height):
-            px = translate_x + x * adjusted_scale
-            py = translate_y + y * adjusted_scale
-
-            if (
-                math.hypot(
-                    px - placement.center_x,
-                    py - placement.center_y,
-                )
-                > placement.radius + 1.0e-9
-            ):
-                raise ValueError("Raster Artwork placement exceeds the Shape interior.")
+    # Validate transformed occupied support, not transparent page corners.
+    # The default support is the same complete page rectangle as before.
+    if any(
+        math.hypot(
+            translate_x + x * adjusted_scale - placement.center_x,
+            translate_y + y * adjusted_scale - placement.center_y,
+        )
+        > placement.radius + 1.0e-9
+        for x, y in occupied.points
+    ):
+        raise ValueError("Raster or hybrid Artwork placement exceeds the Shape interior.")
 
     return RegisteredArtworkTransform(
         scale=adjusted_scale,

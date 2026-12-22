@@ -236,8 +236,8 @@ interior width and height. Registered rounded boundaries retain their
 radius in the composition manifest. Border Labels are currently circular
 only; attempts to compose them on a rectangle are rejected.
 
-Vector and raster Artwork use a common uniformly scaled fit of their
-occupied rectangular bounds, not the legacy circular fitting rule.
+Vector, raster and hybrid Artwork use a common uniformly scaled fit of their
+selected rectangular bounds, not the legacy circular fitting rule.
 For a rounded rectangle, a conservative centered safe rectangle is
 inset on each edge by radius × (1 − 1/√2). A fitted bounding box within
 this region cannot extend across a rounded corner. QR uses the same
@@ -805,7 +805,8 @@ Vector Artwork uses the coordinate space defined by its registered
 vector Product.
 
 Raster Artwork uses its image dimensions and associated metadata
-to establish its authoritative rectangular envelope.
+to establish its authoritative registered page. The default envelope for
+fitting is the complete page; occupied support is an explicit alternative.
 
 There is no requirement that one Artwork coordinate unit equal one
 Shape registered unit.
@@ -821,7 +822,7 @@ For raster Artwork, the transformation preserves the original pixel
 content, transparency, and aspect ratio without resampling the
 source image.
 
-For hybrid Artwork, the complete registered SVG page is fitted using the
+By default, for hybrid Artwork, the complete registered SVG page is fitted using the
 same rectangular-page fit as raster Artwork; the original viewBox origin
 is included in the shared placement transform. All images and vectors
 receive exactly the same page transform, retaining their authored relative
@@ -859,6 +860,42 @@ By default, registered Artwork is:
 The authoritative Artwork envelope determines Artwork occupancy for
 fitting. Shape does not infer Artwork occupancy from the independent
 bounds of its individual color components.
+
+### Fitting mode
+
+`shape_artwork_fit_mode` is one of `registered` (the default) or
+`occupied`. The default preserves the existing ARTWORK vector-envelope
+and raster/hybrid rectangular-page fit. Vector Artwork always uses its
+existing authoritative registered envelope; selecting `occupied` does
+not reinterpret its color components.
+
+For raster and hybrid Artwork with `occupied`, derive conservative
+occupied support from the already-registered Products as specified by
+ARTWORK. Compute the center of its occupied axis-aligned bounds. For
+legacy circular/polygonal placement, fit the maximum distance of support
+from that center to the established interior placement circle. For
+measured rectangles, fit occupied bounds to the same conservative safe
+rectangle accounting for rounded corners. Do not fit the rectangular
+page or recenter individual components. Reject empty/nonfinite support
+and inconsistent raster metadata.
+
+Apply the existing uniform scale multiplier and physical X/Y offsets
+about the fitted occupied center, then validate the resulting support
+against the permitted interior. Transparent margins may overhang it;
+occupied geometry may not cross it in this fitting-only capability.
+Persist the common transform and full page placement, with occupied fit
+mode and occupied bounding box in registered Shape coordinates for the
+raster/hybrid composition manifest. Use the placed occupied bounds as
+conservative foreground clearance for decorations and contact layout;
+they do not establish actual clipping or subtraction geometry.
+
+The physical blank, ridges, labels, cut contour, original image bytes,
+original path geometry, and relative image/vector registration are
+unchanged. The full page may extend outside the SVG viewport when only
+transparent margins overhang it. The existing native XS adapter still
+rejects out-of-page display rectangles, including transparent margins;
+bounded cropping/clip support for those cases is separate work. This
+feature neither clips occupied geometry nor changes planar precedence.
 
 The Artwork Placement Feature provides three optional adjustments:
 
@@ -1696,10 +1733,11 @@ Its parameters are:
 shape_artwork_offset_x
 shape_artwork_offset_y
 shape_artwork_scale
+shape_artwork_fit_mode
 ```
 
-The default offsets are zero millimeters and the default scale is
-`1.0`.
+The default offsets are zero millimeters, the default scale is
+`1.0`, and the default fit mode is `registered`.
 
 Offsets must be finite. Scale must be finite and greater than zero.
 

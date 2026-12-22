@@ -153,6 +153,33 @@ and vector records preserve registration and document order, not a
 material-removal or masking policy. Processing modes and overlap of laser
 operations remain operator decisions.
 
+### Occupied support for registered page fitting
+
+Registered raster and hybrid SVG Products retain their complete page and
+original image bytes. A consuming Model may request read-only occupied
+support in their registered page coordinates. Every decoded pixel with
+nonzero alpha contributes its pixel-area edges (including antialiasing);
+an opaque PNG therefore contributes its complete rectangle. Transparent
+pixels contribute nothing. For convex containment, per-row extreme
+pixel edges suffice; they do not define a filled hull or a mask.
+
+For hybrid SVG, combine this support with the native filled path
+boundaries on the authored shared page, applying each registered group or
+element translation/positive uniform scale and the actual image viewport
+(including centered meet or explicit stretch). The returned coordinates
+are relative to the page's viewBox origin. Native path segments use exact
+line endpoints and conservative subdivided curve bounds, with a target
+bound on excess reach of 0.1% of the longest page edge. Preserve original
+paths, fill rules, order and bitmap bytes. An entirely transparent PNG
+can participate in a hybrid whose vector geometry supplies occupied
+support; an empty raster-only support cannot define an occupied fit.
+
+Support bounds are for conservative convex containment and placement only.
+They must not be interpreted as occupied filled regions for clipping,
+holes, compositing, partitioning or laser-operation precedence. No new
+ARTWORK Stage, Product, source-processing strategy, tracing, crop or
+rasterization is required. The consuming Model owns its fitting policy.
+
 ### Exterior Raster Background Removal
 
 The strategy identifies a confidently distinguishable exterior background

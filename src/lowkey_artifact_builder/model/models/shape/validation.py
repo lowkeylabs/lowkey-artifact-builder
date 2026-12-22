@@ -842,6 +842,10 @@ def _validate_artwork_adjustments(
         ):
             raise ConfigError(f"{parameter} must be a finite number.")
 
+    fit_mode = resolver("shape_artwork_fit_mode")
+    if not isinstance(fit_mode, str) or fit_mode not in ("registered", "occupied"):
+        raise ConfigError("shape_artwork_fit_mode must be 'registered' or 'occupied'.")
+
     scale = resolver("shape_artwork_scale")
 
     if (
@@ -1041,6 +1045,7 @@ VALIDATORS = (
             "shape_artwork_offset_x",
             "shape_artwork_offset_y",
             "shape_artwork_scale",
+            "shape_artwork_fit_mode",
         ),
         validate=_validate_artwork_adjustments,
     ),
