@@ -23,8 +23,7 @@ def test_coin_blank_svg_preserves_registered_circle_and_independent_qr(
     artifact = tmp_path / "coin"
     artifact.mkdir()
     (artifact / "artifact.toml").write_text(
-        '[realizations.shape_coin.parameters]\n'
-        'shape_qr_payload = "https://example.test"\n',
+        '[realizations.shape_coin.parameters]\nshape_qr_payload = "https://example.test"\n',
         encoding="utf-8",
     )
     monkeypatch.chdir(artifact)

@@ -211,8 +211,44 @@ particular manufacturing technologies. ARTWORK and SHAPE may each publish
 applicable standalone Products. External applications own machine, material,
 operation and processing settings. Preserve physical dimensions where applicable,
 registration and semantic component identity without assuming that importers
-preserve identifiers or infer operations. Future native manufacturing-project
-assembly may consume these Products; it is not a dependency of their generation.
+preserve identifiers or infer operations. Native manufacturing-project assembly consumes these Products; it is not a
+dependency of their generation.
+
+### Native XS project assembly
+
+XS is an explicitly requested application operation, not a Model, Stage or
+manufacturing-format Product of a Realization. The application resolves each
+selected Artifact/Realization's applicable canonical SVG Product through
+ordinary Product-targeted planning and incremental execution. No separate
+geometry interpretation, producer selection or Stage execution rules are
+introduced. Ordinary SVG and 3MF builds never create an XS.
+
+One explicit selection creates one named canvas; order follows the selection
+order. Duplicate Product selections and case-insensitive duplicate canvas
+names are rejected. The active Library or focused Artifact determines
+selection scope. Ordinary declared Product dependencies retain their existing
+semantics.
+
+The format adapter consumes completed canonical SVG geometry, not original
+customer sources or convenience-file discovery. The initial native writer
+targets the directory-format v2 XS project (project 2.0.0, schema 2.1.0,
+observed in xTool Studio 1.11.9). It preserves registered positions, physical
+size, supported vector paths, component hierarchy, authored colors and original
+embedded PNG bytes. Each physical SVG viewport is placed with a 10 mm page
+margin, not machine-bed fitting or jig layout. Unsupported SVG representations
+are rejected rather than silently dropping geometry or rasterizing vectors.
+
+The caller explicitly selects an initial supported device (M2 20W or X1).
+Native editable import defaults and alternative processing bindings are needed
+for Studio to expose mode selection. They are not manufacturing prescriptions:
+no material selection, active cutting, per-object processing patches, or
+inference of manufacturing parameters from colors or names. Studio and the
+operator own actual device/laser choice, material and operation settings.
+
+The output is self-contained, published only after successful assembly, and
+must not overwrite an existing path. Failed assembly may leave normally built
+SVG Products current, but must not publish a partial XS. Neutral Products and
+their original inputs remain independent of the XS format adapter.
 
 ## 3.4 Dependencies determine execution
 

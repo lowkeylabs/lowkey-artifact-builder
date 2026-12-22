@@ -1305,3 +1305,57 @@ explicitly set `--parameters=shape_svg_cut_contour=true`; enable background
 fills independently when wanted. Confirm the actual diameter and processing
 assignments before manufacture. A second face can be configured as another
 SHAPE Realization; the separate COIN Model retains its two-sided 3MF contract.
+
+
+## XS — native xTool Studio project assembly
+
+Explicitly assemble selected current canonical SVG Products, one named canvas
+per selection:
+
+```sh
+artifact xs --device m2 --output coasters.xs \
+  Front=leonard-surfer:shape_coaster \
+  Back=leonard-surfcity:shape_coaster
+```
+
+- Syntax: `artifact xs --device m2|x1 --output PATH.xs [NAME=]ARTIFACT:REALIZATION ...`.
+  The device is required; `m2` selects the observed M2 20W defaults and `x1`
+  selects the observed X1 defaults. The format compatibility target is xTool
+  Studio 1.11.9, native directory-format v2 (project 2.0.0).
+- A Library root requires explicit Artifact and Realization identities.
+  In a focused Library Artifact or standalone Artifact, the Artifact may
+  be omitted: `Front=shape_coaster`. Selection of siblings from a focused
+  Artifact is rejected. Materialized legacy Library Artifacts are supported.
+  The separators `=` and `:` are reserved in selection syntax.
+- Explicit names are optional; otherwise the canvas title is
+  `ARTIFACT/REALIZATION`. Quote selection arguments with spaces. Selections
+  are ordered as supplied; duplicate Product selections and case-insensitive
+  duplicate canvas names are errors. No wildcard or implicit all selection.
+- The destination is relative to the invocation directory unless absolute.
+  It must end in `.xs` and its parent must already exist. Existing files and
+  symlinks are never overwritten; choose a new output path. The filesystem
+  must support exclusive hard-link publication; no partial XS is published.
+- The normal incremental SVG build is requested for each selected
+  Realization (including its declared dependencies). It brings only requested
+  SVG Products current, not their unrelated 3MF Products. Ordinary
+  Realization-named SVG publication remains unchanged.
+- Initial supported representations: physically dimensioned canonical SVG
+  with uniform coordinate scaling, nested groups, uniform scale/translation
+  and vector rotation, closed filled paths or stroke-only paths, basic
+  vector primitives, solid RGB colors, and self-contained PNG images with
+  centered meet or explicit stretch placement. The original PNG bytes are
+  retained. Each viewport starts at a common 10 mm margin. No automatic
+  bed fit, jig positioning, or multi-object canvas layout.
+- Masks (including the QR-over-Artwork exclusion), clip paths, gradients,
+  external resources, text, arbitrary effects, nonuniform/skew transforms,
+  rotated raster content, and mixed fill/stroke paths are not supported by
+  this initial writer. Unsupported SVGs fail without creating an XS.
+  No arbitrary SVG renderer or automatic rasterization is invoked.
+- The initial device's native import defaults enable editable processing
+  in Studio. These values are **not** manufacturing settings. No material is
+  selected, cutting is not activated, and no settings are inferred from
+  colors or component names. Select the appropriate machine/laser, material,
+  processing mode and parameters in xTool Studio before manufacturing.
+- Inspect each canvas in Studio. This initial version requires actual
+  importer acceptance for canonical vector, raster, and decorated/perimeter
+  Products; XTS may normalize layer colors or path bounds during import.

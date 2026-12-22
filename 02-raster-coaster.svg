@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="89mm" height="89mm" viewBox="-0.5 -0.5 1 1">
+  <g id="cut-outline"><path id="cut-contour" d="M -0.5 0 A 0.5 0.5 0 1 0 0.5 0 A 0.5 0.5 0 1 0 -0.5 0 Z" fill="none" stroke="#D00000" stroke-width="0.00112359550562"/></g>
+  <g id="artwork">
+    <image id="raster-probe" x="-0.280898876404" y="-0.202247191011" width="0.224719101124" height="0.112359550562" preserveAspectRatio="xMidYMid meet" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAZUlEQVR4nNXMIRLAIBAEQR5x70MiTyKpVUgkEolEIvnaZk1cXEwyVWM7mBnvY4xMKdHdmXNmKYW1VrbW2HtneOpfwBiDc06utbj35jmH3wMgAAIgAAIgAAIgAAIgAAIgAALwGrgA9zz3xISbPGQAAAAASUVORK5CYII="/>
+    <path id="orientation-dot" d="M 0.213483146067 0.191011235955 h 0.0449438202247 v 0.0449438202247 h -0.0449438202247 Z" fill="#008050"/>
+  </g>
+</svg>

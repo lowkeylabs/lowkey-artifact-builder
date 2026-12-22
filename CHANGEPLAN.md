@@ -124,8 +124,21 @@ before relying on it in an XS compatibility claim.
 
 ## Phase 10 — Native xTool Studio XS Creation and Multi-Canvas Assembly
 
-**Status:** NEXT — Begin Slice 10.1 (format feasibility and authentic fixtures).
-Normative packaging contract, implementation, and xTool Studio verification pending.
+**Status:** ACTIVE — 10.1 feasibility established for controlled probes;
+10.2 contract and initial 10.3 RED/GREEN delivery prepared. Operator tests
+and canonical Product acceptance in xTool Studio are pending.
+
+### Feasibility evidence (10.1)
+
+Authentic XTS 1.11.9 empty, single/multi-SVG and X1 project records establish
+native directory-format v2, project version 2.0.0/schema 2.1.0. Controlled
+89 mm vector and embedded-PNG raster coaster probes opened and saved.
+An unbound imported vector could not be assigned a processing mode.
+A subsequent project with native import profiles and primary/shadow bindings
+allowed cut/engrave/score selection. Operator confirmed laser selection
+appears with X1 and disappears when switching to M2 in XTS. Studio owns
+device-dependent UI; do not infer selectable lasers from SVG colors.
+These observations establish feasibility, not canonical Product acceptance.
 
 ### Purpose
 
@@ -190,13 +203,20 @@ leonard-coasters.xs
    and CLI specifications before RED. Keep optional format-adapter dependencies
    outside Model execution. Start with canonical SVG; 3MF or other embedded
    manufacturing payloads require a distinct demonstrated contract.
-3. **Slice 10.3 — RED / GREEN assembly.** Use controlled fixtures to test correct selection,
+3. **Slice 10.3 — RED / GREEN assembly. Initial supported subset.** Use controlled fixtures to test correct selection,
    one canvas per Product, stable names/order, aspect ratio and dimensions,
    independent registered component identities, supported vector/raster payload
    preservation, embedded resource completeness, incremental input build/reuse,
    no unrelated manufacturing, invalid selection/version, output collision and
    failure without a partial published project. Implement only missing packaging
    behavior using the existing Product resolver and application boundaries.
+   The initial writer targets canonical physical SVGs with supported solid
+   vector paths, groups, positive uniform placement and vector rotations,
+   and embedded PNG resources. Unsupported SVG appearance (especially QR
+   Artwork masks, clipping, complex affine transforms, and text/effects)
+   fails explicitly. Extend only after actual representative acceptance
+   identifies necessary behavior. Native layer-palette normalization and
+   resource bucket/chunk behavior for complex Products require verification.
 4. **Slice 10.4 — VERIFY.** Operator opens the two-coaster XS in the targeted xTool Studio
    version, switches canvases, verifies each design's physical dimensions
    (including representative 89 mm coasters), position/orientation, independent
@@ -553,24 +573,20 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Slice 10.1
+## Next Action — Slices 10.3 / 10.4
 
-Reload HEAD and inspect the relevant application, Product resolution,
-publication and SVG contracts. Review the existing read-only `lowkey_xs`
-investigation in `lowkeylabs/studies` alongside authentic operator-provided
-single- and multi-canvas XS fixtures, including independently selectable
-vector and raster content where available. Establish whether a minimal
-native XS writer can preserve physical coordinates, object identity,
-embedded resources and required metadata, and whether template-based
-assembly or independent generation is feasible. Identify fixture or
-compatibility gaps explicitly. Do not define a CLI contract or implement
-a writer based on an unverified format hypothesis.
+Install the combined RED/GREEN delivery on the verified HEAD. Run the focused
+`tests/formats/test_xs.py` and `tests/cli/test_xs.py`, then the non-slow suite,
+Ruff and Pyright. Confirm two independent 89 mm canonical coaster SVGs in
+one XS (vector and raster), preserved geometry and registration, selectable
+components, operation switching and source Product reuse. Test M2 and X1
+initial device selection and verify laser choices remain Studio-dependent.
+Inspect a decorated/perimeter Product and a larger vector-resource Product.
+Open, edit, save, and reopen in xTool Studio 1.11.9. Report any unsupported
+canonical geometry or native compatibility issues before extending scope.
 
-The immediate deliverable is the feasibility assessment, including evidence
-from the existing reader and fixtures, the proposed supported XS format and
-construction approach, and any operator-provided fixtures or actual xTool
-Studio acceptance observations needed to establish the contract. Proceed to
-Slice 10.2 once feasibility is established.
+Do not close Phase 10 until the scoped native assembly is accepted. Keep
+unsupported SVG/XS behavior explicit, especially mask/clip handling.
 
 Deliver complete repository-relative files in one ZIP per requested coherent
 slice. The operator runs all tests and quality checks locally and owns commits.

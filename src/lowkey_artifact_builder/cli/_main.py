@@ -18,6 +18,7 @@ from .cmd_create import cli as cmd_create
 from .cmd_init import cli as cmd_init
 from .cmd_migrate import cli as cmd_migrate
 from .cmd_show import cli as cmd_show
+from .cmd_xs import cli as cmd_xs
 
 logger = get_logger(__name__)
 
@@ -159,5 +160,6 @@ cli.add_command(cmd_migrate, name="migrate")
 
 cli.add_command(cmd_show, name="show")
 cli.add_command(cmd_clean, name="clean")
+cli.add_command(cmd_xs, name="xs")
 
 # cli.add_command(alias_command(cmd_vals, name="vals", help="Display values from workspace"))
