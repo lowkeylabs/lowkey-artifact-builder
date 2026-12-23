@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -366,6 +367,7 @@ def test_cli_png_with_explicit_realization_and_source_safe_clean(
     for selector, filename in (
         ("oxs", f"{REALIZATION}.oxs"),
         ("preview", f"{REALIZATION}-preview.png"),
+        ("palette", f"{REALIZATION}-palette.pdf"),
     ):
         result = runner.invoke(cli, [*args[:-1], selector])
         assert result.exit_code == 0, result.output
@@ -382,6 +384,7 @@ def test_cli_png_with_explicit_realization_and_source_safe_clean(
     assert not published.exists()
     assert not (directory / f"{REALIZATION}.oxs").exists()
     assert not (directory / f"{REALIZATION}-preview.png").exists()
+    assert not (directory / f"{REALIZATION}-palette.pdf").exists()
     assert (directory / "artifact.png").read_bytes() == source_bytes
     assert unrelated.read_bytes() == b"authored"
     assert (directory / "artwork" / ARTWORK).is_dir()
@@ -1085,3 +1088,94 @@ def test_preview_publication_rejects_ambiguous_realization_names(
             ARTIFACT, realization=realization, product=selector, project_root=tmp_path
         )
     assert not (_model_dir(tmp_path).parent.parent / f"{REALIZATION}-preview.png").exists()
+
+
+def test_palette_pdf_is_an_independent_deterministic_grid_product(tmp_path: Path) -> None:
+    white = (255, 255, 255, 255)
+    red = (255, 0, 0, 255)
+    empty = (0, 0, 0, 0)
+    source = _image(tmp_path, (3, 2), [white, red, red, red, empty, empty])
+    _configure(tmp_path, source, _realizations(width=3 / 18, mesh=18))
+
+    def build() -> None:
+        execute_artifact_build(
+            ARTIFACT, realization=REALIZATION, product="palette", project_root=tmp_path
+        )
+
+    plan = create_artifact_build_plans(
+        ARTIFACT, realization=REALIZATION, product="palette", project_root=tmp_path
+    )[0]
+    assert [stage.name for stage in plan.stages] == ["sample", "grid", "palette"]
+    build()
+    model = _model_dir(tmp_path)
+    pdf = model / "70-palette" / "palette.pdf"
+    published = model.parent.parent / f"{REALIZATION}-palette.pdf"
+    grid = model / "20-grid" / "grid.json"
+    data = pdf.read_bytes()
+    assert data.startswith(b"%PDF-")
+    assert b"#FF0000" in data and b"#FFFFFF" in data
+    assert b"Total occupied stitches: 4" in data
+    assert b"Unstitched: 2" in data
+    assert b"75.0%" in data and b"25.0%" in data
+    assert b"Unrestricted RGB palette" in data
+    assert len(re.findall(rb"/Type\s*/Page\b", data)) == 1
+    assert published.read_bytes() == data
+    for stage in ("30-png", "40-oxs", "50-preview", "60-quality"):
+        assert not (model / stage).exists()
+
+    stamps = (grid.stat().st_mtime_ns, pdf.stat().st_mtime_ns)
+    build()
+    assert (grid.stat().st_mtime_ns, pdf.stat().st_mtime_ns) == stamps
+    pdf.unlink()
+    build()
+    assert pdf.read_bytes() == data
+    assert grid.stat().st_mtime_ns == stamps[0]
+
+    _configure(tmp_path, source, _realizations(width=3 / 18, mesh=18, colors=1))
+    build()
+    assert pdf.read_bytes() != data
+    assert len(_grid(model)["palette"]) == 1
+    assert b"Total occupied stitches: 4" in pdf.read_bytes()
+
+
+def test_palette_pdf_handles_thread_codes_and_rejects_invalid_grid(tmp_path: Path) -> None:
+    from lowkey_artifact_builder.model.models.needlepoint.stages.palette import palette_pdf
+
+    source = _image(tmp_path, (2, 1), [(0, 0, 0, 255), (0, 0, 0, 0)])
+    palette = tmp_path / "palette.json"
+    document = json.loads(_palette_json())
+    document["brand"] = "Example & Co."
+    document["colors"][0]["name"] = "Black <dark>"
+    palette.write_text(json.dumps(document), encoding="utf-8")
+    _configure(tmp_path, source, _realizations(width=2.0, needlepoint_palette="palette.json"))
+    execute_artifact_build(
+        ARTIFACT, realization=REALIZATION, product="palette", project_root=tmp_path
+    )
+    model = _model_dir(tmp_path)
+    pdf = (model / "70-palette" / "palette.pdf").read_bytes()
+    assert b"Example & Co." in pdf
+    # ReportLab may split escaped markup into adjacent text-show operands.
+    # This fixture uses simple PDF literals, so concatenate their visible text.
+    text = b"".join(re.findall(rb"\(([^()]*)\)\s+Tj\b", pdf))
+    assert b"001 / Black <dark>" in text
+    assert b"#000000" in pdf
+    grid = _grid(model)
+    grid["palette"][0]["count"] += 1
+    with pytest.raises(ValueError, match="palette.*count"):
+        palette_pdf(grid, ARTIFACT)
+
+
+def test_palette_pdf_paginates_large_palettes(tmp_path: Path) -> None:
+    colors = [(index * 5, index * 3, index, 255) for index in range(48)]
+    source = _image(tmp_path, (48, 1), colors)
+    _configure(tmp_path, source, _realizations(width=48.0, colors=48))
+    execute_artifact_build(
+        ARTIFACT, realization=REALIZATION, product="palette", project_root=tmp_path
+    )
+    model = _model_dir(tmp_path)
+    grid = _grid(model)
+    assert len(grid["palette"]) == 48
+    data = (model / "70-palette" / "palette.pdf").read_bytes()
+    assert len(re.findall(rb"/Type\s*/Page\b", data)) >= 2
+    for entry in grid["palette"]:
+        assert f"#{entry['rgb']}".encode() in data

@@ -128,6 +128,15 @@ MODEL = ModelSpec(
                 ),
             ),
         ),
+        StageSpec(
+            id=70,
+            name="palette",
+            description="Export the authoritative stitch palette as a printable PDF.",
+            dependencies=("grid",),
+            products=(
+                ProductSpec(name="palette", path="palette.pdf", publication_selector="palette"),
+            ),
+        ),
     ),
 )
 

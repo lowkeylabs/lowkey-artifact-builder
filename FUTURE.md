@@ -97,7 +97,14 @@ select a bounded set of catalog colors jointly from a complete authorized
 manufacturer catalog, with deterministic perceptual and spatial criteria,
 versus this baseline. Catalog acquisition and licensing are separate from
 offline BUILD; record exact local catalog provenance. No online retrieval
-or globally optimized palette is implied by current profiles. Consider
+or globally optimized palette is implied by current profiles. Automatic
+color-count selection should compare fixed-reference mean/p95 error,
+fragmentation, occupancy, actual thread count and feature retention.
+Cuervo sweep (18 mesh, 65 x 146, RGB, auto profile) supports 13 colors
+as a candidate trade-off: 12 to 13 p95 23.1840 to 21.1379, 4-connected
+singletons unchanged at 252; 13 to 14 p95 20.6046, singletons 281.
+Higher caps still lower color error, so do not universalize 13 or imply
+a globally optimal solution. Consider
 recognizable detail, contrast retention, fragmentation and runtime as well
 as color error; preserve canonical Grid, registration, occupancy and color
 cap. Not required for 11.4 interoperability.

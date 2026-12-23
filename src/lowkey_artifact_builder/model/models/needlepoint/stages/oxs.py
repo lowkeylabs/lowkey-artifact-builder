@@ -57,7 +57,7 @@ def chart_xml(document: dict[str, Any]) -> bytes:
     source = document["palette_source"]
     for index, entry in enumerate(document["palette"], start=1):
         rgb = entry["rgb"]
-        number = f'{source["brand"]} {entry["code"]}' if source["mode"] == "thread" else rgb
+        number = f"{source['brand']} {entry['code']}" if source["mode"] == "thread" else rgb
         name = entry["name"] if source["mode"] == "thread" else rgb
         ET.SubElement(
             palette,

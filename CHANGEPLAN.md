@@ -61,7 +61,8 @@ semantics merely to support planar SVG features.
 | Closed | 11.3c — Thread palettes and perceptual color matching | Local, provenance-recorded palettes and deterministic matching |
 | Closed | 11.3d — Confetti reduction and spatial color optimization | Optional coherence improvements with protected detail |
 | Closed | 11.3e — Automatic processing profiles and comparative evaluation | Bounded, reviewable profile selection or a documented decision to retain the baseline |
-| 5 | 11.4 — OXS, sharing preview and acceptance | Independent exports and external editor verification |
+| Closed development | 11.4 — OXS, sharing preview and acceptance | Independent exports and operator-reported HC Align import; remaining checks retained |
+| 5 | 11.5 — Printable palette PDF | Grid-derived RGB/thread key, quantities and independent publication |
 
 **Dependency policy:** Execution order is the table order. Former Phases 12
 and 13 were consolidated into completed Phase 10.6. Phase 11 is an independent
@@ -298,12 +299,15 @@ catalog-constrained palette optimization; operator accepted observed
 Cuervo result. Unchanged configurations preserve the baseline; other
 representative visual cases remain useful future evaluation.
 
-### Slice 11.4 — OXS, sharing preview and acceptance
+### Slice 11.4 — OXS, sharing preview and acceptance (development accepted)
 
-Implementation delivered for local RED/GREEN verification, including
-independent Stage 40 OXS and Stage 50 preview, Artifact-root publication,
-CLEAN and exact-PNG collision rejection. No dependency changes to Sample
-or Grid. Independent editor acceptance remains outstanding.
+Operator-reported **3,249 non-slow tests, Pyright and Ruff GREEN** at
+`fab67caf965d0d70fa54a11f197d7d2e81d34011`. OXS opened successfully
+in HC Align. The operator has not reported the editor version or detailed
+orientation, counts, mesh and thread identity comparisons; retain these
+as outstanding checks. Independent Stage 40 OXS and Stage 50 preview,
+Artifact-root publication, CLEAN and exact-PNG collision rejection are
+implemented. No dependency changes to Sample or Grid.
 
 - Add independent OXS and oversized nearest-neighbor preview Products from the
   canonical grid, extending normal BUILD selection and publication only as
@@ -326,6 +330,21 @@ or Grid. Independent editor acceptance remains outstanding.
   incremental reuse and unchanged existing manufacturing paths. Record
   actual acceptance evidence and close Phase 11 only when the initial
   Product contract is met.
+
+### Slice 11.5 — Printable palette PDF
+
+Operator-requested printable key of selected RGB swatches, stitch counts
+and shares, including catalog code/name when applicable. Derive directly
+from validated Grid, without quality or exporter dependencies. Select
+`--product palette`; canonical `70-palette/palette.pdf` and published
+`<realization>-palette.pdf`. ReportLab is the sole new runtime dependency;
+operator refreshes the lockfile locally. Deterministic US Letter document,
+repeated table headers for multi-page palettes, vector swatches, selectable
+text; no thread-length estimate, symbol chart or color calibration.
+RED/VERIFY: independent incremental closure/publication/CLEAN, counts
+including white vs unstitched, catalog identity, multi-page palettes,
+changed Grid invalidation, invalid data rejection, and manual printable
+palette review.
 
 ### Completion
 
@@ -375,15 +394,11 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Verify Slice 11.4
+## Next Action — Verify Slice 11.5
 
-Apply coordinated source/tests/documentation; run focused Needlepoint
-model and acceptance tests and applicable slow/non-slow suites, Pyright
-and Ruff. Request OXS and preview separately from the Cuervo realization;
-compare all three Products with the authoritative grid. Use the asymmetric
-3 × 2 fixture and an authorized local thread palette for independent OXS
-import; record editor and version, dimensions, placement, white cloth
-versus white stitches, thread identities and counts. Do not infer physical
-canvas registration or importer compatibility from XML inspection.
-Retain outstanding 11.2 and external importer/manufacturing acceptance
-until evidenced. No catalog-constrained optimization in this slice.
+Refresh dependencies/lockfile locally. Run focused Needlepoint acceptance
+tests, applicable slow/non-slow suites, Pyright and Ruff. Build the Cuervo
+palette PDF and compare all swatches, names where configured, and counts
+to its authoritative Grid; verify pagination/print readability. Record
+prior outstanding 11.2 and 11.4 detailed interoperability checks separately.
+No automatic color-count selection or catalog optimization in this slice.

@@ -211,7 +211,8 @@ not assignments to particular manufacturing technologies. ARTWORK and SHAPE
 may each publish applicable standalone Products; NEEDLEPOINT publishes an
 independently requestable exact PNG and OXS from one canonical indexed
 stitch grid. A distinct published sharing Product, preview, uses PNG
-encoding but is not the manufacturing PNG. Each is selected by declared
+encoding but is not the manufacturing PNG. The printable palette key is a
+separate PDF presentation Product based on the same Grid. Each is selected by declared
 Product purpose and depends on the Grid, not sibling exporters.
 External applications own machine, material,
 operation and processing settings. Preserve physical dimensions where applicable,
@@ -981,7 +982,8 @@ operator can edit configuration before the first build.
 Generated Products are owned by a Realization and materialize under that
 Realization's identity in the Model/Realization/Stage hierarchy; conveniently
 published SVG, 3MF, exact-grid PNG and OXS Products are exposed at the Artifact
-root; the separate sharing preview uses the `-preview.png` suffix. The Variant's
+root; sharing preview and palette PDF use the `-preview.png` and
+`-palette.pdf` suffixes, respectively. The Variant's
 local name is not a substitute for Realization identity. The filesystem
 materializes logical ownership; it does not define the domain model.
 

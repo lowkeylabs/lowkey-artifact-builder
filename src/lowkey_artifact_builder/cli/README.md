@@ -1728,3 +1728,19 @@ are `40-oxs/artifact.oxs` and `50-preview/preview.png` in the NEEDLEPOINT
 Realization, separate from `30-png/artifact.png`. CLEAN removes owned
 convenience files and canonical Stages, not source files. A publication
 collision with another applicable Realization's PNG/preview is rejected.
+
+
+### Printable Needlepoint palette key (11.5)
+
+```sh
+artifact build --realization needlepoint_default --product palette
+```
+
+From a Library root add the Artifact ID in the ordinary way. The output
+`needlepoint_default-palette.pdf` is a printable US Letter palette key,
+with RGB swatches, canonical indices, counts and share of occupied
+stitches. Catalog mode includes thread brand/version, code and name.
+The canonical Product is `70-palette/palette.pdf` below the NEEDLEPOINT
+Realization. It depends only on Grid, not on PNG, OXS, preview or quality.
+It is a color/count key, not a symbol chart, calibrated color proof,
+or thread length estimate. CLEAN removes this owned convenience file.

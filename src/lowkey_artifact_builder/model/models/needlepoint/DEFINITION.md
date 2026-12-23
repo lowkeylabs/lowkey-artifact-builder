@@ -585,6 +585,7 @@ export dependency semantics.
 | 40 | `oxs` | grid | `artifact` (`artifact.oxs`), format `oxs` |
 | 50 | `preview` | grid | `preview` (`preview.png`), selection `preview` |
 | 60 | `quality` | sample and grid | `report` (`quality.json`), diagnostic selection `quality` |
+| 70 | `palette` | grid | `palette` (`palette.pdf`), publication selection `palette` |
 
 Selection is explicit using existing BUILD syntax:
 ```sh
@@ -592,6 +593,7 @@ artifact build --realization needlepoint_default --product png
 artifact build --realization needlepoint_default --product quality
 artifact build --realization needlepoint_default --product oxs
 artifact build --realization needlepoint_default --product preview
+artifact build --realization needlepoint_default --product palette
 ```
 PNG is available after 11.2, quality diagnostics after 11.3a; 11.4 adds OXS and preview. Maintain
 the existing SVG default and existing SVG/3MF semantics; requesting an
@@ -602,7 +604,8 @@ Realization govern format, not Model-specific CLI branches.
 
 Persistent Stage paths use existing model/realization ownership.
 At Artifact root publish `<realization>.png`,
-`<realization>.oxs` and `<realization>-preview.png` respectively.
+`<realization>.oxs`, `<realization>-preview.png` and
+`<realization>-palette.pdf` respectively.
 The preview selection denotes a distinct Product purpose, not a
 filename extension; both exact and preview are PNG-encoded. Selection,
 publication and path safety must preserve existing SVG and 3MF
@@ -641,6 +644,30 @@ nearest-neighbor replication of each authoritative color/alpha cell
 (8 × 8 pixels). No cell lines, text, symbols, separate palette mapping,
 cropping or resizing. This is for visual inspection and sharing;
 never substitute it for the exact-grid Product.
+
+### Printable palette key (11.5)
+
+The independent `palette` Stage reads and validates Grid only. It publishes
+a US Letter PDF with vector RGB swatches, zero-based canonical palette
+indices, RGB hex, occupied stitch counts and fraction of occupied stitches
+(displayed as rounded percentage). Catalog mode includes brand/version
+and exact code/name as printable text; characters outside WinAnsi or
+nonprintable characters are displayed as visible escapes rather than
+silently substituted. Unrestricted RGB is explicitly identified as not
+assigned to manufacturer threads. Include actual lattice dimensions, mesh,
+physical extent, used count, total occupied and unstitched cells. White
+stitches count normally; unstitched cells are excluded from palette entries.
+Long palettes paginate and repeat headers. Use ReportLab with invariant
+metadata; no wall-clock dependency, no independent palette mapping or
+thread length estimate. PDF swatches encode the source display RGB and
+do not imply calibrated printer or thread color. PDF symbols/charting
+remain separate future capabilities.
+
+`--product palette` uses the same Product publication selector mechanism
+as preview. No new parameter, no change to existing Grid schema,
+sampling, exact PNG, OXS, preview or quality metrics. CLEAN removes owned
+palette convenience files; a normal full rebuild realizes all canonical
+Stages and retains the prior exact PNG convenience behavior.
 
 ### Open Cross Stitch (OXS)
 

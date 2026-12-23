@@ -54,7 +54,7 @@ from .product_resolver import (
 )
 
 MANUFACTURING_PRODUCTS = ("svg", "3mf", "png", "oxs")
-SHARING_PRODUCTS = ("preview",)
+SHARING_PRODUCTS = ("preview", "palette")
 DIAGNOSTIC_PRODUCTS = ("quality",)
 BUILD_PRODUCTS = (*MANUFACTURING_PRODUCTS, *SHARING_PRODUCTS, *DIAGNOSTIC_PRODUCTS)
 
@@ -115,7 +115,7 @@ def _publish_manufacturing_product(
 
     _validate_publication_paths(plan, product=product)
 
-    if product in {"svg", "png", "oxs", "preview"} and plan.targets:
+    if product in {"svg", "png", "oxs", *SHARING_PRODUCTS} and plan.targets:
         target = plan.targets[0]
         selected = next(
             p
@@ -266,7 +266,7 @@ def create_artifact_build_plans(
 
     if product not in BUILD_PRODUCTS:
         raise ValueError(
-            f"Unsupported build product: {product!r}. Expected svg, 3mf, png, oxs, preview or quality."
+            f"Unsupported build product: {product!r}. Expected svg, 3mf, png, oxs, preview, palette or quality."
         )
 
     if realization is not None and all_variants:

@@ -271,6 +271,8 @@ def realization_product_filename(realization_name: str, product: str) -> str:
     """Name a published Product without confusing preview purpose with format."""
     if product == "preview":
         return f"{realization_name}-preview.png"
+    if product == "palette":
+        return f"{realization_name}-palette.pdf"
     return f"{realization_name}.{product}"
 
 
@@ -391,7 +393,7 @@ def clean_artifact(
     for name in (realization,) if realization is not None else realization_names:
         candidates = {
             selector: artifact_dir / realization_product_filename(name, selector)
-            for selector in ("png", "oxs", "preview")
+            for selector in ("png", "oxs", "preview", "palette")
         }
         if not any(path.exists() or path.is_symlink() for path in candidates.values()):
             continue
