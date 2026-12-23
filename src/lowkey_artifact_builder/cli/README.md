@@ -1702,3 +1702,29 @@ artifact xs --device m2 --output coasters.xs \
   compatibility for every possible SVG or Studio version. XTS may normalize
   layer colors or path bounds during import; verify actual geometry and
   processing assignments before manufacturing.
+
+
+### Needlepoint chart interchange and sharing (11.4)
+
+```sh
+artifact build --realization needlepoint_default --product oxs
+artifact build --realization needlepoint_default --product preview
+artifact build --realization needlepoint_default --product png
+```
+
+The OXS and preview exporters each consume the canonical Grid independently;
+no sibling exporter or quality report is a prerequisite. The Artifact-root
+`needlepoint_default.oxs` is a basic full-stitch XML chart (cloth index zero,
+occupied indices one and higher; zero-based top-left cells). Thread identity
+is retained when an authorized palette is configured. Unrestricted RGB uses
+RGB identifiers. Empty cells are omitted, including when display cloth
+is white. Open in a compatible editor and verify orientation, mesh and
+counts; independent editor verification is required before relying on it.
+
+`needlepoint_default-preview.png` is exactly eight times the Grid width and
+height in pixels, preserving each cell's RGBA value in an 8 × 8 block.
+Use it for sharing, never as the exact manufacturing PNG. The canonical files
+are `40-oxs/artifact.oxs` and `50-preview/preview.png` in the NEEDLEPOINT
+Realization, separate from `30-png/artifact.png`. CLEAN removes owned
+convenience files and canonical Stages, not source files. A publication
+collision with another applicable Realization's PNG/preview is rejected.

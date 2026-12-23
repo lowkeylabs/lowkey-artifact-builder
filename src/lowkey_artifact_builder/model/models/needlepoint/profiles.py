@@ -115,7 +115,12 @@ def validate_profile_metadata(document: dict[str, Any], occupied: int) -> None:
             raise ValueError("Needlepoint automatic selection lacks profile provenance.")
         return
     profile = document["profile"]
-    if not isinstance(profile, dict) or set(profile) != {"name", "version", "sampling", "refinement"}:
+    if not isinstance(profile, dict) or set(profile) != {
+        "name",
+        "version",
+        "sampling",
+        "refinement",
+    }:
         raise ValueError("Invalid Needlepoint profile metadata.")
     name = profile_name(profile["name"])
     refinement = refinement_mode(profile["refinement"])
@@ -130,10 +135,17 @@ def validate_profile_metadata(document: dict[str, Any], occupied: int) -> None:
     selection = document.get("refinement_selection")
     if (
         not isinstance(selection, dict)
-        or set(selection) != {
-            "policy", "selected", "reason", "candidate_merged_components",
-            "candidate_changed_cells", "baseline_mean", "baseline_p95",
-            "candidate_mean", "candidate_p95",
+        or set(selection)
+        != {
+            "policy",
+            "selected",
+            "reason",
+            "candidate_merged_components",
+            "candidate_changed_cells",
+            "baseline_mean",
+            "baseline_p95",
+            "candidate_mean",
+            "candidate_p95",
         }
         or selection["policy"] != AUTO_POLICY
     ):

@@ -302,6 +302,8 @@ class ProductSpec:
     incompatible_dependency_representations: tuple[str, ...] = ()
     # Explicit build selection for a canonical-only, non-manufacturing Product.
     diagnostic_selector: str | None = None
+    # Explicit selection for a published non-manufacturing Product.
+    publication_selector: str | None = None
 
 
 @dataclass(

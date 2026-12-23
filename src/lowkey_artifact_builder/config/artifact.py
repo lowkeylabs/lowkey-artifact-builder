@@ -267,6 +267,35 @@ def realization_svg_filename(
     return f"{realization_name}.svg"
 
 
+def realization_product_filename(realization_name: str, product: str) -> str:
+    """Name a published Product without confusing preview purpose with format."""
+    if product == "preview":
+        return f"{realization_name}-preview.png"
+    return f"{realization_name}.{product}"
+
+
+def validate_preview_name(artifact_id: str, realization: str, product: str, *, root: Path) -> None:
+    """Reject a convenience filename also owned by another applicable Product."""
+    if product == "preview":
+        other, selector = f"{realization}-preview", "png"
+    elif product == "png" and realization.endswith("-preview"):
+        other, selector = realization.removesuffix("-preview"), "preview"
+    else:
+        return
+    if other not in get_realization_names(artifact_id, project_root=root):
+        return
+    model_name = get_resolver(artifact_id, realization=other, project_root=root)("model")
+    if not isinstance(model_name, str):
+        return
+    model = build_model_registry().get_model(model_name)
+    if any(
+        spec.manufacturing_format == selector or spec.publication_selector == selector
+        for stage in model.stages
+        for spec in stage.products
+    ):
+        raise ConfigError(f"Ambiguous preview and PNG publication for Realization {realization!r}.")
+
+
 def clean_artifact(
     artifact_id: str,
     *,
@@ -357,22 +386,30 @@ def clean_artifact(
             for realization_name in realization_names
         )
 
-    # Additional convenience formats are derived only for owning Models;
-    # do not delete an arbitrary PNG merely because it matches an unrelated
-    # Realization name.
+    # Additional convenience files belong only to Models declaring those Products.
     models = {model.name: model for model in build_model_registry().all_models()}
     for name in (realization,) if realization is not None else realization_names:
-        png_path = artifact_dir / f"{name}.png"
-        if not png_path.exists() and not png_path.is_symlink():
+        candidates = {
+            selector: artifact_dir / realization_product_filename(name, selector)
+            for selector in ("png", "oxs", "preview")
+        }
+        if not any(path.exists() or path.is_symlink() for path in candidates.values()):
             continue
         resolved_model = get_resolver(artifact_id, realization=name, project_root=root)("model")
         if isinstance(resolved_model, str) and resolved_model in models:
-            if any(
-                product.manufacturing_format == "png"
-                for stage in models[resolved_model].stages
-                for product in stage.products
-            ):
-                generated_paths.append(png_path)
+            products = [
+                product for stage in models[resolved_model].stages for product in stage.products
+            ]
+            for selector, path in candidates.items():
+                if not (path.exists() or path.is_symlink()):
+                    continue
+                if any(
+                    product.manufacturing_format == selector
+                    or product.publication_selector == selector
+                    for product in products
+                ):
+                    validate_preview_name(artifact_id, name, selector, root=root)
+                    generated_paths.append(path)
 
     # -----------------------------------------------------
     # Remove generated state

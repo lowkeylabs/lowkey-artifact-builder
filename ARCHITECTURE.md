@@ -206,10 +206,14 @@ Reusable upstream work should not be repeated merely because a downstream Varian
 Current manufacturing Products should be discoverable and retrievable for
 downstream use without requiring their producing Stages to execute again.
 
-SVG, 3MF and exact-grid PNG are first-class manufacturing Product formats,
+SVG, 3MF, exact-grid PNG and OXS are first-class manufacturing Product formats,
 not assignments to particular manufacturing technologies. ARTWORK and SHAPE
 may each publish applicable standalone Products; NEEDLEPOINT publishes an
-independently requestable PNG from one canonical indexed stitch grid. External applications own machine, material,
+independently requestable exact PNG and OXS from one canonical indexed
+stitch grid. A distinct published sharing Product, preview, uses PNG
+encoding but is not the manufacturing PNG. Each is selected by declared
+Product purpose and depends on the Grid, not sibling exporters.
+External applications own machine, material,
 operation and processing settings. Preserve physical dimensions where applicable,
 registration and semantic component identity without assuming that importers
 preserve identifiers or infer operations. Native manufacturing-project assembly consumes these Products; it is not a
@@ -976,7 +980,8 @@ operator can edit configuration before the first build.
 
 Generated Products are owned by a Realization and materialize under that
 Realization's identity in the Model/Realization/Stage hierarchy; conveniently
-published SVG, 3MF and exact-grid PNG Products are exposed at the Artifact root. The Variant's
+published SVG, 3MF, exact-grid PNG and OXS Products are exposed at the Artifact
+root; the separate sharing preview uses the `-preview.png` suffix. The Variant's
 local name is not a substitute for Realization identity. The filesystem
 materializes logical ownership; it does not define the domain model.
 

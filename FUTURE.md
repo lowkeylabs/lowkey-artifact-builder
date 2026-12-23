@@ -89,6 +89,19 @@ alone must not determine CUT, SCORE, ENGRAVE, or PRINT operations.
 compatibility failures should be expressed. Retain current 3MF behavior unless
 an explicit change is justified.
 
+### Catalog-constrained Needlepoint palette optimization
+
+Existing 11.3c local thread matching quantizes unrestricted RGB first and
+maps centers to nearest authorized catalog entries. Future evaluation may
+select a bounded set of catalog colors jointly from a complete authorized
+manufacturer catalog, with deterministic perceptual and spatial criteria,
+versus this baseline. Catalog acquisition and licensing are separate from
+offline BUILD; record exact local catalog provenance. No online retrieval
+or globally optimized palette is implied by current profiles. Consider
+recognizable detail, contrast retention, fragmentation and runtime as well
+as color error; preserve canonical Grid, registration, occupancy and color
+cap. Not required for 11.4 interoperability.
+
 ### Physical Needlepoint Canvas Registration and Printing
 
 The NEEDLEPOINT logical grid and exact PNG were implemented in 11.2.

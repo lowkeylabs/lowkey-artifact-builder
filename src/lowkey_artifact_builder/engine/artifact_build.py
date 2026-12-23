@@ -24,7 +24,11 @@ from pathlib import Path
 from lowkey_artifact_builder.config import (
     get_resolver,
 )
-from lowkey_artifact_builder.config.artifact import validate_flat_generated_paths
+from lowkey_artifact_builder.config.artifact import (
+    realization_product_filename,
+    validate_flat_generated_paths,
+    validate_preview_name,
+)
 from lowkey_artifact_builder.config.paths import artifact_product_path, flat_context
 from lowkey_artifact_builder.model import (
     ProductRef,
@@ -49,9 +53,10 @@ from .product_resolver import (
     ProductResolver,
 )
 
-MANUFACTURING_PRODUCTS = ("svg", "3mf", "png")
+MANUFACTURING_PRODUCTS = ("svg", "3mf", "png", "oxs")
+SHARING_PRODUCTS = ("preview",)
 DIAGNOSTIC_PRODUCTS = ("quality",)
-BUILD_PRODUCTS = (*MANUFACTURING_PRODUCTS, *DIAGNOSTIC_PRODUCTS)
+BUILD_PRODUCTS = (*MANUFACTURING_PRODUCTS, *SHARING_PRODUCTS, *DIAGNOSTIC_PRODUCTS)
 
 
 class ManufacturingProductUnavailable(BuildPlanError):
@@ -67,8 +72,11 @@ def _validate_publication_paths(plan: BuildPlan, *, product: str) -> None:
     """Validate flat Product publication without mutating the Artifact."""
     if product in DIAGNOSTIC_PRODUCTS:
         return
+    validate_preview_name(plan.artifact_id, plan.realization_name, product, root=plan.project_root)
     if flat_context(plan.project_root) is not None:
-        publications = [plan.artifact_dir / f"{plan.realization_name}.{product}"]
+        publications = [
+            plan.artifact_dir / realization_product_filename(plan.realization_name, product)
+        ]
         if product == "3mf" and plan.model_name == "shape" and plan.resolver("shape_svg_enabled"):
             publications.append(plan.artifact_dir / f"{plan.realization_name}.svg")
         validate_flat_generated_paths(
@@ -102,14 +110,12 @@ def _publish_manufacturing_product(
     if product in DIAGNOSTIC_PRODUCTS:
         # Diagnostic Products have only their canonical Stage-owned home.
         return
-    if product not in MANUFACTURING_PRODUCTS:
-        raise ValueError(
-            f"Unsupported manufacturing product: {product!r}. Expected svg, 3mf or png."
-        )
+    if product not in (*MANUFACTURING_PRODUCTS, *SHARING_PRODUCTS):
+        raise ValueError(f"Unsupported published product: {product!r}.")
 
     _validate_publication_paths(plan, product=product)
 
-    if product in {"svg", "png"} and plan.targets:
+    if product in {"svg", "png", "oxs", "preview"} and plan.targets:
         target = plan.targets[0]
         selected = next(
             p
@@ -121,7 +127,9 @@ def _publish_manufacturing_product(
         shutil.copy2(
             selected.path,
             artifact_product_path(
-                plan.project_root, plan.artifact_dir, Path(f"{plan.realization_name}.{product}")
+                plan.project_root,
+                plan.artifact_dir,
+                Path(realization_product_filename(plan.realization_name, product)),
             ),
         )
         return
@@ -258,7 +266,7 @@ def create_artifact_build_plans(
 
     if product not in BUILD_PRODUCTS:
         raise ValueError(
-            f"Unsupported build product: {product!r}. Expected svg, 3mf, png or quality."
+            f"Unsupported build product: {product!r}. Expected svg, 3mf, png, oxs, preview or quality."
         )
 
     if realization is not None and all_variants:
@@ -357,9 +365,9 @@ def create_artifact_build_plans(
             for stage in model.stages
             for spec in stage.products
             if (
-                spec.diagnostic_selector == product
-                if product in DIAGNOSTIC_PRODUCTS
-                else spec.manufacturing_format == product
+                (product in DIAGNOSTIC_PRODUCTS and spec.diagnostic_selector == product)
+                or (product in SHARING_PRODUCTS and spec.publication_selector == product)
+                or (product in MANUFACTURING_PRODUCTS and spec.manufacturing_format == product)
             )
             and (
                 spec.manufacturing_representation is None

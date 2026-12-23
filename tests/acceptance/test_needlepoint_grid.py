@@ -9,6 +9,7 @@ import base64
 import json
 from io import BytesIO
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 import pytest
 from click.testing import CliRunner
@@ -362,11 +363,25 @@ def test_cli_png_with_explicit_realization_and_source_safe_clean(
     assert "needlepoint_default.png" in result.output
     assert (directory / "originals" / "customer.png").read_bytes() == source_bytes
 
+    for selector, filename in (
+        ("oxs", f"{REALIZATION}.oxs"),
+        ("preview", f"{REALIZATION}-preview.png"),
+    ):
+        result = runner.invoke(cli, [*args[:-1], selector])
+        assert result.exit_code == 0, result.output
+        assert filename in result.output
+        assert (directory / filename).is_file()
+    with Image.open(directory / f"{REALIZATION}-preview.png") as image:
+        assert image.size == (24, 16)
+    assert published.is_file()
+
     unrelated = directory / "shape_coaster.png"
     unrelated.write_bytes(b"authored")
     clean = runner.invoke(cli, ["clean", *scope, "--realization", REALIZATION])
     assert clean.exit_code == 0, clean.output
     assert not published.exists()
+    assert not (directory / f"{REALIZATION}.oxs").exists()
+    assert not (directory / f"{REALIZATION}-preview.png").exists()
     assert (directory / "artifact.png").read_bytes() == source_bytes
     assert unrelated.read_bytes() == b"authored"
     assert (directory / "artwork" / ARTWORK).is_dir()
@@ -928,3 +943,145 @@ def test_profile_selection_reuses_unchanged_sampling_and_isolates_realizations(
     assert grid_path.read_bytes() == baseline_grid
     assert png.read_bytes() == baseline_png
     assert (other.read_bytes(), other.stat().st_mtime_ns) == other_before
+
+
+def test_oxs_and_preview_export_same_asymmetric_grid_independently(tmp_path: Path) -> None:
+    white = (255, 255, 255, 255)
+    red = (255, 0, 0, 255)
+    empty = (99, 211, 63, 0)
+    source = _image(tmp_path, (3, 2), [white, empty, red, red, white, empty])
+    _configure(tmp_path, source, _realizations(width=3 / 18, mesh=18))
+
+    def build(product: str) -> None:
+        plan = create_artifact_build_plans(
+            ARTIFACT, realization=REALIZATION, product=product, project_root=tmp_path
+        )[0]
+        assert [stage.name for stage in plan.stages] == ["sample", "grid", product]
+        execute_artifact_build(
+            ARTIFACT, realization=REALIZATION, product=product, project_root=tmp_path
+        )
+
+    build("oxs")
+    model = _model_dir(tmp_path)
+    grid = model / "20-grid" / "grid.json"
+    oxs = model / "40-oxs" / "artifact.oxs"
+    preview = model / "50-preview" / "preview.png"
+    exact = model / "30-png" / "artifact.png"
+    assert not preview.exists()
+    assert not exact.exists()
+    assert not (model / "60-quality").exists()
+    root = ET.parse(oxs).getroot()
+    properties = root.find("properties")
+    assert properties is not None
+    assert {
+        key: properties.get(key)
+        for key in (
+            "chartwidth",
+            "chartheight",
+            "stitchesperinch",
+            "stitchesperinch_y",
+            "palettecount",
+        )
+    } == {
+        "chartwidth": "3",
+        "chartheight": "2",
+        "stitchesperinch": "18",
+        "stitchesperinch_y": "18",
+        "palettecount": "2",
+    }
+    assert [
+        (item.get("index"), item.get("color")) for item in root.findall("palette/palette_item")
+    ] == [
+        ("0", "FFFFFF"),
+        ("1", "FF0000"),
+        ("2", "FFFFFF"),
+    ]
+    assert [
+        (item.get("x"), item.get("y"), item.get("palindex"))
+        for item in root.findall("fullstitches/stitch")
+    ] == [("0", "0", "2"), ("2", "0", "1"), ("0", "1", "1"), ("1", "1", "2")]
+    backstitches = root.find("backstitches")
+    assert backstitches is not None and len(backstitches) == 0
+
+    before = [(path.read_bytes(), path.stat().st_mtime_ns) for path in (grid, oxs)]
+    build("preview")
+    assert not exact.exists()
+    build("png")
+    with Image.open(exact) as exact_image, Image.open(preview) as preview_image:
+        assert exact_image.size == (3, 2)
+        assert preview_image.size == (24, 16)
+        assert preview_image.mode == "RGBA"
+        with exact_image.resize((24, 16), Image.Resampling.NEAREST) as expected:
+            assert expected.tobytes() == preview_image.tobytes()
+        assert preview_image.getpixel((0, 0)) == white
+        assert preview_image.getpixel((8, 0)) == (0, 0, 0, 0)
+
+    assert [(path.read_bytes(), path.stat().st_mtime_ns) for path in (grid, oxs)] == before
+    directory = model.parent.parent
+    for canonical, published in (
+        (oxs, directory / f"{REALIZATION}.oxs"),
+        (preview, directory / f"{REALIZATION}-preview.png"),
+        (exact, directory / f"{REALIZATION}.png"),
+    ):
+        assert canonical.read_bytes() == published.read_bytes()
+    previous = preview.read_bytes(), preview.stat().st_mtime_ns
+    build("preview")
+    assert (preview.read_bytes(), preview.stat().st_mtime_ns) == previous
+    oxs.unlink()
+    build("oxs")
+    assert oxs.read_bytes() == before[1][0]
+    assert (preview.read_bytes(), preview.stat().st_mtime_ns) == previous
+
+    _configure(tmp_path, source, _realizations(width=3 / 18, mesh=18, colors=1))
+    build("preview")
+    with Image.open(preview) as image:
+        assert image.getpixel((8, 0)) == (0, 0, 0, 0)
+    assert len(_grid(model)["palette"]) == 1
+    build("oxs")
+    assert len(ET.parse(oxs).findall("palette/palette_item")) == 2
+
+
+def test_oxs_preserves_thread_identity_and_rejects_invalid_grid(tmp_path: Path) -> None:
+    from lowkey_artifact_builder.model.models.needlepoint.stages.oxs import chart_xml
+
+    source = _image(tmp_path, (2, 1), [(0, 0, 0, 255), (0, 0, 0, 0)])
+    palette = tmp_path / "palette.json"
+    document = json.loads(_palette_json())
+    document["brand"] = "Example & Co."
+    document["colors"][0]["name"] = 'Black <dark> "01"'
+    palette.write_text(json.dumps(document), encoding="utf-8")
+    _configure(tmp_path, source, _realizations(width=2.0, needlepoint_palette="palette.json"))
+    execute_artifact_build(ARTIFACT, realization=REALIZATION, product="oxs", project_root=tmp_path)
+    model = _model_dir(tmp_path)
+    root = ET.parse(model / "40-oxs" / "artifact.oxs").getroot()
+    item = root.find("palette/palette_item[@index='1']")
+    assert item is not None
+    assert item.get("number") == "Example & Co. 001"
+    assert item.get("name") == 'Black <dark> "01"'
+    assert item.get("color") == item.get("printcolor") == "000000"
+    assert len(root.findall("fullstitches/stitch")) == 1
+    grid = _grid(model)
+    grid["palette"][0]["name"] = "invalid\x00"
+    with pytest.raises(ValueError, match="invalid XML character"):
+        chart_xml(grid)
+    grid["palette"][0]["name"] = "Black"
+    grid["palette"][0]["count"] += 1
+    with pytest.raises(ValueError, match="palette.*count"):
+        chart_xml(grid)
+
+
+@pytest.mark.parametrize(
+    "selector,realization", [("preview", REALIZATION), ("png", f"{REALIZATION}-preview")]
+)
+def test_preview_publication_rejects_ambiguous_realization_names(
+    tmp_path: Path, selector: str, realization: str
+) -> None:
+    source = _image(tmp_path, (2, 1), [(0, 0, 0, 255)] * 2)
+    realizations = _realizations(width=2.0)
+    realizations[f"{REALIZATION}-preview"] = _realizations(width=2.0)[REALIZATION]
+    _configure(tmp_path, source, realizations)
+    with pytest.raises(ConfigError, match="Ambiguous preview"):
+        execute_artifact_build(
+            ARTIFACT, realization=realization, product=selector, project_root=tmp_path
+        )
+    assert not (_model_dir(tmp_path).parent.parent / f"{REALIZATION}-preview.png").exists()

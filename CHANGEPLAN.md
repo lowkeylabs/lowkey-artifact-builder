@@ -60,8 +60,8 @@ semantics merely to support planar SVG features.
 | Closed | 11.3b — Edge-preserving preprocessing and spatial sampling | Evidence-led detail retention without registration or occupancy changes |
 | Closed | 11.3c — Thread palettes and perceptual color matching | Local, provenance-recorded palettes and deterministic matching |
 | Closed | 11.3d — Confetti reduction and spatial color optimization | Optional coherence improvements with protected detail |
-| 5 | 11.3e — Automatic processing profiles and comparative evaluation | Bounded, reviewable profile selection or a documented decision to retain the baseline |
-| 6 | 11.4 — OXS, sharing preview and acceptance | Independent exports and external editor verification |
+| Closed | 11.3e — Automatic processing profiles and comparative evaluation | Bounded, reviewable profile selection or a documented decision to retain the baseline |
+| 5 | 11.4 — OXS, sharing preview and acceptance | Independent exports and external editor verification |
 
 **Dependency policy:** Execution order is the table order. Former Phases 12
 and 13 were consolidated into completed Phase 10.6. Phase 11 is an independent
@@ -165,7 +165,10 @@ sampling remains opt-in. Slice 11.3c accepted at
 and Artifact generation successful. Slice 11.3d accepted at
 `4a68f3f4630ccf4ab427d3a21a758906dd41b4f7`; operator-reported
 **3,203 non-slow tests, Pyright and Ruff GREEN**, Cuervo manual
-comparison accepted. Slice 11.3e delivered for local verification.
+comparison accepted. Slice 11.3e accepted at
+`4a906e77cbeac9f46e92c728a278204766aab9a5`; operator-reported
+**3,245 non-slow tests, Pyright and Ruff GREEN**, Cuervo auto-profile
+manual verification accepted.
 Outstanding slow and manual checks remain part of Phase 11 acceptance.
 
 ### Purpose
@@ -279,42 +282,28 @@ PNG comparison and visual lettering acceptance completed. The initial
 thresholds remain unchanged; no default change or universal superiority
 is claimed.
 
-### Slice 11.3e — Automatic processing profiles and comparative evaluation
+### Slice 11.3e — Automatic processing profiles and comparative evaluation (accepted)
 
-Implementation delivered for local RED/GREEN verification. Model-owned
-derived defaults for named profiles `custom`, `baseline`,
-`photographic`, `graphic` and `auto`; explicit per-policy values override
-through existing Resolver precedence. Auto compares only the original
-assigned grid and one conservative refinement candidate against the same
-area sample; rejects excess mean/p95 color error or no eligible merges.
-No sampling search, semantic classification, new dependency, automatic
-thread palette or stronger illustrative policy. Existing default behavior
-and baseline Product bytes remain unchanged. See DEFINITION for versioned
-thresholds, policies and provenance. Synthetic lettering and gradient
-benchmarks cover all profiles at two meshes/caps; comparative external
-operator acceptance remains outstanding.
-
-
-- Evaluate a small set of named, versioned NEEDLEPOINT processing profiles
-  (candidate names: exact/baseline, photographic, illustrative, graphic,
-  auto). A profile configures existing Model-owned processing policies;
-  it is not a new Model, engine, or manufacturer Variant. Names, parameter
-  definitions, defaults, selection criteria and override precedence
-  require a normative decision before implementation.
-- Compare baseline and candidate profiles across the fixed 11.3a fixtures.
-  If automatic or region-adaptive selection is justified, bound candidate
-  count/runtime/memory, record deterministic selection and provenance,
-  preserve geometry/occupancy, retain an explicit baseline override, and
-  use operator review of visual/detail crops together with quality metrics.
-  Do not claim semantic text recognition or guaranteed superior results.
-  No default change without operator acceptance; retaining the baseline
-  is a valid outcome for unsupported or inconclusive candidate policies.
-- RED/VERIFY: validated profile configuration, deterministic resolution,
-  policy fingerprint invalidation and Realization isolation, exact mode
-  regression, resource bounds, profiles at equal mesh and color cap,
-  protected-detail retention and no silent changes to prior configurations.
+Model-owned derived defaults for custom, baseline, photographic, graphic
+and auto preserve explicit override precedence. Bounded auto compares
+one unrefined and one conservative assignment to the same area reference.
+Cuervo operator report: 65 × 146 at 18 mesh, width 3.61 inches, 14
+unrestricted colors, 7,036 occupied, 2,454 unstitched, zero occupancy
+mismatches. Auto selected conservative with reason
+`merged-within-color-error-budget`; 27 changed cells, 26 merged
+components; four-connected singletons 309 → 281, eight-connected 214 → 189;
+mean CIE76 8.2182626 → 8.2168774, p95 20.5722943 → 20.6045668. Matches
+prior explicit conservative metrics. No semantic feature recognition or
+catalog-constrained palette optimization; operator accepted observed
+Cuervo result. Unchanged configurations preserve the baseline; other
+representative visual cases remain useful future evaluation.
 
 ### Slice 11.4 — OXS, sharing preview and acceptance
+
+Implementation delivered for local RED/GREEN verification, including
+independent Stage 40 OXS and Stage 50 preview, Artifact-root publication,
+CLEAN and exact-PNG collision rejection. No dependency changes to Sample
+or Grid. Independent editor acceptance remains outstanding.
 
 - Add independent OXS and oversized nearest-neighbor preview Products from the
   canonical grid, extending normal BUILD selection and publication only as
@@ -386,17 +375,15 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Verify Slice 11.3e
+## Next Action — Verify Slice 11.4
 
-Install coordinated source, tests and documentation. Run focused
-Needlepoint model and acceptance tests, applicable non-slow and slow
-suites, Pyright and Ruff. Compare named baseline, photographic, graphic
-and auto at identical Cuervo mesh, width, color cap and palette.
-Inspect current Grid profile, refinement selection and quality JSON,
-and compare lossless visual crops and occupied masks. The accepted
-14-color area evidence falls within the proposed automatic error budgets;
-verify actual auto output and decision locally. Verify explicit
-overrides, no-op fallback and unchanged default conversion; record
-additional representative cases where available. After accepted 11.3e
-reload HEAD for 11.4 (OXS and independent preview). Retain outstanding
-11.2 and external importer/manufacturing acceptance.
+Apply coordinated source/tests/documentation; run focused Needlepoint
+model and acceptance tests and applicable slow/non-slow suites, Pyright
+and Ruff. Request OXS and preview separately from the Cuervo realization;
+compare all three Products with the authoritative grid. Use the asymmetric
+3 × 2 fixture and an authorized local thread palette for independent OXS
+import; record editor and version, dimensions, placement, white cloth
+versus white stitches, thread identities and counts. Do not infer physical
+canvas registration or importer compatibility from XML inspection.
+Retain outstanding 11.2 and external importer/manufacturing acceptance
+until evidenced. No catalog-constrained optimization in this slice.

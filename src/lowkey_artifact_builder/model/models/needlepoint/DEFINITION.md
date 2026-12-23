@@ -6,9 +6,10 @@ Normative contract for CHANGEPLAN Phase 11. Initial specification from 11.1;
 11.2 implemented at `064e46d02e2faa1bcbddd3568ed7742025c978e8`. This
 revision defines the expanded 11.3 quality boundaries and preserves the
 implemented baseline. Quality diagnostics and optional edge-preserving sampling were operator-verified in 11.3a/b. Local thread mapping was operator-verified in 11.3c. Optional spatial refinement is delivered in 11.3d for verification.
-Alternative processing, local thread palettes, OXS and preview remain
-planned capabilities, not claims of current implementation. Resolve candidate algorithm, profile, Product
-schema and parameter choices in this definition before corresponding RED.
+Local thread matching, spatial refinement and profiles are implemented;
+11.3e accepted by the operator. OXS and preview are delivered in 11.4
+for local verification, not yet independent editor acceptance. Resolve
+candidate policy and Product contracts before corresponding RED.
 
 NEEDLEPOINT converts one registered ARTWORK page into a physically
 dimensioned, color-limited rectangular lattice of full-stitch locations.
@@ -581,8 +582,8 @@ export dependency semantics.
 | 10 | `sample` | selected ARTWORK Product; mesh, width, sampling mode | `samples` (`samples.png`), `metadata` (`sampling.json`), `selected` (`selected.png`), `selected_metadata` (`selected-sampling.json`) |
 | 20 | `grid` | sample; color count; optional palette path and content; effective refinement mode and profile provenance | `grid` (`grid.json`) |
 | 30 | `png` | grid | `artifact` (`artifact.png`), format `png` |
-| 40 | `oxs` | grid (11.4) | `artifact` (`artifact.oxs`), format `oxs` |
-| 50 | `preview` | grid (11.4) | `preview` (`preview.png`), selection `preview` |
+| 40 | `oxs` | grid | `artifact` (`artifact.oxs`), format `oxs` |
+| 50 | `preview` | grid | `preview` (`preview.png`), selection `preview` |
 | 60 | `quality` | sample and grid | `report` (`quality.json`), diagnostic selection `quality` |
 
 Selection is explicit using existing BUILD syntax:
@@ -592,7 +593,7 @@ artifact build --realization needlepoint_default --product quality
 artifact build --realization needlepoint_default --product oxs
 artifact build --realization needlepoint_default --product preview
 ```
-PNG is available after 11.2, quality diagnostics after 11.3a; OXS and preview follow in 11.4. Maintain
+PNG is available after 11.2, quality diagnostics after 11.3a; 11.4 adds OXS and preview. Maintain
 the existing SVG default and existing SVG/3MF semantics; requesting an
 unavailable format gives a concise selection error. Do not make OXS or
 preview mandatory for a PNG request. Generalize supported explicit
@@ -605,10 +606,14 @@ At Artifact root publish `<realization>.png`,
 The preview selection denotes a distinct Product purpose, not a
 filename extension; both exact and preview are PNG-encoded. Selection,
 publication and path safety must preserve existing SVG and 3MF
-compatibility and reject ambiguous bindings/collisions. If a generic
-declaration needs additional naming metadata, define it at the Product
-boundary and test it. Update ARCHITECTURE and CLI README alongside
-implemented publication support, not as a claim here of existing behavior.
+compatibility and reject ambiguous bindings/collisions. OXS uses manufacturing format `oxs`; preview uses ProductSpec's
+non-manufacturing `publication_selector` so it is selected independently
+of exact PNG. BUILD rejects ambiguous PNG/preview publication names when
+two applicable Realizations would claim the same file. CLEAN removes
+these convenience files only for owning Models. Explicit Product builds
+publish their selected convenience file; a complete Realization rebuild
+retains existing PNG convenience publication and realizes all canonical
+Stages. Existing SVG/3MF defaults are unchanged.
 
 Dependency fingerprints ensure mesh/width/source changes invalidate
 Sample and descendants; color count or palette edits invalidate color

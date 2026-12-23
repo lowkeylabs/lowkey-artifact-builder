@@ -98,6 +98,24 @@ MODEL = ModelSpec(
             ),
         ),
         StageSpec(
+            id=40,
+            name="oxs",
+            description="Export full-stitch chart interchange from the canonical grid.",
+            dependencies=("grid",),
+            products=(
+                ProductSpec(name="artifact", path="artifact.oxs", manufacturing_format="oxs"),
+            ),
+        ),
+        StageSpec(
+            id=50,
+            name="preview",
+            description="Export an enlarged nearest-neighbor sharing image.",
+            dependencies=("grid",),
+            products=(
+                ProductSpec(name="preview", path="preview.png", publication_selector="preview"),
+            ),
+        ),
+        StageSpec(
             id=60,
             name="quality",
             description="Measure stitch-grid quality against baseline samples without editing it.",

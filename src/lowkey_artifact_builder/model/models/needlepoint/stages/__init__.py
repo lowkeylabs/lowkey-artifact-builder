@@ -7,11 +7,13 @@ from __future__ import annotations
 
 from lowkey_artifact_builder.engine.registry import StageRegistry
 
-from . import grid, png, quality, sample
+from . import grid, oxs, png, preview, quality, sample
 
 
 def register_stage_implementations(registry: StageRegistry) -> None:
     registry.register("needlepoint", "sample", sample.execute)
     registry.register("needlepoint", "grid", grid.execute)
     registry.register("needlepoint", "png", png.execute)
+    registry.register("needlepoint", "oxs", oxs.execute)
+    registry.register("needlepoint", "preview", preview.execute)
     registry.register("needlepoint", "quality", quality.execute)
