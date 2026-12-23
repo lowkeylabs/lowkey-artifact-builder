@@ -15,7 +15,12 @@ from click.testing import CliRunner
 from PIL import Image
 
 from lowkey_artifact_builder.cli._main import cli
-from lowkey_artifact_builder.config import ConfigError, get_realization_names, write_artifact_config
+from lowkey_artifact_builder.config import (
+    ConfigError,
+    get_realization_names,
+    get_resolver,
+    write_artifact_config,
+)
 from lowkey_artifact_builder.config.context import initialize_library
 from lowkey_artifact_builder.engine.artifact_build import (
     ManufacturingProductUnavailable,
@@ -279,6 +284,7 @@ def test_incompatible_artwork_representation_is_rejected(tmp_path: Path) -> None
         {"needlepoint_color_count": 0},
         {"needlepoint_sampling": "unknown"},
         {"needlepoint_refinement": "aggressive"},
+        {"needlepoint_profile": "unknown"},
     ],
 )
 def test_invalid_configuration_is_not_published(
@@ -808,3 +814,117 @@ def test_spatial_refinement_reuses_sample_and_preserves_exact_exports(tmp_path: 
     assert grid_path.read_bytes() == original_grid
     assert png.read_bytes() == original_png
     assert [(p.read_bytes(), p.stat().st_mtime_ns) for p in (source, producer, sample)] == upstream
+
+
+@pytest.mark.parametrize(
+    ("profile", "sampling", "refinement"),
+    [
+        ("custom", "area", "none"),
+        ("baseline", "area", "none"),
+        ("photographic", "area", "conservative"),
+        ("graphic", "edge-preserving", "none"),
+        ("auto", "area", "auto"),
+    ],
+)
+def test_named_profiles_resolve_existing_model_parameters(
+    tmp_path: Path, profile: str, sampling: str, refinement: str
+) -> None:
+    source = _image(tmp_path, (1, 1), [(100, 100, 100, 255)])
+    _configure(tmp_path, source, _realizations(needlepoint_profile=profile))
+    resolver = get_resolver(ARTIFACT, realization=REALIZATION, project_root=tmp_path)
+    assert resolver("needlepoint_sampling") == sampling
+    assert resolver("needlepoint_refinement") == refinement
+    assert resolver.source("needlepoint_sampling") == "derived"
+    assert resolver.source("needlepoint_refinement") == "derived"
+    _configure(
+        tmp_path,
+        source,
+        _realizations(
+            needlepoint_profile=profile,
+            needlepoint_sampling="area",
+            needlepoint_refinement="none",
+        ),
+    )
+    explicit = get_resolver(ARTIFACT, realization=REALIZATION, project_root=tmp_path)
+    assert explicit("needlepoint_sampling") == "area"
+    assert explicit("needlepoint_refinement") == "none"
+    assert "overrides derived" in explicit.source("needlepoint_refinement")
+
+
+def test_profile_selection_reuses_unchanged_sampling_and_isolates_realizations(
+    tmp_path: Path,
+) -> None:
+    pixels = [(100, 100, 100, 255)] * 25
+    pixels[12] = (102, 102, 102, 255)
+    source = _image(tmp_path, (5, 5), pixels)
+    fields = _realizations(width=5.0, colors=2)
+    fields["other"] = _realizations(width=5.0, colors=2)[REALIZATION]
+    _configure(tmp_path, source, fields)
+    _build(tmp_path)
+    _build(tmp_path, realization="other")
+    model = _model_dir(tmp_path)
+    sample = model / "10-sample" / "selected.png"
+    grid_path = model / "20-grid" / "grid.json"
+    png = model / "30-png" / "artifact.png"
+    other = _model_dir(tmp_path, "other") / "20-grid" / "grid.json"
+    other_before = other.read_bytes(), other.stat().st_mtime_ns
+    baseline_grid = grid_path.read_bytes()
+    baseline_png = png.read_bytes()
+    sample_before = sample.read_bytes(), sample.stat().st_mtime_ns
+    assert len(_grid(model)["palette"]) == 2
+    assert "profile" not in _grid(model)
+
+    def configure_profile(profile: str, **overrides: object) -> None:
+        updated = _realizations(width=5.0, colors=2, needlepoint_profile=profile)
+        needlepoint = updated[REALIZATION]
+        assert isinstance(needlepoint, dict)
+        needlepoint.update(overrides)
+        updated["other"] = fields["other"]
+        _configure(tmp_path, source, updated)
+
+    configure_profile("photographic")
+    _build(tmp_path)
+    assert _grid(model)["profile"]["refinement"] == "conservative"
+    assert _grid(model)["refinement"]["changed_cells"] == 1
+    assert len(_grid(model)["palette"]) == 1
+    photographic_png = png.read_bytes()
+
+    configure_profile("auto")
+    _build(tmp_path)
+    auto = _grid(model)
+    assert auto["refinement_selection"]["selected"] == "conservative"
+    assert png.read_bytes() == photographic_png
+    assert (sample.read_bytes(), sample.stat().st_mtime_ns) == sample_before
+    execute_artifact_build(
+        ARTIFACT, realization=REALIZATION, product="quality", project_root=tmp_path
+    )
+    report = json.loads((model / "60-quality" / "quality.json").read_text(encoding="utf-8"))
+    assert report["profile"] == auto["profile"]
+    assert report["refinement_selection"] == auto["refinement_selection"]
+    timestamp = grid_path.stat().st_mtime_ns
+    _build(tmp_path)
+    assert grid_path.stat().st_mtime_ns == timestamp
+
+    configure_profile("auto", needlepoint_refinement="none")
+    _build(tmp_path)
+    assert _grid(model)["profile"]["refinement"] == "none"
+    assert "refinement_selection" not in _grid(model)
+    assert png.read_bytes() == baseline_png
+    assert (sample.read_bytes(), sample.stat().st_mtime_ns) == sample_before
+
+    configure_profile("auto", needlepoint_sampling="edge-preserving")
+    _build(tmp_path)
+    assert _grid(model)["profile"]["sampling"] == "edge-preserving"
+    assert _grid(model)["refinement_selection"]["policy"] == "bounded-refinement-selection-v1"
+    assert (model / "10-sample" / "samples.png").read_bytes() == sample_before[0]
+
+    configure_profile("graphic")
+    _build(tmp_path)
+    assert _grid(model)["profile"]["sampling"] == "edge-preserving"
+    assert _grid(model)["sampling"]["policy"] == "edge-preserving-subcell-v1"
+    assert sample.stat().st_mtime_ns != sample_before[1]
+    configure_profile("custom")
+    _build(tmp_path)
+    assert grid_path.read_bytes() == baseline_grid
+    assert png.read_bytes() == baseline_png
+    assert (other.read_bytes(), other.stat().st_mtime_ns) == other_before

@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -19,7 +18,7 @@ from PIL import Image
 from lowkey_artifact_builder.engine import StageContext
 from lowkey_artifact_builder.model import ProductRef
 
-from ..color import rgb_to_lab
+from ..color import cie76_summary, rgb_to_lab
 from ..layout import AREA_POLICY
 from ..thread_palette import THREAD_COLOR_POLICY
 from .grid import read_document, validate_grid, validate_sampling
@@ -141,10 +140,7 @@ def measure_quality(
     if matched_count:
         actual_lab = rgb_to_lab(colors[cells[matched]])
         reference_lab = rgb_to_lab(samples[..., :3][matched])
-        distances = np.asarray(np.linalg.norm(actual_lab - reference_lab, axis=1), dtype=np.float64)
-        mean = float(np.mean(distances))
-        # Nearest-rank percentile; never interpolate between actual error observations.
-        p95 = float(np.sort(distances)[math.ceil(0.95 * matched_count) - 1])
+        mean, p95 = cie76_summary(actual_lab, reference_lab)
 
     return {
         "metric_version": _METRIC_VERSION,
@@ -162,7 +158,11 @@ def measure_quality(
         ),
         "color_count_limit": document["color_count_limit"],
         "palette_source": document["palette_source"],
-        **({"refinement": document["refinement"]} if "refinement" in document else {}),
+        **{
+            key: document[key]
+            for key in ("profile", "refinement", "refinement_selection")
+            if key in document
+        },
         "occupancy": {
             "total": layout.columns * layout.rows,
             "occupied": occupied_count,

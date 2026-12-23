@@ -28,6 +28,7 @@ from ..layout import (
     layout_for,
     validate_dimensions,
 )
+from ..profiles import profile_metadata, profile_name, select_refinement, validate_profile_metadata
 from ..refinement import refine_cells, refinement_mode, validate_refinement
 from ..thread_palette import ThreadPalette, load_thread_palette, validate_palette_source
 
@@ -123,11 +124,14 @@ def build_grid(
     *,
     thread_palette: ThreadPalette | None = None,
     refinement: str = "none",
+    profile: str = "custom",
+    reference_samples: NDArray[np.uint8] | None = None,
 ) -> dict[str, Any]:
     """Quantize occupied cells, optionally map to threads, and persist indexed assignments."""
     layout = validate_sampling(metadata)
     limit = color_limit(limit)
     refinement = refinement_mode(refinement)
+    profile = profile_name(profile)
     if samples.dtype != np.uint8 or samples.shape != (layout.rows, layout.columns, 4):
         raise ValueError("Needlepoint sample PNG does not match the declared grid dimensions.")
     alpha = samples[..., 3]
@@ -178,12 +182,21 @@ def build_grid(
     cells = np.full((layout.rows, layout.columns), -1, dtype=np.int32)
     cells[occupied] = [indices[color] for color in colors]
     refinement_metadata: dict[str, str | int] | None = None
-    if refinement == "conservative":
-        cells, refinement_metadata = refine_cells(
-            cells,
-            samples,
-            np.asarray([list(bytes.fromhex(entry["rgb"])) for entry in palette], dtype=np.uint8),
+    selection: dict[str, Any] | None = None
+    if refinement in ("conservative", "auto"):
+        palette_rgb = np.asarray(
+            [list(bytes.fromhex(entry["rgb"])) for entry in palette], dtype=np.uint8
         )
+        candidate, candidate_metadata = refine_cells(cells, samples, palette_rgb)
+        if refinement == "auto":
+            if reference_samples is None:
+                raise ValueError("Automatic Needlepoint refinement requires the area reference.")
+            selection = select_refinement(
+                cells, candidate, palette_rgb, reference_samples, candidate_metadata
+            )
+        if selection is None or selection["selected"] == "conservative":
+            cells, refinement_metadata = candidate, candidate_metadata
+    if refinement_metadata is not None:
         final_counts = Counter(int(index) for index in cells[occupied])
         retained = [index for index in range(len(palette)) if index in final_counts]
         lookup = np.full(len(palette), -1, dtype=np.int32)
@@ -201,8 +214,12 @@ def build_grid(
         "palette": palette,
         "cells": cells.tolist(),
     }
+    if profile != "custom" or refinement == "auto":
+        result["profile"] = profile_metadata(profile, metadata["sampling"]["policy"], refinement)
     if refinement_metadata is not None:
         result["refinement"] = refinement_metadata
+    if selection is not None:
+        result["refinement_selection"] = selection
     validate_grid(result)
     return result
 
@@ -252,6 +269,7 @@ def validate_grid(document: dict[str, Any]) -> Layout:
         previous = identity
     if "refinement" in document:
         validate_refinement(document["refinement"], sum(counts.values()))
+    validate_profile_metadata(document, sum(counts.values()))
     return layout
 
 
@@ -259,6 +277,28 @@ def execute(context: StageContext) -> None:
     metadata = read_document(context.input("sample.selected_metadata"))
     layout = validate_sampling(metadata)
     limit = color_limit(context.resolver("needlepoint_color_count"))
+    profile = profile_name(context.resolver("needlepoint_profile"))
+    refinement = refinement_mode(context.resolver("needlepoint_refinement"))
+    reference_samples = None
+    if refinement == "auto":
+        reference = read_document(context.input("sample.metadata"))
+        if (
+            validate_sampling(reference) != layout
+            or reference["source"] != metadata["source"]
+            or reference["sampling"] != {**metadata["sampling"], "policy": AREA_POLICY}
+        ):
+            raise ValueError(
+                "Automatic Needlepoint refinement requires the registered area reference."
+            )
+        with Image.open(context.input("sample.samples")) as image:
+            if (
+                image.format != "PNG"
+                or image.mode != "RGBA"
+                or image.size != (layout.columns, layout.rows)
+                or getattr(image, "is_animated", False)
+            ):
+                raise ValueError("Invalid Needlepoint area reference PNG for automatic refinement.")
+            reference_samples = np.asarray(image, dtype=np.uint8)
     thread_palette = (
         load_thread_palette(context.input("thread_palette"))
         if context.has_input("thread_palette")
@@ -277,7 +317,9 @@ def execute(context: StageContext) -> None:
             metadata,
             limit,
             thread_palette=thread_palette,
-            refinement=refinement_mode(context.resolver("needlepoint_refinement")),
+            refinement=refinement,
+            profile=profile,
+            reference_samples=reference_samples,
         )
     output = context.output("grid")
     output.parent.mkdir(parents=True, exist_ok=True)

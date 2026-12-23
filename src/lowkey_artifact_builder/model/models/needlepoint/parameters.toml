@@ -8,9 +8,7 @@ needlepoint_mesh = 18
 needlepoint_width = 5.0
 # Maximum number of occupied design RGB colors.
 needlepoint_color_count = 12
-# Opt-in edge-preserving color sampling; area is the unchanged baseline.
-needlepoint_sampling = "area"
+# Named processing defaults; explicit sampling/refinement overrides remain valid.
+needlepoint_profile = "custom"
 # Optional Artifact-relative local JSON thread palette.
 needlepoint_palette = ""
-# Optional conservative near-color confetti reduction after color assignment.
-needlepoint_refinement = "none"

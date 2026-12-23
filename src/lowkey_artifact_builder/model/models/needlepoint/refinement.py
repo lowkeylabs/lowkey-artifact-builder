@@ -22,8 +22,8 @@ _ALL = (*_CARDINAL, (-1, -1), (-1, 1), (1, -1), (1, 1))
 
 
 def refinement_mode(value: object) -> str:
-    if not isinstance(value, str) or value not in ("none", "conservative"):
-        raise ValueError("needlepoint_refinement must be 'none' or 'conservative'.")
+    if not isinstance(value, str) or value not in ("none", "conservative", "auto"):
+        raise ValueError("needlepoint_refinement must be 'none', 'conservative', or 'auto'.")
     return value
 
 

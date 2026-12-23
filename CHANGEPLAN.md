@@ -59,7 +59,7 @@ semantics merely to support planar SVG features.
 | Closed | 11.3a — Quality metrics and benchmark fixtures | Reproducible baseline and diagnostic comparison |
 | Closed | 11.3b — Edge-preserving preprocessing and spatial sampling | Evidence-led detail retention without registration or occupancy changes |
 | Closed | 11.3c — Thread palettes and perceptual color matching | Local, provenance-recorded palettes and deterministic matching |
-| 4 | 11.3d — Confetti reduction and spatial color optimization | Optional coherence improvements with protected detail |
+| Closed | 11.3d — Confetti reduction and spatial color optimization | Optional coherence improvements with protected detail |
 | 5 | 11.3e — Automatic processing profiles and comparative evaluation | Bounded, reviewable profile selection or a documented decision to retain the baseline |
 | 6 | 11.4 — OXS, sharing preview and acceptance | Independent exports and external editor verification |
 
@@ -162,8 +162,10 @@ Pyright and Ruff GREEN (test count not reported). Slice 11.3b accepted at
 sampling remains opt-in. Slice 11.3c accepted at
 `380f97774982853c51ae97695ecd87b682849d02`; operator-reported
 **3,184 non-slow tests, Pyright and Ruff GREEN**; local threads.json
-and Artifact generation successful. Slice 11.3d delivered for local
-verification.
+and Artifact generation successful. Slice 11.3d accepted at
+`4a68f3f4630ccf4ab427d3a21a758906dd41b4f7`; operator-reported
+**3,203 non-slow tests, Pyright and Ruff GREEN**, Cuervo manual
+comparison accepted. Slice 11.3e delivered for local verification.
 Outstanding slow and manual checks remain part of Phase 11 acceptance.
 
 ### Purpose
@@ -264,38 +266,34 @@ and operator-verified. No commercial palette data or dependency added.
 The neutral-axis CIE76/CIEDE2000 comparison is documented; additional
 authorized palette comparisons remain part of later acceptance.
 
-### Slice 11.3d — Confetti reduction and spatial color optimization
+### Slice 11.3d — Confetti reduction and spatial color optimization (accepted)
 
-Implementation delivered for local RED/GREEN verification. Opt-in
-`needlepoint_refinement = "conservative"` performs one simultaneous
-small-component reassignment pass within Grid after RGB or thread
-assignment. It only merges eligible one/two-cell islands into an
-existing larger region, with cardinal support, palette/sampled-color
-contrast and replacement-error protections. The unchanged default
-`"none"` preserves pre-11.3d Grid and PNG bytes. Grid and Quality record
-effective refinement policy and changed-cell/component counts when enabled.
-Thresholds are fixed initial engineering decisions, not calibrated
-thread or feature recognition. See DEFINITION for the exact contract.
-
-
-- Investigate opt-in local connected-component analysis and region merging
-  after color assignment (including thread mapping when selected). Penalize
-  unnecessary fragmentation and near-color edge noise while protecting
-  thin lines, lettering, intentional isolated marks and high-contrast
-  details. No automatic creation/deletion of occupied cells; reassignment
-  uses only allowed palette entries, with deterministic tie rules and
-  canonical reindexing/counts. Do not apply unconditional majority or
-  morphology to the entire grid.
-- Evaluate 4- and 8-neighbor components, local perceptual replacement
-  cost, edge evidence and small-region/rare-color tradeoffs. Keep no-op
-  baseline policy. Bounds, passes, protection and stopping conditions
-  must be specified before RED; no open-ended optimization.
-- RED/VERIFY: isolated low-contrast artifact versus intentional dot,
-  diagonal strokes, counters, palette cap/membership and transparency,
-  deterministic no-op and enabled modes, all-export parity, downstream
-  invalidation without unnecessary upstream computation.
+Opt-in one-pass conservative refinement implemented and operator verified.
+Validated comparable Cuervo reports: 18 mesh, 3.61 inches, 65 × 146,
+unrestricted 14-color area sampling, same area reference digest, 7,036
+occupied / 2,454 unstitched, zero occupancy mismatch. Conservative
+refinement changed 27 cells and merged 26 components. Four-connected
+singletons fell 309 → 281; eight-connected singletons 214 → 189;
+mean CIE76 8.2182626 → 8.2168774; p95 20.5722943 → 20.6045668.
+PNG comparison and visual lettering acceptance completed. The initial
+thresholds remain unchanged; no default change or universal superiority
+is claimed.
 
 ### Slice 11.3e — Automatic processing profiles and comparative evaluation
+
+Implementation delivered for local RED/GREEN verification. Model-owned
+derived defaults for named profiles `custom`, `baseline`,
+`photographic`, `graphic` and `auto`; explicit per-policy values override
+through existing Resolver precedence. Auto compares only the original
+assigned grid and one conservative refinement candidate against the same
+area sample; rejects excess mean/p95 color error or no eligible merges.
+No sampling search, semantic classification, new dependency, automatic
+thread palette or stronger illustrative policy. Existing default behavior
+and baseline Product bytes remain unchanged. See DEFINITION for versioned
+thresholds, policies and provenance. Synthetic lettering and gradient
+benchmarks cover all profiles at two meshes/caps; comparative external
+operator acceptance remains outstanding.
+
 
 - Evaluate a small set of named, versioned NEEDLEPOINT processing profiles
   (candidate names: exact/baseline, photographic, illustrative, graphic,
@@ -388,15 +386,17 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Verify Slice 11.3d
+## Next Action — Verify Slice 11.3e
 
 Install coordinated source, tests and documentation. Run focused
 Needlepoint model and acceptance tests, applicable non-slow and slow
-suites, Pyright and Ruff. Compare Cuervo at fixed mesh, width, color cap
-and sampling policy with refinement off/on; repeat at caps six and
-fourteen and with a local palette if available. Record changed stitches,
-component counts, CIE76 error, occupancy and visual lettering/counter
-retention, including a case with no eligible changes. Preserve exact
-PNG/Grid parity and independent Realization freshness. No quality
-superiority or default change is claimed. After accepted 11.3d reload
-HEAD for 11.3e; retain outstanding comparative and external acceptance.
+suites, Pyright and Ruff. Compare named baseline, photographic, graphic
+and auto at identical Cuervo mesh, width, color cap and palette.
+Inspect current Grid profile, refinement selection and quality JSON,
+and compare lossless visual crops and occupied masks. The accepted
+14-color area evidence falls within the proposed automatic error budgets;
+verify actual auto output and decision locally. Verify explicit
+overrides, no-op fallback and unchanged default conversion; record
+additional representative cases where available. After accepted 11.3e
+reload HEAD for 11.4 (OXS and independent preview). Retain outstanding
+11.2 and external importer/manufacturing acceptance.

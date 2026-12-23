@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -31,4 +33,17 @@ def rgb_to_lab(rgb: NDArray[np.uint8]) -> NDArray[np.float64]:
             200.0 * (f[..., 1] - f[..., 2]),
         ),
         axis=-1,
+    )
+
+
+def cie76_summary(
+    actual_lab: NDArray[np.float64],
+    reference_lab: NDArray[np.float64],
+) -> tuple[float, float]:
+    """Mean and nearest-rank p95 of a nonempty matched set of Lab colors."""
+    distances = np.asarray(np.linalg.norm(actual_lab - reference_lab, axis=1), dtype=np.float64)
+    if not len(distances):
+        raise ValueError("Needlepoint color summary requires occupied reference cells.")
+    return float(np.mean(distances)), float(
+        np.sort(distances)[math.ceil(0.95 * len(distances)) - 1]
     )

@@ -1574,6 +1574,51 @@ palette. A singleton can be intentional; the policy cannot recognize
 text or promise that all confetti disappears. Changing refinement mode
 only rebuilds Grid and its descendants.
 
+### Needlepoint processing profiles
+
+Set a named profile in the existing Needlepoint Realization, for example:
+
+```toml
+needlepoint_profile = "auto"
+```
+
+| Profile | Sampling default | Refinement default |
+| --- | --- | --- |
+| custom (default) | area | none |
+| baseline | area | none |
+| photographic | area | conservative |
+| graphic | edge-preserving | none |
+| auto | area | auto |
+
+Explicit `needlepoint_sampling` or `needlepoint_refinement` values
+(including values inherited from applicable configuration layers)
+override profile-derived defaults. Remove earlier explicit assignments
+when trying a profile alone. The profile never changes dimensions,
+mesh, color cap, ARTWORK processing or thread palette. The annotated
+configuration reference shows derived policy parameters as None because
+they have no constant Model default; use the documented string values.
+
+Auto compares the original indexed assignment with at most one
+conservative refinement candidate using the unchanged area reference.
+It selects cleanup only if there are eligible merges and mean/p95
+CIE76 error increases do not exceed 0.05/0.10. Otherwise it retains
+the unrefined assignment. Auto does not classify the image or switch
+sampling automatically; graphic is an explicit experimental option.
+
+```sh
+artifact build --realization needlepoint_default --product png
+artifact build --realization needlepoint_default --product quality
+```
+
+Inspect `profile` and (when effective refinement is auto)
+`refinement_selection` in Grid JSON and quality.json, including the
+chosen mode and both candidates' error metrics. If auto rejects the
+candidate, the applied refinement field is absent. Restore the
+original conversion with profile custom or baseline, sampling area,
+and refinement none. Save the current diagnostic for each comparison
+before changing configuration. Existing custom settings remain
+unchanged by default.
+
 ### Needlepoint quality diagnostics
 
 Request a diagnostic independently of exact PNG:
@@ -1597,8 +1642,8 @@ The report makes no automatic legibility judgement and does not edit any
 cell. For comparison, keep the registered source, mesh, width and palette
 constraints fixed; use lossless PNGs or enlarged nearest-neighbor viewing.
 
-Further comparative evaluation, processing profiles, OXS and enlarged
-sharing preview are still planned.
+Further comparative evaluation, OXS and enlarged sharing preview
+are still planned.
 No change to conversion defaults is implied by the diagnostic. Do not use the
 PNG viewer's assumed DPI for physical canvas calibration.
 

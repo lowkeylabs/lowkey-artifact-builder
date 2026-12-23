@@ -549,3 +549,58 @@ local thread palette. No empirical improvement or default change
 is claimed prior to the operator's comparison. Leave stronger,
 iterative or globally optimized candidate policies for separate
 justified work.
+
+
+### 11.3e — accepted Cuervo evidence and named profile comparison
+
+Operator acceptance of 11.3d: 3,203 non-slow tests, Pyright and Ruff
+GREEN at `4a68f3f4630ccf4ab427d3a21a758906dd41b4f7`. The current
+lossless PNGs and corresponding quality reports agree for the
+unrestricted 14-color Cuervo area comparison, 18 mesh, width 3.61
+inches, 65 × 146, identical registered source and area reference SHA-256
+`f382845488affd1048cc72349a92b57f56f7db5655427db504be32e0fe9db911`.
+
+| Metric | None | Conservative |
+| --- | ---: | ---: |
+| Used colors | 14 | 14 |
+| Occupied / unstitched | 7036 / 2454 | 7036 / 2454 |
+| Occupancy mismatch | 0 | 0 |
+| 4-connected components | 710 | 679 |
+| 4-connected singletons / two-cell | 309 / 104 | 281 / 103 |
+| 8-connected components | 580 | 554 |
+| 8-connected singletons / two-cell | 214 / 91 | 189 / 90 |
+| Occupied color boundaries | 4786 | 4698 |
+| Mean CIE76 | 8.2182626 | 8.2168774 |
+| p95 CIE76 | 20.5722943 | 20.6045668 |
+
+27 changed stitches, 26 merged components, 11.68% fewer 8-connected
+singletons; operator visually confirmed principal lettering retention.
+The earlier three-color synthetic thread experiments are not an
+unrestricted six/fourteen-color comparison. Palette distances exceed
+the conservative merge threshold, so no merges are expected there.
+Do not use lossy WebP or stale quality reports for exact counts.
+
+Profile rationale: custom/baseline retain area and none; photographic
+uses area and conservative based on the accepted Cuervo evidence;
+graphic uses edge-preserving and none based on synthetic half-stitch
+contrast retention, but photo evidence is mixed. Illustrative is
+deferred. No data-driven choice between sampling modes is justified.
+
+The optional auto profile evaluates only unrefined vs conservative
+on the chosen sampling lattice, with the fixed area reference. Require
+at least one merged component, mean increase <= 0.05 and p95 increase
+<= 0.10 CIE76. Cuervo's reported mean delta -0.0013852 and p95 delta
++0.0322725 satisfy these budgets, so the expected auto choice for that
+same configuration is conservative; this is a predicted choice,
+not a new observed run. Explicit per-policy overrides are honored
+through ordinary Model derivations. No semantic feature detection,
+manufacturer selection or new runtime is introduced.
+
+Evaluate all profiles on the existing synthetic lettering/counter and
+gradient fixtures at two meshes/caps. Separate auto tests cover accepted
+candidate, rejected error budget, no eligible merges, invalid mask,
+override/freshness and recorded decision. Operator comparison should
+build both PNG and quality after each profile change, preserve reports,
+inspect actual selection and compare lettering crops. Broader image-class
+and palette benchmarks remain open; no automatic policy or new default
+is promoted solely from this Cuervo example.

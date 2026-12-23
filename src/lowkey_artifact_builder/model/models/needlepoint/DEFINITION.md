@@ -73,9 +73,10 @@ Processing responsibilities and profiles below.
 | `needlepoint_mesh` | integer | 18 | 1–100 nominal stitch locations per inch, same in both directions |
 | `needlepoint_width` | finite real | 5.0 | Requested horizontal design extent in **inches**, strictly positive |
 | `needlepoint_color_count` | integer | 12 | Upper bound on distinct stitched colors, 1–256; not a demand to invent colors |
-| `needlepoint_sampling` | string | "area" | Area baseline or opt-in "edge-preserving" |
+| `needlepoint_profile` | string | "custom" | Named profile supplies derived policy defaults (below) |
+| `needlepoint_sampling` | string | derived ("area" in custom) | Area baseline or opt-in "edge-preserving"; explicit value overrides profile |
 | `needlepoint_palette` | string | "" | Empty for unrestricted RGB; otherwise Artifact-relative local JSON palette path |
-| `needlepoint_refinement` | string | "none" | No change or opt-in "conservative" near-color small-island reassignment |
+| `needlepoint_refinement` | string | derived ("none" in custom) | "none", "conservative" or bounded "auto"; explicit value overrides profile |
 
 Reject Boolean numeric values, invalid/nonfinite numbers, unsupported
 parameters, and sizes outside the bounds below. Use normal resolution and
@@ -199,7 +200,9 @@ authorities. Its versioned
 | `sampling` | registered page bounds, uniform placement, sampling policy and renderer version where applicable |
 | `color_count_limit` | requested upper bound |
 | `palette_source` | mode `rgb` or `thread`, with thread identity, provenance, version and content SHA-256 when mapped |
-| `refinement` | optional versioned policy and change counts; absent for unchanged baseline |
+| `profile` | optional versioned named profile and effective requested policies; absent for ordinary custom mode |
+| `refinement` | optional applied versioned policy and change counts; absent for unchanged baseline |
+| `refinement_selection` | optional two-candidate decision, evidence and outcome for auto refinement |
 | `palette` | ordered entries: `index`, six-digit uppercase `rgb`, `count`, and mapped `code` and `name` when applicable |
 | `cells` | array of R row arrays each of C integers |
 
@@ -351,8 +354,8 @@ or post-quantization cleanup is introduced here.
 
 ### Spatial color refinement (11.3d)
 
-Parameter `needlepoint_refinement` accepts `"none"` (default) or
-`"conservative"`. Only Grid consumes it after occupied-only color
+Parameter `needlepoint_refinement` accepts `"none"` (custom default),
+`"conservative"`, or `"auto"` (see Profiles below). Only Grid consumes it after occupied-only color
 reduction and optional thread matching. The unchanged configuration
 retains the pre-11.3d Grid/PNG schema and bytes. Enabled mode uses a
 single bounded synchronous pass over the immutable initial indexed
@@ -467,7 +470,8 @@ Top-level fields and meanings:
 | `grid` | Logical identity (Artifact, Model, Realization, Stage, Product) and SHA-256 of consumed Grid JSON |
 | `reference.samples`, `reference.metadata` | Logical identities and SHA-256 of consumed Sample PNG and metadata JSON |
 | `color_policy`, `color_count_limit`, `palette_source` | Baseline occupied-RGB MEDIANCUT/no-dither policy or `occupied-rgb-mediancut-no-dither-cie76-thread-v1`, configured cap and Grid palette provenance |
-| `refinement` | Optional Grid refinement policy and merged component / changed cell counts; absent in baseline |
+| `profile`, `refinement_selection` | Optional Grid named profile, effective requested policies and bounded automatic decision evidence |
+| `refinement` | Optional Grid applied refinement policy and merged component / changed cell counts; absent in baseline |
 | `occupancy` | Total, occupied, unstitched, reference_occupied, mismatch_count (exclusive-or of masks) |
 | `palette` | Used_count, unused_count (always zero for a valid Grid), rare_max_stitches (2), rare_indices and canonical entries plus fraction of occupied cells |
 | `components.4`, `components.8` | Component_count, mean_component_size, size_distribution (ascending size/count pairs), singleton_components, singleton_cell_fraction, two_cell_components, two_cell_fraction, and by_palette (canonical index order with count and distribution) |
@@ -493,26 +497,76 @@ feature detection or inferred legibility is claimed.
 
 ### Profiles and decision policy (11.3e)
 
-Consider a small operator-facing set of named profiles: exact/baseline
-(retains current behavior), photographic (gentle simplification),
-illustrative (stronger coherent regions), graphic (boundary/detail
-priority) and automatic selection. These are candidate names and intents,
-not currently accepted configuration values. Choose only validated
-profiles; define parameter name, default, policy settings, override
-precedence and deterministic selection/versioning before RED.
-A profile configures existing Model-owned operations, not a separate
-Model or orchestration framework. Automatic and region-adaptive choices
-must be bounded, reproducible, explainable in provenance and evaluated
-at identical grid dimensions, color cap and palette input. Keep an
-explicit baseline override; do not promote a different default without
-operator acceptance. Defer inconclusive candidates. No oracle for
-semantic importance, automatic text reconstruction or guaranteed optimal
-stitchability is assumed.
+`needlepoint_profile` is an ordinary Model parameter. Profiles provide
+derived defaults for the existing sampling/refinement parameters using the
+Model's `derived.py` registry and existing Resolver precedence. Any
+explicit value from an applicable configuration layer wins over the
+derived default, including explicitly choosing area or none. Do not merge
+profile overrides into authored TOML or add separate Variants or Stages.
 
-A useful conceptual objective balances perceptual color error, spatial
-fragmentation and significant feature loss, subject to immutable occupancy,
-dimensions and palette limits. It is a comparison principle, not a
-mandate for a particular objective function, weight or optimizer.
+| Profile name | Default sampling | Default refinement | Intent |
+| --- | --- | --- | --- |
+| custom (default) | area | none | Preserve existing default and manually selected policies |
+| baseline | area | none | Named reference for comparisons |
+| photographic | area | conservative | Gentle small-island cleanup |
+| graphic | edge-preserving | none | Try to retain coherent high-contrast edges, without cleanup |
+| auto | area | auto | Compare unrefined assignment and one conservative candidate |
+
+Profiles do not choose mesh, width, color count, a thread palette,
+background processing or source representation. `illustrative` is
+deferred because a stronger distinct policy is not yet validated.
+Graphic and photographic are opt-in intentions, not semantic
+classification. Changing profile with identical effective sampling
+rebuilds Grid and descendants for profile provenance without invalidating
+Sample; changing effective sampling rebuilds Sample and descendants.
+All existing explicitly authored sampling/refinement values remain
+valid. To reproduce original conversion, use custom or baseline and
+remove any explicit overrides (or set area and none explicitly).
+
+#### Bounded automatic refinement
+
+Effective `needlepoint_refinement = "auto"` (whether supplied by
+profile or directly) evaluates only two indexed assignments: the
+initial Grid assignment after color reduction/thread mapping, and the
+existing single-pass conservative candidate. Quantization and thread
+matching run once; no alternate sampling modes, palette search,
+semantic analysis, or new iteration. The chosen sampling policy is
+not changed by auto.
+
+Both assignments must preserve the area reference occupancy. Read
+the fixed baseline Sample from the same registered Product and matching
+layout, validate its metadata, canonical alpha and dimensions. Compute
+mean and nearest-rank p95 CIE76 against this reference for both
+assignments through the same color summary as Quality.
+Choose the conservative candidate only if it merges at least one
+component and its mean increases by at most 0.05 and its p95 increases
+by at most 0.10 CIE76 units. Otherwise retain the initial assignment.
+The thresholds are absolute, inclusive, versioned engineering choices
+motivated by the accepted Cuervo comparison; not empirically optimal.
+The candidate's existing per-cell contrast, occupancy, component-size
+and error protections remain in force. The process uses the bounded
+existing grid, at most one extra refinement candidate and two color
+summaries; no second renderer or dependency build. Only the final Grid
+is persisted; no intermediate candidate Products.
+
+Grid schema version 1 remains backward compatible. For named profiles
+(and custom mode with explicit auto), add `profile` containing
+`name`, `version = "needlepoint-profiles-v1"`, and effective
+`sampling` and requested `refinement` policy strings. For auto,
+add `refinement_selection` containing exactly:
+`policy = "bounded-refinement-selection-v1"`, `selected` (none or
+conservative), `reason` (no-eligible-components, color-error-budget,
+or merged-within-color-error-budget), `candidate_merged_components`,
+`candidate_changed_cells`, `baseline_mean`, `baseline_p95`,
+`candidate_mean`, and `candidate_p95`. The applied `refinement`
+metadata is present only if the conservative candidate is selected
+(or explicitly requested). Validate policy consistency, numeric bounds,
+candidate counts, decision reason, and applied refinement counts.
+Quality reproduces the optional provenance fields, with its unchanged
+area-reference metrics. Custom mode without auto adds no profile
+fields and preserves old default/custom Grid bytes. No automatic
+semantic or feature-importance guarantee; compare lossless crops,
+component counts, and color error before preferring any profile.
 
 ## Stages and Products
 
@@ -525,7 +579,7 @@ export dependency semantics.
 | ID | Stage | Dependencies / direct configuration | Products |
 | --- | --- | --- | --- |
 | 10 | `sample` | selected ARTWORK Product; mesh, width, sampling mode | `samples` (`samples.png`), `metadata` (`sampling.json`), `selected` (`selected.png`), `selected_metadata` (`selected-sampling.json`) |
-| 20 | `grid` | sample; color count; optional palette path and content; refinement mode | `grid` (`grid.json`) |
+| 20 | `grid` | sample; color count; optional palette path and content; effective refinement mode and profile provenance | `grid` (`grid.json`) |
 | 30 | `png` | grid | `artifact` (`artifact.png`), format `png` |
 | 40 | `oxs` | grid (11.4) | `artifact` (`artifact.oxs`), format `oxs` |
 | 50 | `preview` | grid (11.4) | `preview` (`preview.png`), selection `preview` |

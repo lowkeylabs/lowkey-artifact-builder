@@ -14,14 +14,19 @@ import pytest
 from numpy.typing import NDArray
 from PIL import Image
 
-from lowkey_artifact_builder.model.models.needlepoint.layout import layout_for
+from lowkey_artifact_builder.model.models.needlepoint.layout import (
+    AREA_POLICY,
+    EDGE_POLICY,
+    layout_for,
+)
+from lowkey_artifact_builder.model.models.needlepoint.profiles import profile_defaults
 from lowkey_artifact_builder.model.models.needlepoint.stages.grid import build_grid
 from lowkey_artifact_builder.model.models.needlepoint.stages.png import grid_pixels
 from lowkey_artifact_builder.model.models.needlepoint.stages.quality import (
     measure_quality,
     rgb_to_lab,
 )
-from lowkey_artifact_builder.model.models.needlepoint.stages.sample import sample_raster
+from lowkey_artifact_builder.model.models.needlepoint.stages.sample import sample_raster_pair
 from lowkey_artifact_builder.model.models.needlepoint.thread_palette import load_thread_palette
 
 
@@ -140,9 +145,12 @@ def test_reject_incompatible_reference_and_malformed_grid() -> None:
         measure_quality(grid, metadata, samples)
 
 
+@pytest.mark.parametrize("profile", ["custom", "baseline", "photographic", "graphic", "auto"])
 @pytest.mark.parametrize("factor", [1, 2])
 @pytest.mark.parametrize("cap", [2, 4])
-def test_letter_shadow_and_intentional_accent_benchmark(factor: int, cap: int) -> None:
+def test_letter_shadow_and_intentional_accent_benchmark(
+    factor: int, cap: int, profile: str
+) -> None:
     # A small authored letter O with a counter, shadow fringe and separate dot.
     # Explicit feature expectations are independent of a candidate optimizer.
     authored = _pixels(
@@ -159,9 +167,24 @@ def test_letter_shadow_and_intentional_accent_benchmark(factor: int, cap: int) -
     source = np.repeat(np.repeat(authored, 4, axis=0), 4, axis=1)
     metadata = _metadata(9 * factor, 6 * factor, mesh=factor, source_size=(36, 24))
     layout = layout_for((0.0, 0.0, 36.0, 24.0), factor, 9.0)
+    sampling, refinement = profile_defaults(profile)
     with Image.fromarray(source) as image:
-        samples = sample_raster(image, layout)
-    grid = build_grid(samples, metadata, cap)
+        samples, selected = sample_raster_pair(image, layout, mode=sampling)
+    selected_metadata = {
+        **metadata,
+        "sampling": {
+            **metadata["sampling"],
+            "policy": EDGE_POLICY if sampling == "edge-preserving" else AREA_POLICY,
+        },
+    }
+    grid = build_grid(
+        selected,
+        selected_metadata,
+        cap,
+        profile=profile,
+        refinement=refinement,
+        reference_samples=samples,
+    )
     report = measure_quality(grid, metadata, samples)
     assert report["occupancy"]["mismatch_count"] == 0
     assert report["palette"]["used_count"] <= cap
@@ -172,21 +195,40 @@ def test_letter_shadow_and_intentional_accent_benchmark(factor: int, cap: int) -
         entries = grid["palette"]
         assert entries[grid["cells"][2 * factor][2 * factor]]["rgb"] == "FFFFFF"
         assert entries[grid["cells"][3 * factor][7 * factor]]["rgb"] == "000000"
-        assert report["color_error"]["mean"] == 0
+        if profile in ("custom", "baseline"):
+            assert report["color_error"]["mean"] == 0
 
 
+@pytest.mark.parametrize("profile", ["custom", "baseline", "photographic", "graphic", "auto"])
 @pytest.mark.parametrize("mesh", [1, 2])
 @pytest.mark.parametrize("cap", [2, 4])
-def test_gradient_benchmark_produces_comparable_baseline_metrics(mesh: int, cap: int) -> None:
+def test_gradient_benchmark_produces_comparable_baseline_metrics(
+    mesh: int, cap: int, profile: str
+) -> None:
     # Fixed source with smooth tones, opaque right to the page boundary.
     source = np.asarray(
         [[(16 * x, 16 * y, 64, 255) for x in range(16)] for y in range(16)], dtype=np.uint8
     )
     layout = layout_for((0.0, 0.0, 16.0, 16.0), mesh, 4.0)
     metadata = _metadata(4 * mesh, 4 * mesh, mesh, source_size=(16, 16))
+    sampling, refinement = profile_defaults(profile)
     with Image.fromarray(source) as image:
-        samples = sample_raster(image, layout)
-    grid = build_grid(samples, metadata, cap)
+        samples, selected = sample_raster_pair(image, layout, mode=sampling)
+    selected_metadata = {
+        **metadata,
+        "sampling": {
+            **metadata["sampling"],
+            "policy": EDGE_POLICY if sampling == "edge-preserving" else AREA_POLICY,
+        },
+    }
+    grid = build_grid(
+        selected,
+        selected_metadata,
+        cap,
+        profile=profile,
+        refinement=refinement,
+        reference_samples=samples,
+    )
     report = measure_quality(grid, metadata, samples)
     assert report["palette"]["used_count"] <= cap
     assert report["occupancy"]["occupied"] == (4 * mesh) ** 2
@@ -312,3 +354,84 @@ def test_conservative_refinement_preserves_grid_authority_and_thread_identity(
     candidate["refinement"]["changed_cells"] = 3
     with pytest.raises(ValueError, match="refinement counts"):
         grid_pixels(candidate)
+
+
+@pytest.mark.parametrize(
+    ("size", "expected", "reason"),
+    [
+        (5, "conservative", "merged-within-color-error-budget"),
+        (3, "none", "color-error-budget"),
+    ],
+)
+def test_auto_compares_only_one_candidate_to_fixed_area_reference(
+    size: int, expected: str, reason: str
+) -> None:
+    samples = np.full((size, size, 4), (100, 100, 100, 255), dtype=np.uint8)
+    samples[size // 2, size // 2, :3] = 102
+    metadata = _metadata(size, size)
+    baseline = build_grid(samples, metadata, 2)
+    candidate = build_grid(samples, metadata, 2, refinement="conservative")
+    grid = build_grid(
+        samples, metadata, 2, profile="auto", refinement="auto", reference_samples=samples
+    )
+    decision = grid["refinement_selection"]
+    assert decision["selected"] == expected
+    assert decision["reason"] == reason
+    assert decision["candidate_changed_cells"] == 1
+    assert decision["candidate_merged_components"] == 1
+    report_baseline = measure_quality(baseline, metadata, samples)
+    report_candidate = measure_quality(candidate, metadata, samples)
+    assert decision["baseline_mean"] == pytest.approx(
+        report_baseline["color_error"]["mean"], abs=1e-10
+    )
+    assert decision["candidate_mean"] == pytest.approx(
+        report_candidate["color_error"]["mean"], abs=1e-10
+    )
+    assert decision["baseline_p95"] == pytest.approx(
+        report_baseline["color_error"]["p95"], abs=1e-10
+    )
+    assert decision["candidate_p95"] == pytest.approx(
+        report_candidate["color_error"]["p95"], abs=1e-10
+    )
+    np.testing.assert_array_equal(
+        grid_pixels(grid), grid_pixels(candidate if expected == "conservative" else baseline)
+    )
+    report = measure_quality(grid, metadata, samples)
+    assert report["refinement_selection"] == decision
+    assert report["profile"] == grid["profile"]
+    assert report["occupancy"] == report_baseline["occupancy"]
+    assert grid == build_grid(
+        samples, metadata, 2, profile="auto", refinement="auto", reference_samples=samples
+    )
+    decision["selected"] = "none" if expected == "conservative" else "conservative"
+    with pytest.raises(ValueError, match="automatic refinement selection"):
+        grid_pixels(grid)
+
+
+def test_auto_retains_baseline_when_no_component_qualifies() -> None:
+    samples = _pixels(["www", "wbw", "www"], _COLORS)
+    metadata = _metadata(3, 3)
+    grid = build_grid(
+        samples, metadata, 2, refinement="auto", profile="auto", reference_samples=samples
+    )
+    assert grid["refinement_selection"]["reason"] == "no-eligible-components"
+    assert grid["refinement_selection"]["selected"] == "none"
+    assert "refinement" not in grid
+    np.testing.assert_array_equal(grid_pixels(grid), samples)
+    bad_reference = samples.copy()
+    bad_reference[1, 1, 3] = 0
+    with pytest.raises(ValueError, match="unchanged area occupancy"):
+        build_grid(
+            samples,
+            metadata,
+            2,
+            refinement="auto",
+            profile="auto",
+            reference_samples=bad_reference,
+        )
+
+
+def test_auto_requires_reference_even_for_area_mode() -> None:
+    samples = _pixels(["www", "wbw", "www"], _COLORS)
+    with pytest.raises(ValueError, match="area reference"):
+        build_grid(samples, _metadata(3, 3), 2, refinement="auto", profile="auto")

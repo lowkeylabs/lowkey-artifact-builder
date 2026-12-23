@@ -100,7 +100,7 @@ def test_single_synchronous_pass_does_not_cascade() -> None:
     assert metadata["merged_components"] == 2
 
 
-@pytest.mark.parametrize("value", ["auto", "aggressive", True, 1, None])
+@pytest.mark.parametrize("value", ["aggressive", True, 1, None])
 def test_invalid_refinement_policy(value: object) -> None:
     with pytest.raises(ValueError, match="needlepoint_refinement"):
         refinement_mode(value)

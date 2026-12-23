@@ -21,6 +21,15 @@ MODEL = ModelSpec(
     title="Needlepoint",
     implicit_realizations=False,
     description="Registered, color-limited full-stitch grid and counted-stitch Products.",
+    parameter_reference={
+        "needlepoint_profile": ("custom (default), baseline, photographic, graphic, or auto.",),
+        "needlepoint_sampling": (
+            'Derived from profile; explicitly set "area" or "edge-preserving" to override.',
+        ),
+        "needlepoint_refinement": (
+            'Derived from profile; explicitly set "none", "conservative", or "auto" to override.',
+        ),
+    },
     stages=(
         StageSpec(
             id=10,
@@ -72,7 +81,7 @@ MODEL = ModelSpec(
                     realization_scoped=True,
                 ),
             ),
-            parameters=("needlepoint_color_count", "needlepoint_refinement"),
+            parameters=("needlepoint_color_count", "needlepoint_refinement", "needlepoint_profile"),
             products=(ProductSpec(name="grid", path="grid.json"),),
         ),
         StageSpec(
