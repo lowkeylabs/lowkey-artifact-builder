@@ -91,8 +91,14 @@ an explicit change is justified.
 
 ### Physical Needlepoint Canvas Registration and Printing
 
-The initial NEEDLEPOINT grid, OXS and PNG Products are active CHANGEPLAN Phase
-11 work. Preserve the logical grid independently of any physical canvas scan.
+The NEEDLEPOINT logical grid and exact PNG were implemented in 11.2.
+Quality metrics, preprocessing, perceptual palette matching, optional
+spatial refinement, profiles, OXS and sharing preview are active
+CHANGEPLAN Phase 11 work, not deferred scanner/printing capabilities.
+Preserve the logical grid independently of any physical canvas scan.
+Camera/scanner recognition, local warp, machine/ink calibration, and
+physical stitch-specific estimates remain independent future work;
+improved logical stitchability does not imply calibrated print alignment.
 
 **Goal:** Register a canonical stitch design to measured mesh intersections
 of a real needlepoint canvas, then generate a calibrated raster for direct

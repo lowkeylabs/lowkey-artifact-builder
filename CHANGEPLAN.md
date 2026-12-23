@@ -54,10 +54,14 @@ semantics merely to support planar SVG features.
 
 | Order | Slice | Primary result |
 | --- | --- | --- |
-| 1 | 11.1 — Technical study and normative definition | Source and license review; agreed-by-review contracts for subsequent RED/GREEN work |
-| 2 | 11.2 — Registered stitch grid and exact PNG | Independently buildable NEEDLEPOINT Realization from registered ARTWORK |
-| 3 | 11.3 — Thread palettes and color quality | Explicit, provenance-recorded custom palettes and deterministic matching |
-| 4 | 11.4 — OXS, sharing preview and acceptance | Independently selectable exports and external editor verification |
+| Closed | 11.1 — Technical study and normative definition | Source and license review; baseline contracts |
+| Closed development | 11.2 — Registered stitch grid and exact PNG | Independently buildable NEEDLEPOINT Realization; remaining acceptance checks retained |
+| 1 | 11.3a — Quality metrics and benchmark fixtures | Reproducible baseline and diagnostic comparison |
+| 2 | 11.3b — Edge-preserving preprocessing and spatial sampling | Evidence-led detail retention without registration or occupancy changes |
+| 3 | 11.3c — Thread palettes and perceptual color matching | Local, provenance-recorded palettes and deterministic matching |
+| 4 | 11.3d — Confetti reduction and spatial color optimization | Optional coherence improvements with protected detail |
+| 5 | 11.3e — Automatic processing profiles and comparative evaluation | Bounded, reviewable profile selection or a documented decision to retain the baseline |
+| 6 | 11.4 — OXS, sharing preview and acceptance | Independent exports and external editor verification |
 
 **Dependency policy:** Execution order is the table order. Former Phases 12
 and 13 were consolidated into completed Phase 10.6. Phase 11 is an independent
@@ -145,14 +149,20 @@ Resolve observed defects at the appropriate owning boundary.
 ## Phase 11 — NEEDLEPOINT Model and Counted-Stitch Products
 
 **Status:** Slice 11.1 accepted at
-`51d96aeace443309f45c299ae4bfbe4c016bcfb7`. Slice 11.2 source and tests
-delivered for local RED/GREEN verification; 11.3 follows accepted 11.2.
-No local test or manufacturing acceptance is claimed yet.
+`51d96aeace443309f45c299ae4bfbe4c016bcfb7`. Slice 11.2 implementation
+committed at `064e46d02e2faa1bcbddd3568ed7742025c978e8`; operator-reported
+**3,132 non-slow tests, Pyright and Ruff GREEN**. Development of 11.2 is
+closed. The operator approved expanding 11.3 to investigate stitchability
+and fine-detail retention as well as thread palettes. This revision is
+documentation only; 11.3a is next. Outstanding slow and manual checks
+remain part of Phase 11 acceptance.
 
 ### Purpose
 
 Convert registered Artwork to a physically dimensioned, color-limited
-counted-stitch design for needlepoint canvas preparation and sharing. A
+counted-stitch design for needlepoint canvas preparation and sharing. Optimize
+recognizability and stitchability as well as color fidelity; no single metric
+is a substitute for operator review. A
 5-inch design at 18 mesh has 90 horizontal stitch locations. Exact PNG, OXS
 and enlarged preview derive from one canonical grid.
 
@@ -177,64 +187,139 @@ represent those checks as already passed.
   pixel-exact manufacturing PNG.
 - Local thread palettes only when explicitly selected, with provenance and
   content-based invalidation. No bundled unlicensed manufacturer data.
+- Analysis, preprocessing, sampling, color assignment, optional spatial
+  refinement, quality diagnostics and export are NEEDLEPOINT responsibilities.
+  Use the existing declarative Stage/Product dependency graph and normal
+  configuration/Feature participation. These are processing responsibilities,
+  not a prescribed set of new Stages. No parallel pipeline framework.
+- Preserve the 11.2 baseline for unchanged configurations. No implicit
+  dithering, detail deletion, occupancy change or modification of ARTWORK.
+  New policies must be opt-in until comparative evidence and explicit
+  acceptance justify changing defaults.
 - No mandatory GUI, external conversion service, new rendering stack, physical
-  canvas calibration or unsupported stitch types.
+  canvas calibration or unsupported stitch types. Prefer existing dependencies;
+  review any proposed addition separately before implementation.
 
-### Slice 11.1 — Technical study and specification
+### Completed foundation — Slices 11.1 and 11.2
 
-Documentation only. Close Phase 10 with recorded acceptance. Establish Model
-ownership, explicit Product identities, grid dimensions, bounds, transparency,
-sampling, color and palette contracts, OXS convention and verification plan.
-Review the proposed defaults and supported subset before RED. No tests,
-production code, adopted third-party source or new dependencies in this
-slice.
+The baseline implements the opt-in `needlepoint.default` Realization,
+explicit registered raster/vector/hybrid producer binding, area-and-alpha
+sampling, occupied-only RGB reduction without dithering, canonical indexed
+Grid and independently selectable exact PNG. Preserve existing publication,
+parameter annotation and minimal execution contracts. The direct-build
+provenance correction is included in accepted HEAD.
 
-### Slice 11.2 — Registered stitch grid and exact PNG
+The operator successfully built the background-removed `cuervo-gold` raster
+at 18 mesh, 5 inches (90 × 202 cells) and 3.61 inches (65 × 146 cells);
+the shared image dimensions were verified. At the smaller size, lettering
+and shadow/edge variation lose detail and introduce distracting stitches.
+This is evidence motivating quality work, not a measured comparison of
+alternative algorithms. Chat image copies were WebP, so they do not verify
+the original exact PNG's palette count.
 
-Implementation delivered for verification. NEEDLEPOINT requires explicit
-application to an Artifact rather than synthesizing an unconfigured default
-Realization in every Artifact's bulk scope. Preserve existing implicit
-catalog behavior for all prior Models. The sorted RGB OXS fixture was
-corrected to place red before white consistently with the indexed-grid
-contract.
+Carry forward: run slow vector/hybrid rendering and applicable full suites;
+inspect original lossless PNGs and grid counts/parity; compare registered
+raster, vector and hybrid at two mesh sizes; verify source preservation,
+producer selection and incremental reuse. Do not claim those manual checks
+or external conversion benchmarks have already passed.
 
-- Register `needlepoint.default`; add its initial parameters and ordinary
-  Realization/annotation integration. Require one explicitly bound canonical
-  ARTWORK producer. Introduce only the generic planning/publication support
-  necessary for the new PNG Product; preserve existing SVG/3MF behavior and
-  BUILD default.
-- Implement sample, grid and PNG Stages per the normative definition. Support
-  registered raster, vector and hybrid input on its common page; use existing
-  transparent SVG rasterization where needed. Unrestricted RGB quantization
-  is the initial color mode. The exact PNG is one RGBA pixel per stitch.
-- RED/VERIFY: dimension rounding, asymmetric sources, square-cell fit,
-  transparent and opaque white, partial-alpha coverage, hidden RGB, invalid
-  bounds and empty occupancy, discrete-color and photo inputs, color cap,
-  deterministic indexed grid and exact PNG, supported SVG representations,
-  explicit dependency selection, independent Realizations, source preservation,
-  publication naming and minimal incremental execution. Preserve existing
-  ARTWORK/SHAPE/COIN contracts; test focused and applicable full regressions.
-- Operator comparison: build a transparent image, a native-vector design and a
-  hybrid design at two mesh sizes. Check exact pixels and palette against
-  the grid. Record representative sampling/quantization comparison results.
+### Slice 11.3a — Quality metrics and benchmark fixtures
 
-### Slice 11.3 — Thread palettes and color quality
+- Establish the baseline using the unchanged 11.2 policy. Create small,
+  deterministic synthetic fixtures with isolated noise, diagonal strokes,
+  punctuation, narrow lettering/counters, near-color shadow fringes,
+  gradients, opaque white, transparent holes and asymmetric registration.
+  Add representative operator-supplied photo, architecture, pet, lettering,
+  sunset/hybrid and authored pixel-art cases where rights permit.
+- Define and test the diagnostic measures in NEEDLEPOINT DEFINITION and
+  the comparison protocol in TECHNICAL_STUDY. Measure connected color
+  components, isolated stitches, small islands, rare colors, boundaries,
+  perceptual error, protected feature retention and occupancy. Persist a
+  versioned quality diagnostic Product with grid/source/policy provenance
+  using ordinary Stage ownership; do not make diagnostics a required
+  predecessor of exact PNG or OXS. Do not edit the stitch grid.
+- Establish comparable baselines at fixed mesh/width/color limits; record
+  actual values, source identities, exact PNG parity and visual crops.
+  RED/VERIFY: exact known metric counts, alpha exclusion, diagonal
+  connectivity, zero/invalid cases, deterministic diagnostics,
+  independent selection/freshness and unchanged baseline manufacturing.
+  Define the exact diagnostic schema/selection contract before RED.
 
-- Add explicit Realization-scoped local JSON palette input with identity,
-  provenance, digest and validation. Map reduced RGB centers to available
-  thread colors with deterministic perceptual nearest matching and merge
-  duplicate mapped entries; do not alter sampled occupancy or exceed the cap.
-- RED/VERIFY: malformed or missing palette, incompatible/unlicensed data
-  handling (no automatic downloading), code/name preservation, deterministic
-  matching and ties, duplicates, fully transparent margins, exact-grid PNG
-  parity, cache invalidation on palette data change without resampling, and
-  unrestricted RGB regression.
-- Compare mapping quality with a representative local palette and reference
-  conversions. Assess perceptual metric and isolated-stitch statistics; keep
-  authored isolated stitches unless a separate cleanup policy is justified.
-  Any change to the normative mapping contract must precede implementation.
-  A verified Silk & Ivory or DMC data file is optional for this slice; use a
-  clearly synthetic fixture for tests, never fabricate manufacturer colors.
+### Slice 11.3b — Edge-preserving preprocessing and spatial sampling
+
+- Compare stitch-scale-aware, alpha-safe edge-preserving smoothing and
+  simplification before averaging. Investigate bilateral/guided or other
+  local filters, dominant-color and contrast-aware sampling; use the
+  simplest candidate supported by the evidence and existing dependencies.
+  Treat superpixel/joint optimization as a research alternative, not a
+  mandatory runtime or dependency.
+- Registered ARTWORK is immutable. Maintain shared hybrid placement,
+  page dimensions, existing occupancy mask and output grid geometry.
+  Do not invent opacity, flatten to white, shift, stretch or crop.
+  Render/sampling resolution choices for candidate modes must be bounded,
+  documented and deterministic. Preserve baseline samples and behavior
+  for the existing configuration.
+- RED/VERIFY: flat colors, alpha edges, hidden RGB, thin strokes, shadow
+  halos, registration at two mesh sizes and source/Realization isolation.
+  Compare to the unprocessed baseline at identical dimensions and color
+  cap; justify a candidate's detail benefit and any color/complexity cost
+  before implementing or promoting a policy.
+
+### Slice 11.3c — Thread palettes and perceptual color matching
+
+- Implement the existing local JSON palette specification, including
+  Realization-scoped optional input, identity, provenance, digest and
+  validation. Map reduced RGB centers to available thread colors using
+  deterministic CIE76 nearest matching and exact-code ties, merge duplicate
+  assignments and preserve occupancy and color cap.
+- RED/VERIFY: malformed or missing palette, path safety, code/name retention,
+  ties and duplicate RGB/code handling, exact PNG/grid parity, unchanged
+  unrestricted RGB, cache invalidation on palette byte changes without
+  upstream sampling or preprocessing. Use synthetic palette fixtures;
+  verified operator-supplied Silk & Ivory or DMC data is optional.
+- Compare CIE76 against other perceptual metrics, including CIEDE2000, on
+  documented cases; amend the matching contract before adopting an
+  alternative. Do not download or fabricate manufacturer color tables.
+
+### Slice 11.3d — Confetti reduction and spatial color optimization
+
+- Investigate opt-in local connected-component analysis and region merging
+  after color assignment (including thread mapping when selected). Penalize
+  unnecessary fragmentation and near-color edge noise while protecting
+  thin lines, lettering, intentional isolated marks and high-contrast
+  details. No automatic creation/deletion of occupied cells; reassignment
+  uses only allowed palette entries, with deterministic tie rules and
+  canonical reindexing/counts. Do not apply unconditional majority or
+  morphology to the entire grid.
+- Evaluate 4- and 8-neighbor components, local perceptual replacement
+  cost, edge evidence and small-region/rare-color tradeoffs. Keep no-op
+  baseline policy. Bounds, passes, protection and stopping conditions
+  must be specified before RED; no open-ended optimization.
+- RED/VERIFY: isolated low-contrast artifact versus intentional dot,
+  diagonal strokes, counters, palette cap/membership and transparency,
+  deterministic no-op and enabled modes, all-export parity, downstream
+  invalidation without unnecessary upstream computation.
+
+### Slice 11.3e — Automatic processing profiles and comparative evaluation
+
+- Evaluate a small set of named, versioned NEEDLEPOINT processing profiles
+  (candidate names: exact/baseline, photographic, illustrative, graphic,
+  auto). A profile configures existing Model-owned processing policies;
+  it is not a new Model, engine, or manufacturer Variant. Names, parameter
+  definitions, defaults, selection criteria and override precedence
+  require a normative decision before implementation.
+- Compare baseline and candidate profiles across the fixed 11.3a fixtures.
+  If automatic or region-adaptive selection is justified, bound candidate
+  count/runtime/memory, record deterministic selection and provenance,
+  preserve geometry/occupancy, retain an explicit baseline override, and
+  use operator review of visual/detail crops together with quality metrics.
+  Do not claim semantic text recognition or guaranteed superior results.
+  No default change without operator acceptance; retaining the baseline
+  is a valid outcome for unsupported or inconclusive candidate policies.
+- RED/VERIFY: validated profile configuration, deterministic resolution,
+  policy fingerprint invalidation and Realization isolation, exact mode
+  regression, resource bounds, profiles at equal mesh and color cap,
+  protected-detail retention and no silent changes to prior configurations.
 
 ### Slice 11.4 — OXS, sharing preview and acceptance
 
@@ -254,7 +339,8 @@ contract.
   unstitched cells and any import limitations. Test palette mapping with a
   verified local manufacturer palette if available; do not claim one without
   evidence.
-- Run applicable slow/non-slow tests, Ruff and Pyright locally, confirm
+- Complete carried-forward 11.2 checks and 11.3 comparison/quality review.
+  Run applicable slow/non-slow tests, Ruff and Pyright locally, confirm
   incremental reuse and unchanged existing manufacturing paths. Record
   actual acceptance evidence and close Phase 11 only when the initial
   Product contract is met.
@@ -262,7 +348,8 @@ contract.
 ### Completion
 
 The operator can use normal BUILD selection to obtain a sized,
-color-limited needlepoint chart without manually transferring intermediate
+color-limited, stitchable needlepoint chart with measured quality and explicit
+processing choices, without manually transferring intermediate
 files, using a GUI converter or uploading customer Artwork. An independently
 verified OXS chart, exact PNG and enlarged preview agree with one grid.
 Scanner/camera registration, actual canvas intersection geometry, image
@@ -306,15 +393,12 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Verify Slice 11.2
+## Next Action — Slice 11.3a
 
-Run the focused Needlepoint acceptance tests, including slow vector/hybrid
-rendering tests. Exercise the CLI workflow with representative registered
-raster, vector and hybrid Artwork at two mesh sizes; inspect grid dimensions,
-alpha coverage, palette counts and PNG parity. Confirm changing only color
-count reuses Sample, and explicit producer selection, publication and cleanup
-preserve current ARTWORK and sibling Realizations. Run the applicable full
-slow/non-slow suites, Ruff (including format) and Pyright locally and record
-observed evidence. After accepted 11.2, reload HEAD for 11.3 (thread
-palettes). Do not claim empirical conversion or OXS interoperability results
-until verified.
+Reload HEAD after this documentation-only revision is accepted. Specify the
+quality diagnostic Product identity/schema and selection boundary, then deliver
+coordinated RED/GREEN metric tests and synthetic benchmark fixtures. Measure
+the unchanged 11.2 pipeline before adding preprocessing, matching or cleanup.
+Keep the 11.2 slow/manual checks in the acceptance record. Do not introduce
+new processing defaults, dependencies, empirical claims or OXS interoperability
+claims without evidence and operator acceptance.

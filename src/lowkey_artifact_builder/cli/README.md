@@ -1472,9 +1472,21 @@ coverage, limits and palette semantics. The canonical Grid Stage
 `grid.json` records actual mesh and counts. Repeated builds reuse current
 Products; changing only the color limit does not resample the source.
 
-Thread palette mapping, OXS and enlarged sharing preview are planned next
-and are not available in this slice. Do not use the PNG viewer's assumed
-DPI for physical canvas calibration.
+At the 11.2 baseline, the sampling policy uses area/alpha-weighted
+color averages and the Grid reduces occupied colors without dithering.
+To distinguish sampling loss from color-reduction loss, inspect the
+canonical Sample Product (`samples.png`) before comparing it with the
+exact PNG and `grid.json`. Inspect lossless generated files, not chat
+or viewer recompressions, when verifying the color cap. A higher mesh or
+width increases stitch resolution; a higher color cap cannot recover a
+feature already lost in sampling.
+
+Quality diagnostics, optional preprocessing and spatial refinement,
+thread palette mapping, processing profiles, OXS and enlarged sharing
+preview are planned in expanded Phase 11; their parameters and Product
+selectors are not available in 11.2. No change to the current command
+or configuration defaults is implied by the roadmap. Do not use the
+PNG viewer's assumed DPI for physical canvas calibration.
 
 ## XS — native xTool Studio project assembly
 

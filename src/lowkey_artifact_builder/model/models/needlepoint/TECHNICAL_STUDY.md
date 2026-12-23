@@ -1,8 +1,11 @@
-# NEEDLEPOINT technical study — Slice 11.1
+# NEEDLEPOINT technical study — baseline and expanded Phase 11
 
 Non-normative research and decision record, 2026-12-22. LAB baseline
 `ade68b258dd5edd91caef06302990d16bbeab630`. The accompanying
-DEFINITION.md governs the initial planned contract. The study reviewed
+DEFINITION.md governs the normative contract, including the later 11.3
+quality expansion. The following initial source survey is retained as a
+historical record; the extension below distinguishes observed results
+from untested alternatives. The study reviewed
 actual candidate source files, declared dependencies and licenses, not
 just README feature lists. Source review is not execution: algorithms
 have not yet been benchmarked against operator artwork, Python 3.14
@@ -77,8 +80,9 @@ separate determination beyond the source license.
 Recommendation: use as a comparison for mapping quality and isolated
 stitch diagnostics. Do not adopt inferred background removal, mandatory
 cleanup, backstitch logic, chart runtime, bundled thread data or
-additional dependencies. No automatic confetti editing in initial
-Phase 11.
+additional dependencies in the baseline. The revised roadmap evaluates
+opt-in, detail-protected confetti editing during 11.3d; this is not a
+recommendation to transplant the existing cleanup implementation.
 
 ### CrossStitchApp — comparison for area sampling and clustering
 
@@ -222,7 +226,8 @@ semantic results, not PNG compression bytes across library versions.
 | Large, invalid and empty cases | Clear diagnostics, resource bounds, no partial publication, source and other Realizations unchanged |
 
 11.2 verifies sampling, grid and exact PNG using current tooling.
-11.3 verifies palette matching and compares perceptual choices. Where
+11.3a–11.3e extend the comparison to measured quality, preprocessing,
+perceptual palette matching, spatial cleanup and profiles (see below). Where
 a reference package is not installed, operator can compare small
 fixtures by known expected values and visually inspect converted
 artwork; record which empirical external comparisons remain unavailable
@@ -237,3 +242,134 @@ External import success is mandatory for initial OXS acceptance,
 but no physical scanner or printer registration is claimed.
 No package installation, local project tests or benchmark execution
 was performed by the assistant in 11.1.
+
+
+## 6. Expanded quality study — operator-approved after Slice 11.2
+
+Baseline: LAB `064e46d02e2faa1bcbddd3568ed7742025c978e8`. The operator
+reported 3,132 non-slow tests and Pyright/Ruff GREEN. The raster example
+`cuervo-gold` at 18 mesh produced displayed 90 × 202 cells (5 inches)
+and 65 × 146 cells (3.61 inches). The operator observed degraded lettering
+and shadow/edge noise at coarse resolution. The shared WebP copies
+provided dimension evidence but cannot establish exact PNG color counts.
+Slow vector/hybrid verification and independent original PNG/grid parity
+remain outstanding.
+
+The goal is not to reproduce every photographic variation in thread.
+Image contrast, neighboring region coherence and feature retention also
+matter. The registered source must remain reusable and unchanged.
+Averaging 486 source pixels across only 65 cells gives about 7.48 source
+pixels per cell horizontally for the displayed bottle; this explains why
+fine strokes and shadow fringes can compete for the same cell. More colors
+alone cannot recover detail already lost through spatial reduction.
+Compare the original source, provisional samples, reduced RGB grid and
+mapped/refined grid separately to isolate where detail is lost.
+
+### Research directions and reference material
+
+The following references inform candidate selection; no new third-party
+implementation has been incorporated, executed or licensed for reuse in
+this planning revision:
+
+- Gerstner et al. (2012), [Pixelated Image Abstraction](https://gfx.cs.princeton.edu/gfx/pubs/Gerstner_2012_PIA/index.php).
+  Investigate jointly representing image regions and a limited palette
+  rather than relying only on resize-then-quantize. Superpixel-based
+  optimization is a comparison candidate, not a mandatory implementation.
+- [Pixelated Image Abstraction with Integrated User Constraints](https://cragl.cs.gmu.edu/pixelate/journal.html)
+  (2013 journal extension). Consider how reference feature masks or
+  operator review can express important details; no interactive editor
+  dependency is proposed.
+- [Embroiderly image import documentation](https://docs.embroiderly.niusia.me/guide/importing-images)
+  and [Thread Bare: size, color, sharpening and dithering](https://www.thread-bare.com/blog/size-color-sharpening-and-dithering-for-custom-cross-stitch-chart-design)
+  provide practical comparison contexts for counted-stitch conversion.
+  Existing source review of trifun-stitch-cli, StitchIt and CrossStitchApp
+  above remains relevant. Source or web documentation is not proof of
+  comparative quality.
+
+| Candidate | Intended benefit | Principal risk / comparison |
+| --- | --- | --- |
+| Baseline area/alpha + MEDIANCUT | Repeatable reference, no new noise from dithering | Transitional colors, loss of thin detail |
+| Bilateral or guided filtering | Smooth nearby similar colors while preserving strong boundaries | May blunt narrow strokes/low-contrast features or retain unwanted shadow edges |
+| Median filtering or local simplification | Remove small source artifacts | May delete isolated intentional details |
+| Mean-shift or region abstraction | More coherent color areas | Region boundaries may move; more computation |
+| Dominant-color / contrast-aware sampling | Retain distinguishing local shades or strokes | Minority features may disappear, or high-frequency texture may be amplified |
+| Superpixel/joint palette optimization | Represent significant structure with limited colors | Complexity, resource use and license/dependency review |
+| Perceptual thread matching | Improve color assignment in an available palette | Near shades can merge; limited palette may obscure lettering |
+| Local connected-component/region merging | Reduce scattered near-color stitches | Punctuation, diagonals and line crossings may be damaged |
+
+Prioritize small, controlled comparisons with existing Pillow, NumPy
+and SciPy where suitable. scikit-image and OpenCV are research options,
+not accepted runtime dependencies. Before proposing either, verify
+Python 3.14 compatibility, licenses, transitive dependency impact,
+resource cost and demonstrated quality benefit. No packages are added
+in this document-only revision. Do not blindly use morphology, blur or
+sharpening across alpha or apply any algorithm to canonical ARTWORK.
+Error-diffusion and ordered dithering may create unnecessary stitch
+fragmentation; keep dithering off in the supported baseline. Any
+selective-dithering experiment is non-production until separately justified.
+
+### Benchmark matrix (11.3a first)
+
+Record every fixture's source origin/license, registered Product identity
+and digest, effective configuration, renderer/dependency versions and
+lossless source/reference images. Reuse synthetic and authorized local
+operator material; never require public redistribution of customer art.
+Synthetic cases must have exact expected counts and explicit feature
+expectations independent of a particular candidate algorithm.
+
+| Fixture | Purpose |
+| --- | --- |
+| Flat asymmetric colored grid with opaque white and transparent holes | Registration, exact palette/counts and occupancy, no invented pixels |
+| Single low-contrast orphan, intentional dot, two-cell island, diagonal line | Known 4/8 connectivity, confetti distinction and detail protection |
+| Narrow light/dark letters, counters and adjacent shadow fringes | Legibility and preservation of significant edges versus fringe noise |
+| Smooth gradient and texture, including a sunset hybrid | Color fidelity, banding, region fragmentation, common registered placement |
+| Authored pixel art with distinct flat colors within cap | No unnecessary changes, exact baseline reference |
+| Cuervo bottle, architectural photo, pet portrait, logo with lettering | Representative local visual review at multiple stitch resolutions |
+| Synthetic palette with duplicates, ties and leading-zero codes | Color identity, deterministic mapping, exact exports |
+| Asymmetric OXS fixture and resource-bound/invalid cases | Interchange, documented failure behavior, bounds |
+
+At minimum compare two target lattice resolutions and at least two color
+caps for representative images. Include the bottle's 65 × 146 and
+90 × 202 cases and a 14-color limit; compare alternatives at the same
+source, registered bounds, dimensions, cap and optional palette.
+Keep a baseline run at each configuration; if comparing thread mapping,
+hold sampled RGB and thread palette constant. Compare original generated
+PNG files (or grid JSON), not recompressed chat previews. Retain enlarged
+nearest-neighbor crops for visual review without altering the grid.
+
+Use the metric definitions in DEFINITION.md. Record raw component counts
+and size distributions using both connectivities, occupied and unoccupied
+locations, boundaries, used palette size, per-color counts, perceptual
+error against the fixed pre-refinement baseline samples, and explicit
+feature checks. Record runtime/resource observations separately from
+deterministic metric Products. Ratios must have defined denominators.
+Evaluate relative differences, not fabricated thresholds or a universal
+weighted quality score; saving isolated stitches is not automatically
+an improvement if meaningful strokes disappear. Benchmark records should
+identify the operator's chosen result and tradeoffs.
+
+### Comparison and decision sequence
+
+1. **11.3a:** establish baseline quality diagnostics and exact synthetic
+   tests without changing conversion. Record repeatability and output parity.
+2. **11.3b:** compare preprocessing/sampling options at fixed lattice and
+   cap, protecting unchanged source alpha, registration, flat colors and
+   significant features. Prefer the smallest demonstrated improvement.
+3. **11.3c:** implement and compare deterministic CIE76 local thread
+   matching against known expected assignments; evaluate CIEDE2000 only
+   if a meaningful comparison justifies its extra cost. No unverified
+   manufacturer data.
+4. **11.3d:** compare optional, bounded spatial reassignment using local
+   perceptual and edge support. Protect intentional details and immutable
+   occupancy, record before/after component and color errors.
+5. **11.3e:** compare a small set of profile candidates under identical
+   constraints. If automated selection has clear merit, define deterministic
+   policy/precedence, bounded candidate budget and reproducible decision
+   provenance; retain baseline override. Leave uncertain policies deferred
+   rather than creating arbitrary knobs or new defaults.
+
+The existing Model graph supports these operations and intermediate
+Products; the comparison study does not require a separate optimizer
+framework or prescribed Stage count. No benchmarks, new tests or external
+editor import have been performed for the expanded plan. All empirical
+results and dependency decisions are future operator-managed work.

@@ -2,27 +2,32 @@
 
 ## Status and scope
 
-Normative initial contract for CHANGEPLAN Phase 11, specified in Slice 11.1
-against LAB HEAD `ade68b258dd5edd91caef06302990d16bbeab630`.
-This document defines intended behavior. Slice 11.2 delivers registration,
-sampling, unrestricted Grid and exact PNG for operator verification; thread
-palettes arrive in 11.3; OXS and sharing preview arrive in 11.4. Amend this definition
-before RED if operator review or comparison evidence changes the contract.
+Normative contract for CHANGEPLAN Phase 11. Initial specification from 11.1;
+11.2 implemented at `064e46d02e2faa1bcbddd3568ed7742025c978e8`. This
+revision defines the expanded 11.3 quality boundaries and preserves the
+implemented baseline. Quality diagnostics, alternative processing, local
+thread palettes, OXS and preview are planned capabilities, not claims of
+current implementation. Resolve candidate algorithm, profile, Product
+schema and parameter choices in this definition before corresponding RED.
 
 NEEDLEPOINT converts one registered ARTWORK page into a physically
 dimensioned, color-limited rectangular lattice of full-stitch locations.
 The lattice is authoritative; exact PNG, OXS and sharing preview are
 independent Products of the same grid. An unstitched cell is not a white
-stitch. This is a design for counted-stitch work, not a simulation of
-thread or a registered print aligned to a particular physical canvas.
+stitch. Stitchability and recognizable feature retention are quality
+attributes alongside perceptual color fidelity. This is a design for
+counted-stitch work, not a simulation of thread or a registered print
+aligned to a particular physical canvas.
 
 ## Ownership and dependencies
 
 - ARTWORK owns source interpretation/registration; NEEDLEPOINT owns the
-  grid, mesh, color reduction, optional thread matching and export.
+  grid, mesh, analysis, preprocessing, sampling, color reduction, optional
+  thread matching and spatial refinement, quality diagnostics and export.
   Neither SHAPE nor COIN participates. Do not call another Model's Stages,
   mutate the source or create a separate Artifact for a conversion.
-- The Sample Stage consumes exactly one explicit Product dependency:
+- The registered-input boundary (currently Sample) consumes exactly one
+  explicit Product dependency:
   `raster_svg` = ARTWORK `raster_source/svg`; `vector_svg` =
   ARTWORK `vector/svg`; or `hybrid_svg` = ARTWORK `hybrid_source/svg`.
   These are canonical registered Products, not raw inputs, physical SVGs,
@@ -59,14 +64,16 @@ adding an unconfigured default Realization to every Artifact. No stitch techniqu
 or canvas stock Variants are needed. Sampling and full-stitch grid generation
 are inherent Model behavior; there are no separate optional Feature
 declarations initially. Explicit thread palette selection is an optional
-configuration mode of Grid, not a separate Stage pipeline or Variant.
+configuration mode of color assignment, not a separate Model or Variant.
+Processing policies may use ordinary Model parameters and Features; see
+Processing responsibilities and profiles below.
 
 | Parameter | Type | Default | Contract |
 | --- | --- | --- | --- |
 | `needlepoint_mesh` | integer | 18 | 1–100 nominal stitch locations per inch, same in both directions |
 | `needlepoint_width` | finite real | 5.0 | Requested horizontal design extent in **inches**, strictly positive |
 | `needlepoint_color_count` | integer | 12 | Upper bound on distinct stitched colors, 1–256; not a demand to invent colors |
-| `needlepoint_palette` | string | "" | Empty for unrestricted RGB; otherwise Artifact-relative local JSON palette path (introduced in 11.3) |
+| `needlepoint_palette` | string | "" | Empty for unrestricted RGB; otherwise Artifact-relative local JSON palette path (planned in 11.3c) |
 
 Reject Boolean numeric values, invalid/nonfinite numbers, unsupported
 parameters, and sizes outside the bounds below. Use normal resolution and
@@ -128,9 +135,10 @@ Example: 5 inches × 18 = 90 columns; a two-to-one landscape page yields
 45 rows. Requested 5.025 inches at mesh 20 yields 101 columns (5.05 inches
 actual). An asymmetric input must retain orientation including edge cells.
 
-## Sampling and unstitched cells
+## Baseline sampling and unstitched cells
 
-Sampling precedes all color reduction and thread matching. For each square
+The 11.2 baseline sampling policy remains the default for unchanged
+configuration. Sampling precedes all color reduction and thread matching. For each square
 cell integrate intersecting source pixel footprints (raster) or the
 fixed supersampled transparent rendering (vector/hybrid). Area outside the
 registered page contributes zero alpha. Raster pixels are piecewise
@@ -162,7 +170,8 @@ on the same supported dependency/renderer versions.
 
 ## Canonical color palette and grid
 
-Only occupied samples participate in color reduction. If the distinct RGB
+For the baseline policy, only occupied samples participate in color reduction.
+If the distinct RGB
 count is already within the requested maximum, retain all of those colors.
 Otherwise initial policy is Pillow RGB MEDIANCUT on the occupied cell
 samples in row-major order, with dithering disabled. Use assigned palette
@@ -171,7 +180,9 @@ errors through the grid or change occupancy. Sort final unrestricted
 palette entries lexicographically by integer (R,G,B), build zero-based
 indices and remap cells. A smaller actual palette is valid.
 
-The Grid Stage is the single owner of color assignment. Its versioned
+The Grid Stage is the single owner of the authoritative final indexed color
+assignment. Upstream candidates may be provisional, never manufacturing
+authorities. Its versioned
 `grid.json` contains the following fields (schema version 1):
 
 | Field | Value |
@@ -196,7 +207,7 @@ than being repaired by exporters. Use deterministic UTF-8 JSON, stable
 ordering and no wall-clock data, absolute local paths or process-specific
 values.
 
-## Local thread palette (11.3)
+## Local thread palette (11.3c)
 
 The optional palette file is UTF-8 JSON, a regular local Artifact-relative
 file under normal managed path and realization input rules (no implicit
@@ -241,20 +252,149 @@ sort final palette by exact code and remap assigned cells. Thread
 palette identity records brand, version, provenance and file digest.
 Codes are strings (keep leading zeros), and display RGB comes from the
 selected thread. Actual counts and cap apply after merging. No dithering
-or deletion of isolated stitches. This is a baseline perceptual mapping
+or deletion of isolated stitches in this baseline mapping operation. This is a baseline perceptual mapping
 policy, not a claim of optimal matching. Compare against reference
 conversion and assess the need for CIEDE2000 before changing this contract.
 Keep optical/material calibration outside the initial Model.
 
+## Processing responsibilities and profiles (11.3)
+
+The logical flow is registered ARTWORK → analysis/preprocessing → spatial
+sampling → color reduction/optional thread mapping → optional spatial color
+refinement → canonical Grid. Quality diagnostics observe the grid and
+appropriate reference inputs. Exports consume only the authoritative Grid.
+These are responsibilities, not mandatory new Stage names, ordinals,
+or a second orchestration system. Reuse the existing declarative
+StageSpec, ProductSpec, parameters, optional InputSpec, Feature
+participation and dependency/fingerprint machinery. Persist intermediate
+Products only where a meaningful consumption, inspection or reuse boundary
+justifies one. Define their exact identities, schemas and invalidation
+rules before corresponding RED; do not redesign the engine for NEEDLEPOINT.
+
+### Invariants across processing policies
+
+- Preserve registered page, aspect, origin, uniform fit, grid dimensions,
+  orientation and baseline occupancy. For candidate color preprocessing or
+  sampling, derive occupancy independently from unchanged source alpha and
+  registered physical fit. Color filters cannot create a matte, turn
+  transparent into white, delete stitches or change silhouette. Hidden RGB
+  must not influence any occupied assignment. Hybrid layers stay registered.
+- Operate on derived NEEDLEPOINT data, never rewrite customer originals,
+  canonical ARTWORK or another Realization. All color-reduction, thread
+  assignment and refinement policies respect the configured color cap and
+  allowed palette; the final grid alone defines positions, palette and counts.
+- Preserve the exact 11.2 area/alpha and occupied-only MEDIANCUT, no-dither
+  path for unchanged configurations. This is the reference, not a guarantee
+  of reconstructing source details below stitch resolution.
+- New processing modes initially opt-in and deterministic with bounded
+  resource use. Version effective policies and any material implementation
+  choices; persist enough provenance to interpret/reproduce a grid on the
+  same supported toolchain. No hidden random choice, unbounded iteration,
+  silent fallback, implicit cloud service or new mandatory dependencies.
+  If metadata contracts change, define compatible reading/versioning
+  before changing exporters or validators.
+
+### Preprocessing and sampling
+
+Evaluate local, alpha-aware edge-preserving color smoothing and
+simplification at a scale relative to the target stitch footprint.
+Distinguish coherent boundaries and narrow high-contrast features from
+subtle shadow/antialiasing variation. Avoid indiscriminate blurring,
+sharpening or quantization of alpha. Alternative color sampling may
+use dominant colors or local contrast evidence, provided occupancy,
+geometry, flat colors and the baseline mode remain intact. Candidate
+render resolution, kernels, distance/threshold rules and resource bounds
+are decisions for 11.3b based on measured comparisons, not prescribed
+defaults. No promise of reconstructing lettering that is not resolvable
+on the selected lattice.
+
+### Spatial color refinement
+
+A candidate opt-in policy may reduce confetti or connected near-color
+islands by reassigning occupied cells to allowed colors. Measure both
+4- and 8-connected components. A singleton can represent punctuation,
+an eye or a detail rather than noise; protect coherent diagonal
+lines, significant edges and intentional features. Use deterministic
+local evidence (source or sampled contrast, perceptual replacement
+cost, neighbor support and feature protection) rather than deleting
+all small components. Do not change unstitched cells, introduce a new
+color without an explicit palette-selection contract, exceed the cap,
+or substitute exporter-specific cleanup. Remove unused palette entries
+and recompute indices/counts deterministically. Specify the objective,
+tolerances, tie rules, protection and bounded passes before RED.
+Dithering remains off; optional experimental dithering would require a
+separate validated contract.
+
+### Quality diagnostics (11.3a)
+
+The operator must be able to compare alternative conversions against a
+fixed reference without changing the manufacturing Product. Persist a
+versioned, deterministic diagnostic Product using ordinary Stage ownership
+and provenance (source and Grid identities/digests, dimensions, color
+limit, effective policies, metric version and relevant reference identity).
+Diagnostics are independent downstream consumers of the Grid and required
+reference data; not prerequisites of PNG, OXS or preview. Define exact
+Product name, selection and JSON field schema in 11.3a before RED.
+No wall-clock data or absolute paths in reproducible metrics; timing and
+resource observations belong in benchmark records.
+
+At minimum report and test these metric semantics:
+
+| Measurement | Meaning |
+| --- | --- |
+| Occupancy | C × R, occupied and unstitched counts; mismatch count against the fixed baseline mask when comparing candidates |
+| Palette | Actual used identities, counts and cap; per-color population distribution and unused/rare-color observations |
+| Components | Per-palette-index connected components over occupied cells, separately for cardinal (4) and cardinal-plus-diagonal (8) neighbors; count and size distribution |
+| Orphans / small islands | Singleton components and two-cell components, separately by connectivity; report counts and fractions of occupied cells attributable to these sizes (not all are defects) |
+| Fragmentation | Total component count and mean component size (occupied cells / component count), per connectivity |
+| Boundaries | Number of horizontal/vertical neighboring occupied unlike-index pairs counted once; report occupied/unstitched transitions separately, including lattice perimeter for silhouette comparison |
+| Perceptual error | Compare occupied final palette RGB to a fixed pre-refinement reference (baseline area/alpha sampled RGB on the same lattice); report mean and upper-tail CIE76 distance, with matched-cell count; no unstitched/hidden RGB contribution |
+| Feature retention | Explicit synthetic masks or operator-designated crops for strokes, counters, dots and other important structures; compare expected labeled features and record observed legibility, not a claim of semantic OCR |
+
+Use raw counts and normalized fractions with explicit denominators; for
+a zero denominator emit a documented unavailable result rather than an
+invented ratio. Reject incompatible page/dimension comparisons; flag any
+occupancy mismatch, compare only jointly occupied cells for color error.
+Version any thresholds or metric changes; the same metric definitions
+apply to baseline and candidate. No single metric establishes visual
+quality, and reducing component count is not sufficient acceptance.
+Diagnostic failure must not silently mutate a valid Grid.
+
+### Profiles and decision policy (11.3e)
+
+Consider a small operator-facing set of named profiles: exact/baseline
+(retains current behavior), photographic (gentle simplification),
+illustrative (stronger coherent regions), graphic (boundary/detail
+priority) and automatic selection. These are candidate names and intents,
+not currently accepted configuration values. Choose only validated
+profiles; define parameter name, default, policy settings, override
+precedence and deterministic selection/versioning before RED.
+A profile configures existing Model-owned operations, not a separate
+Model or orchestration framework. Automatic and region-adaptive choices
+must be bounded, reproducible, explainable in provenance and evaluated
+at identical grid dimensions, color cap and palette input. Keep an
+explicit baseline override; do not promote a different default without
+operator acceptance. Defer inconclusive candidates. No oracle for
+semantic importance, automatic text reconstruction or guaranteed optimal
+stitchability is assumed.
+
+A useful conceptual objective balances perceptual color error, spatial
+fragmentation and significant feature loss, subject to immutable occupancy,
+dimensions and palette limits. It is a comparison principle, not a
+mandate for a particular objective function, weight or optimizer.
+
 ## Stages and Products
 
-Stage names and dependencies below are logical identities, not an
-instruction that the engine must execute all of them for every request.
+Stage names and dependencies below are the implemented baseline and
+planned export boundaries, not an instruction that the engine must execute
+all of them for every request. 11.3 may add or refine declared dependencies
+at demonstrated reuse boundaries; preserve canonical Grid identity and
+export dependency semantics.
 
 | ID | Stage | Dependencies / direct configuration | Products |
 | --- | --- | --- | --- |
 | 10 | `sample` | selected ARTWORK Product; mesh and width | `samples` (`samples.png`), `metadata` (`sampling.json`) |
-| 20 | `grid` | sample; color count; optional palette path and content (11.3) | `grid` (`grid.json`) |
+| 20 | `grid` | sample; color count; optional palette path and content (11.3c) | `grid` (`grid.json`) |
 | 30 | `png` | grid | `artifact` (`artifact.png`), format `png` |
 | 40 | `oxs` | grid (11.4) | `artifact` (`artifact.oxs`), format `oxs` |
 | 50 | `preview` | grid (11.4) | `preview` (`preview.png`), selection `preview` |
@@ -284,9 +424,12 @@ boundary and test it. Update ARCHITECTURE and CLI README alongside
 implemented publication support, not as a claim here of existing behavior.
 
 Dependency fingerprints ensure mesh/width/source changes invalidate
-Sample and descendants; color count or palette edits invalidate Grid
-and descendants only; a single export request never executes sibling
-exporters. Missing/stale Products use ordinary incremental realization.
+Sample and descendants; color count or palette edits invalidate color
+assignment and descendants, not registered ARTWORK or color-independent
+sampling/preprocessing. Profile or policy changes invalidate the earliest
+consuming operation and its dependent Products. Quality diagnostics
+are not mandatory for export; a single export request never executes
+sibling exporters. Missing/stale Products use ordinary incremental realization.
 Retain authoritative inputs and prior valid Products per existing
 failure semantics; do not publish an incomplete or invalid new Product.
 
@@ -353,8 +496,9 @@ and exact PNG, recording application/version and limitations.
 Physical fidelity to a scanned canvas, camera/scanner registration,
 actual mesh intersection detection, compensation/warping, direct inkjet
 calibration, thread consumption, half/tent-specific pattern metadata,
-symbol charts/PDF, CSV schedules, additional chart formats, and optional
-automatic confetti cleanup are not in the initial contract. An
+symbol charts/PDF, CSV schedules and additional chart formats are outside
+Phase 11. Optional evidence-led confetti reduction is active 11.3d scope;
+mandatory or unconditional cleanup is not. An
 interchange full stitch denotes a logical cell, not a required physical
 cross-stitch technique. Preserve the grid as an input to future
 calibrated manufacturing derivatives.

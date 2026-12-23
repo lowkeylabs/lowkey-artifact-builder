@@ -804,6 +804,25 @@ A Model should not require a monolithic builder that understands upstream artwor
 
 Variants configure the recipe by supplying sparse parameter overrides over Model defaults. Those resolved parameter values may affect Feature participation according to Model-owned semantics. Variants do not replace Stages, Operations, Products, Features, or dependency definitions.
 
+Model-owned processing policies may include analysis, preprocessing,
+alternative transformations, refinement and quality evaluation. A
+processing profile is resolved Model configuration; it does not require
+a new orchestration framework or dynamically redefine the meaning of
+Stage identities. Introduce persistent intermediate or diagnostic
+Products only at meaningful reuse, inspection or consumption boundaries.
+Declare their dependencies and effective parameter/input consumption
+normally. A diagnostic Product which observes a manufacturing Product
+does not become its prerequisite merely because it measures quality.
+
+For NEEDLEPOINT, registered ARTWORK remains an immutable producer
+Product. The NEEDLEPOINT definition owns stitch-specific quality
+policies, geometry/occupancy constraints and palette refinement.
+There is one canonical indexed grid per Realization; candidate grids,
+metrics and source samples are not alternative manufacturing authorities.
+All exports derive from the selected canonical grid. This model-specific
+contract does not prescribe new global engine Stages, scoring algorithms,
+profile names or a particular implementation dependency.
+
 ------------------------------------------------------------------------
 
 # 10. Logical Product References
