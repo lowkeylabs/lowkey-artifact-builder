@@ -400,3 +400,43 @@ and 90 × 202 with the same 14-color cap, then compare a second cap.
 No operator benchmark measurements, RED/GREEN or rendering results
 are claimed by this implementation delivery. The synthetic fixtures
 and full local comparison precede candidate selection in 11.3b.
+
+
+### 11.3b candidate and comparison record
+
+11.3a operator-reported tests, Pyright and Ruff GREEN at
+`2476677a95a767ffda008194b44ac7227d269e06` (test count not provided).
+The supplied Cuervo area-sampling diagnostic is a partial baseline:
+
+| Configuration or observation | Recorded value |
+| --- | --- |
+| Mesh, requested width | 18, 3.61 inches |
+| Lattice | 65 × 146 |
+| Requested cap / used colors | 6 / 6 |
+| Occupied / unstitched / occupancy mismatches | 7,036 / 2,454 / 0 |
+| Four-connected components / singleton / two-cell | 351 / 148 / 41 |
+| Eight-connected components / singleton / two-cell | 300 / 113 / 29 |
+| Mean / p95 CIE76 | 10.9707 / 30.3516 |
+
+These measurements motivate reducing mixed edge colors and subtle halos,
+but do not classify each singleton as noise. The candidate uses the
+existing NumPy and Pillow dependencies, conditional local similarity
+filtering and dominant local color evidence on half-stitch subcells.
+It does not perform OCR, delineate semantic objects, alter occupancy,
+or use a global denoising/contrast operation. High-contrast majority
+selection may preserve a half-stitch stroke that area averaging would
+turn gray; a narrower minority feature may still disappear. Ties are
+directional; visually assess both horizontal and vertical lettering.
+The exact thresholds and bounded kernel are versioned in DEFINITION.
+This is an experimental opt-in, not a claim of measured quality benefit.
+
+Compare area and edge-preserving for the same registered Product at
+18 mesh, 3.61 inches, cap six, then repeat both at cap fourteen. Keep
+both reports and PNGs before switching modes or use independent
+Realizations bound to the same producer. Record component metrics,
+mean/p95 CIE76 (always against the identical area reference), palette
+counts, occupancy parity and label/counter/halo crops. A sharper
+intentional stroke may increase CIE76; do not use this metric alone to
+promote or discard a candidate. Include the synthetic fixtures and
+other mesh sizes in the comparison. Candidate Cuervo values and
+manual legibility review are pending operator verification.

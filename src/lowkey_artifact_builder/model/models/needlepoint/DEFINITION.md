@@ -5,7 +5,7 @@
 Normative contract for CHANGEPLAN Phase 11. Initial specification from 11.1;
 11.2 implemented at `064e46d02e2faa1bcbddd3568ed7742025c978e8`. This
 revision defines the expanded 11.3 quality boundaries and preserves the
-implemented baseline. Quality diagnostics are delivered in 11.3a for operator verification.
+implemented baseline. Quality diagnostics were operator-verified in 11.3a. The optional 11.3b color sampling candidate is delivered for verification.
 Alternative processing, local thread palettes, OXS and preview remain
 planned capabilities, not claims of current implementation. Resolve candidate algorithm, profile, Product
 schema and parameter choices in this definition before corresponding RED.
@@ -162,8 +162,11 @@ Unstitched cells have RGBA (0,0,0,0); occupied cells have alpha 255 even
 when the contributing artwork had partial alpha. Fully opaque white is
 a stitch. A grid with no occupied cell is an error.
 
-Persist one provisional sample pixel per stitch in `samples.png` and
-sampling metadata; this intermediate is not the manufacturing PNG.
+Persist one provisional baseline sample pixel per stitch in `samples.png` and
+`sampling.json`; the chosen sampling policy is separately persisted in
+`selected.png` and `selected-sampling.json`. In area mode both pairs are
+byte-identical. Neither is the manufacturing PNG. Grid consumes the selected
+pair; Quality always consumes the original baseline pair.
 Bounds apply before renderer invocation and large allocations. Repeated
 builds of identical input and configuration must produce the same grid
 on the same supported dependency/renderer versions.
@@ -296,17 +299,39 @@ rules before corresponding RED; do not redesign the engine for NEEDLEPOINT.
 
 ### Preprocessing and sampling
 
-Evaluate local, alpha-aware edge-preserving color smoothing and
-simplification at a scale relative to the target stitch footprint.
-Distinguish coherent boundaries and narrow high-contrast features from
-subtle shadow/antialiasing variation. Avoid indiscriminate blurring,
-sharpening or quantization of alpha. Alternative color sampling may
-use dominant colors or local contrast evidence, provided occupancy,
-geometry, flat colors and the baseline mode remain intact. Candidate
-render resolution, kernels, distance/threshold rules and resource bounds
-are decisions for 11.3b based on measured comparisons, not prescribed
-defaults. No promise of reconstructing lettering that is not resolvable
-on the selected lattice.
+Parameter `needlepoint_sampling` accepts `"area"` (default;
+`area-alpha-srgb-v1`) or `"edge-preserving"`
+(`edge-preserving-subcell-v1`). Both preserve the baseline grid geometry,
+uniform registration, and exact binary occupancy of the original area
+sample. ARTWORK remains immutable. The candidate algorithm is:
+
+1. Compute alpha-weighted visible sRGB on a 2C × 2R half-stitch lattice
+   by exact raster integration or aggregation of the existing 4C × 4R
+   vector/hybrid render. The baseline is computed exactly as before.
+2. Smooth visible subcell colors by alpha-weighted 3 × 3 local filtering:
+   center weight four, orthogonal two, diagonal one. Include a neighbor
+   only if its RGB Euclidean distance is at most 24; never change alpha.
+3. Within each stitch, compare the four smoothed subcell colors. Each
+   visible subcell anchors a cluster of colors within distance 24.
+   If any visible pair differs by more than 48 and the best-supported
+   cluster covers at least half of the visible alpha, choose that
+   cluster's weighted mean. Otherwise use the smoothed weighted mean
+   of all visible subcells. Equal support uses first row-major anchor
+   (absolute tolerance 1e-12); this can cause directional tie bias.
+4. Round selected sRGB half-up; preserve the baseline alpha and canonical
+   transparent black. Do not restore below-threshold strokes, add matte,
+   or change page placement.
+
+The subcell lattice is bounded at one million cells (four times the
+existing grid cap); the vector/hybrid render limit is unchanged.
+No extra renderer pass or new dependency is required. The versioned
+sampling-policy string records these fixed rules. Sample mode changes
+rebuild Sample and descendants; color-limit changes only rebuild Grid
+and its descendants. Existing builds acquire the two new Products on
+their next applicable build. Neither stronger text legibility nor lower
+confetti is guaranteed; compare against the area baseline with identical
+mesh, width and color cap. No automatic profile selection, thread matching,
+or post-quantization cleanup is introduced here.
 
 ### Spatial color refinement
 
@@ -438,7 +463,7 @@ export dependency semantics.
 
 | ID | Stage | Dependencies / direct configuration | Products |
 | --- | --- | --- | --- |
-| 10 | `sample` | selected ARTWORK Product; mesh and width | `samples` (`samples.png`), `metadata` (`sampling.json`) |
+| 10 | `sample` | selected ARTWORK Product; mesh, width, sampling mode | `samples` (`samples.png`), `metadata` (`sampling.json`), `selected` (`selected.png`), `selected_metadata` (`selected-sampling.json`) |
 | 20 | `grid` | sample; color count; optional palette path and content (11.3c) | `grid` (`grid.json`) |
 | 30 | `png` | grid | `artifact` (`artifact.png`), format `png` |
 | 40 | `oxs` | grid (11.4) | `artifact` (`artifact.oxs`), format `oxs` |

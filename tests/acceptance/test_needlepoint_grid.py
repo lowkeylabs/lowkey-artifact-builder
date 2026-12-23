@@ -277,6 +277,7 @@ def test_incompatible_artwork_representation_is_rejected(tmp_path: Path) -> None
         {"needlepoint_width": 0.0},
         {"needlepoint_width": 1025.0},
         {"needlepoint_color_count": 0},
+        {"needlepoint_sampling": "unknown"},
     ],
 )
 def test_invalid_configuration_is_not_published(
@@ -422,6 +423,25 @@ def test_registered_svg_renders_to_common_grid(tmp_path: Path, representation: s
         assert image.getpixel((0, 1)) == (255, 0, 0, 255)
         assert image.getpixel((3, 1)) == (0, 0, 255, 255)
     assert source.read_text(encoding="utf-8") == svg
+    sample = model / "10-sample" / "samples.png"
+    baseline = sample.read_bytes()
+    _configure(
+        tmp_path,
+        source,
+        _realizations(width=4.0, role=representation, needlepoint_sampling="edge-preserving"),
+    )
+    _build(tmp_path)
+    candidate = _grid(model)
+    assert [[cell >= 0 for cell in row] for row in candidate["cells"]] == [
+        [cell >= 0 for cell in row] for row in grid["cells"]
+    ]
+    with Image.open(model / "30-png" / "artifact.png") as image:
+        assert image.getpixel((0, 1)) == (255, 0, 0, 255)
+        assert image.getpixel((3, 1)) == (0, 0, 255, 255)
+    assert candidate["source"] == grid["source"]
+    assert candidate["sampling"] == {**grid["sampling"], "policy": "edge-preserving-subcell-v1"}
+    assert sample.read_bytes() == baseline
+    assert source.read_text(encoding="utf-8") == svg
 
 
 def test_independent_realizations_reuse_one_registered_producer(tmp_path: Path) -> None:
@@ -566,3 +586,63 @@ def test_cli_selects_canonical_quality_without_png_publication(
     assert clean.exit_code == 0, clean.output
     assert not report.exists()
     assert (directory / "artifact.png").read_bytes() == source_bytes
+
+
+def test_edge_sampling_preserves_reference_and_incremental_boundaries(tmp_path: Path) -> None:
+    black = (0, 0, 0, 255)
+    white = (255, 255, 255, 255)
+    source = _image(tmp_path, (4, 2), [black, white, white, white] * 2)
+    _configure(tmp_path, source, _realizations(width=2.0, colors=2))
+    _build(tmp_path)
+    model = _model_dir(tmp_path)
+
+    def diagnostics() -> dict:
+        execute_artifact_build(
+            ARTIFACT, realization=REALIZATION, product="quality", project_root=tmp_path
+        )
+        return json.loads((model / "60-quality" / "quality.json").read_text(encoding="utf-8"))
+
+    area = diagnostics()
+    sample = model / "10-sample"
+    paths = [
+        sample / name
+        for name in ("samples.png", "sampling.json", "selected.png", "selected-sampling.json")
+    ]
+    reference = [p.read_bytes() for p in paths[:2]]
+    assert paths[2].read_bytes() == reference[0]
+    assert paths[3].read_bytes() == reference[1]
+    plan = create_artifact_build_plans(
+        ARTIFACT, realization=REALIZATION, product="png", project_root=tmp_path
+    )[0]
+    producer = plan.planned_product_dependencies[0].path
+    before = [(p.read_bytes(), p.stat().st_mtime_ns) for p in (source, producer)]
+    assert area["color_error"]["mean"] == 0
+    _configure(
+        tmp_path,
+        source,
+        _realizations(width=2.0, colors=2, needlepoint_sampling="edge-preserving"),
+    )
+    _build(tmp_path)
+    candidate = diagnostics()
+    assert [p.read_bytes() for p in paths[:2]] == reference
+    assert paths[2].read_bytes() != reference[0]
+    assert candidate["reference"] == area["reference"]
+    assert candidate["reference_sampling"] == area["reference_sampling"]
+    assert candidate["sampling"]["policy"] == "edge-preserving-subcell-v1"
+    assert candidate["occupancy"] == area["occupancy"]
+    assert candidate["color_error"]["mean"] > 0
+    with Image.open(model / "30-png" / "artifact.png") as image:
+        assert image.getpixel((0, 0)) == black
+        assert image.getpixel((1, 0)) == white
+    timestamps = [p.stat().st_mtime_ns for p in paths]
+    _build(tmp_path)
+    assert diagnostics() == candidate
+    assert [p.stat().st_mtime_ns for p in paths] == timestamps
+    _configure(
+        tmp_path,
+        source,
+        _realizations(width=2.0, colors=1, needlepoint_sampling="edge-preserving"),
+    )
+    assert diagnostics()["palette"]["used_count"] == 1
+    assert [p.stat().st_mtime_ns for p in paths] == timestamps
+    assert [(p.read_bytes(), p.stat().st_mtime_ns) for p in (source, producer)] == before

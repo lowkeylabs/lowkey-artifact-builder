@@ -48,10 +48,12 @@ MODEL = ModelSpec(
                     explicit_group="registered_artwork",
                 ),
             ),
-            parameters=("needlepoint_mesh", "needlepoint_width"),
+            parameters=("needlepoint_mesh", "needlepoint_width", "needlepoint_sampling"),
             products=(
                 ProductSpec(name="samples", path="samples.png"),
                 ProductSpec(name="metadata", path="sampling.json"),
+                ProductSpec(name="selected", path="selected.png"),
+                ProductSpec(name="selected_metadata", path="selected-sampling.json"),
             ),
         ),
         StageSpec(

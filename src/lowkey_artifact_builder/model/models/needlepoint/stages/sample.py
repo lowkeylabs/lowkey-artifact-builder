@@ -9,7 +9,7 @@ import hashlib
 import json
 import math
 import xml.etree.ElementTree as ET
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -21,7 +21,16 @@ from lowkey_artifact_builder.engine import StageContext
 from lowkey_artifact_builder.model.models.artwork.embedded_png import load_embedded_png
 from lowkey_artifact_builder.tools import inkscape
 
-from ..layout import MAX_SOURCE_PIXELS, SUPERSAMPLE, Layout, layout_for
+from ..layout import (
+    AREA_POLICY,
+    EDGE_POLICY,
+    MAX_SOURCE_PIXELS,
+    SUPERSAMPLE,
+    Layout,
+    layout_for,
+    sampling_mode,
+)
+from ..sampling import edge_preserving_colors
 
 _NS = "{http://www.w3.org/2000/svg}"
 _XLINK = "{http://www.w3.org/1999/xlink}href"
@@ -36,7 +45,6 @@ _GEOMETRY = {
     for name in ("svg", "g", "path", "rect", "circle", "ellipse", "line", "polygon", "polyline")
 }
 _ROLES = ("raster_svg", "vector_svg", "hybrid_svg")
-_POLICY = "area-alpha-srgb-v1"
 
 
 def registered_page(root: ET.Element) -> tuple[float, float, float, float]:
@@ -170,7 +178,7 @@ def _sample_rendered(image: Image.Image, layout: Layout) -> NDArray[np.uint8]:
     return _binary_rgba(cells.mean(axis=(1, 3)))
 
 
-def sample_raster(image: Image.Image, layout: Layout) -> NDArray[np.uint8]:
+def _weighted_raster(image: Image.Image, layout: Layout) -> NDArray[np.float64]:
     """Integrate piecewise-constant pixel footprints exactly by separable overlap.
 
     Process one target row at a time, accumulating vertical intersections in
@@ -214,7 +222,47 @@ def sample_raster(image: Image.Image, layout: Layout) -> NDArray[np.uint8]:
             cumulative[index] + fraction[:, None] * vertical_sum[np.minimum(index, width - 1)]
         )
         weighted[row] = np.diff(integrals, axis=0) * (sx * sy)
-    return _binary_rgba(weighted)
+    return weighted
+
+
+def sample_raster(image: Image.Image, layout: Layout) -> NDArray[np.uint8]:
+    """Retain the exact 11.2 area/alpha baseline."""
+    return _binary_rgba(_weighted_raster(image, layout))
+
+
+def sample_raster_pair(
+    image: Image.Image, layout: Layout, *, mode: str
+) -> tuple[NDArray[np.uint8], NDArray[np.uint8]]:
+    mode = sampling_mode(mode)
+    baseline = sample_raster(image, layout)
+    if mode == "area":
+        return baseline, baseline
+    sublayout = replace(
+        layout,
+        columns=2 * layout.columns,
+        rows=2 * layout.rows,
+        scale=2 * layout.scale,
+        offset_x=2 * layout.offset_x,
+        offset_y=2 * layout.offset_y,
+    )
+    return baseline, edge_preserving_colors(_weighted_raster(image, sublayout), baseline)
+
+
+def sample_rendered_pair(
+    image: Image.Image, layout: Layout, *, mode: str
+) -> tuple[NDArray[np.uint8], NDArray[np.uint8]]:
+    mode = sampling_mode(mode)
+    if mode == "area":
+        baseline = _sample_rendered(image, layout)
+        return baseline, baseline
+    data = _premultiply(image)
+    cells = data.reshape(layout.rows, SUPERSAMPLE, layout.columns, SUPERSAMPLE, 4)
+    baseline = _binary_rgba(cells.mean(axis=(1, 3)))
+    # Both candidates use the same registered 4x render. Aggregate 2x2
+    # rendered footprints into each half-stitch subcell.
+    half = data.reshape(2 * layout.rows, 2, 2 * layout.columns, 2, 4).mean(axis=(1, 3))
+    del cells, data
+    return baseline, edge_preserving_colors(half, baseline)
 
 
 def execute(context: StageContext) -> None:
@@ -232,6 +280,7 @@ def execute(context: StageContext) -> None:
         context.resolver("needlepoint_mesh"),
         context.resolver("needlepoint_width"),
     )
+    mode = sampling_mode(context.resolver("needlepoint_sampling"))
     renderer: str | None = None
     if role == "raster_svg":
         embedded = load_embedded_png(source)
@@ -241,16 +290,25 @@ def execute(context: StageContext) -> None:
             if image.width * image.height > MAX_SOURCE_PIXELS:
                 raise ValueError("Registered raster exceeds the Needlepoint source pixel limit.")
             with image.convert("RGBA") as rgba:
-                pixels = sample_raster(rgba, layout)
+                pixels, selected = sample_raster_pair(rgba, layout, mode=mode)
     else:
         try:
             rendered, renderer = _render(root, layout, hybrid=role == "hybrid_svg")
         except (inkscape.InkscapeError, OSError) as exc:
             raise ValueError(f"Cannot render registered Artwork for Needlepoint: {exc}") from exc
         with rendered:
-            pixels = _sample_rendered(rendered, layout)
+            pixels, selected = sample_rendered_pair(rendered, layout, mode=mode)
     if not np.any(pixels[..., 3]):
         raise ValueError("Needlepoint sampling produced no occupied stitch locations.")
+    sampling = {
+        "page": list(layout.page),
+        "scale": layout.scale,
+        "offset_x": layout.offset_x,
+        "offset_y": layout.offset_y,
+        "policy": AREA_POLICY,
+        "supersample": SUPERSAMPLE if renderer is not None else None,
+        "renderer": renderer,
+    }
     metadata = {
         "schema_version": 1,
         "columns": layout.columns,
@@ -262,15 +320,7 @@ def execute(context: StageContext) -> None:
             "representation": role.removesuffix("_svg"),
             "sha256": digest,
         },
-        "sampling": {
-            "page": list(layout.page),
-            "scale": layout.scale,
-            "offset_x": layout.offset_x,
-            "offset_y": layout.offset_y,
-            "policy": _POLICY,
-            "supersample": SUPERSAMPLE if renderer is not None else None,
-            "renderer": renderer,
-        },
+        "sampling": sampling,
     }
     output = context.output("samples")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -278,4 +328,17 @@ def execute(context: StageContext) -> None:
         image.save(output, format="PNG")
     context.output("metadata").write_text(
         json.dumps(metadata, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8"
+    )
+    with Image.fromarray(selected) as image:
+        image.save(context.output("selected"), format="PNG")
+    selected_metadata = {
+        **metadata,
+        "sampling": {
+            **sampling,
+            "policy": EDGE_POLICY if mode == "edge-preserving" else AREA_POLICY,
+        },
+    }
+    context.output("selected_metadata").write_text(
+        json.dumps(selected_metadata, indent=2, sort_keys=True, allow_nan=False) + "\n",
+        encoding="utf-8",
     )

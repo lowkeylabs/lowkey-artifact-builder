@@ -154,8 +154,10 @@ committed at `064e46d02e2faa1bcbddd3568ed7742025c978e8`; operator-reported
 **3,132 non-slow tests, Pyright and Ruff GREEN**. Development of 11.2 is
 closed. The operator approved expanding 11.3 to investigate stitchability
 and fine-detail retention as well as thread palettes. Slice 11.3a
-quality diagnostics and synthetic fixtures delivered for local
-RED/GREEN verification, based on `01346f368351c54b7bd289fc8eb83e2edbcf061b`.
+quality diagnostics and synthetic fixtures accepted at
+`2476677a95a767ffda008194b44ac7227d269e06`; operator-reported tests,
+Pyright and Ruff GREEN (test count not reported). Slice 11.3b is delivered
+for local verification; the optional candidate is not a new default.
 Outstanding slow and manual checks remain part of Phase 11 acceptance.
 
 ### Purpose
@@ -224,40 +226,27 @@ raster, vector and hybrid at two mesh sizes; verify source preservation,
 producer selection and incremental reuse. Do not claim those manual checks
 or external conversion benchmarks have already passed.
 
-### Slice 11.3a — Quality metrics and benchmark fixtures
+### Slice 11.3a — Quality metrics and benchmark fixtures (accepted)
 
-Implementation delivered for verification. Canonical `quality/report`
-(`60-quality/quality.json`) is explicitly requested via `--product quality`;
-it observes Sample and Grid, does not require/publish PNG, never edits
-the Grid and uses ordinary incremental execution. The exact metric schema
-is now specified in NEEDLEPOINT DEFINITION. Synthetic fixtures include
-component connectivity, alpha/white, letter/counter/shadow/intentional
-accent and smooth gradient at multiple target sizes and caps. Real
-operator comparison and remaining local verification are still required.
-
-- Establish the baseline using the unchanged 11.2 policy. Create small,
-  deterministic synthetic fixtures with isolated noise, diagonal strokes,
-  punctuation, narrow lettering/counters, near-color shadow fringes,
-  gradients, opaque white, transparent holes and asymmetric registration.
-  Add representative operator-supplied photo, architecture, pet, lettering,
-  sunset/hybrid and authored pixel-art cases where rights permit.
-- Define and test the diagnostic measures in NEEDLEPOINT DEFINITION and
-  the comparison protocol in TECHNICAL_STUDY. Measure connected color
-  components, isolated stitches, small islands, rare colors, boundaries,
-  perceptual error, protected feature retention and occupancy. Persist a
-  versioned quality diagnostic Product with grid/source/policy provenance
-  using ordinary Stage ownership; do not make diagnostics a required
-  predecessor of exact PNG or OXS. Do not edit the stitch grid.
-- Establish comparable baselines at fixed mesh/width/color limits; record
-  actual values, source identities, exact PNG parity and visual crops.
-  RED/VERIFY: exact known metric counts, alpha exclusion, diagonal
-  connectivity, zero/invalid cases, deterministic diagnostics,
-  independent selection/freshness and unchanged baseline manufacturing.
-  The exact diagnostic schema/selection contract is defined in
-  NEEDLEPOINT DEFINITION; automatic feature detection is not claimed.
-  Test explicit synthetic feature expectations and inspect operator crops.
+Development complete; independent quality Product, baseline reference,
+synthetic metric and feature fixtures committed and operator-verified.
+Cuervo baseline supplied by the operator: 18 mesh, 3.61 inches, 65 × 146,
+six occupied colors (cap six), 7,036 occupied / 2,454 unstitched, zero
+occupancy mismatches. Four-connected components: 351 (148 singleton,
+41 two-cell); eight-connected: 300 (113 singleton, 29 two-cell). Mean
+CIE76 10.9707, p95 30.3516. Full comparative matrix and manual feature
+retention are not yet established; see TECHNICAL_STUDY.
 
 ### Slice 11.3b — Edge-preserving preprocessing and spatial sampling
+
+Implementation delivered for local RED/GREEN verification. The opt-in
+`needlepoint_sampling = "edge-preserving"` candidate smooths near colors
+on a half-stitch lattice and selects supported high-contrast local colors.
+The default `"area"` is unchanged. Sample produces both the immutable
+baseline and the selected sample/metadata; Grid uses the selected pair,
+Quality compares against the baseline. No new dependencies or geometry
+changes. See the normative DEFINITION for the exact policy.
+
 
 - Compare stitch-scale-aware, alpha-safe edge-preserving smoothing and
   simplification before averaging. Investigate bilateral/guided or other
@@ -405,14 +394,13 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Verify Slice 11.3a
+## Next Action — Verify Slice 11.3b
 
-Install the coordinated source and tests. Run focused quality and needlepoint
-acceptance tests, applicable full non-slow and slow suites, Pyright and Ruff.
-Verify independent diagnostic/PNG selection, freshness, canonical paths,
-metric counts, provenance and unchanged conversion. Build the Cuervo cases
-at the documented mesh, widths and color caps and inspect lossless reports,
-samples and lettering crops; record actual baseline measurements before
-selecting preprocessing candidates in 11.3b. Keep outstanding 11.2 checks
-in the acceptance record. Do not introduce new defaults, dependencies or
-unverified empirical claims. After accepted 11.3a, reload HEAD for 11.3b.
+Install the coordinated source and tests. Verify focused sampling, quality
+and Needlepoint acceptance tests, applicable non-slow and slow suites,
+Pyright and Ruff. Compare the Cuervo baseline and edge-preserving candidate
+at the same mesh, width and cap (six and fourteen colors); retain the
+reports, selected and baseline PNGs, and enlarged lossless lettering crops.
+Record actual quality/complexity trade-offs and occupancy parity; no
+superiority/default change is claimed. Keep outstanding 11.2 acceptance
+checks. After accepted 11.3b, reload HEAD for 11.3c.

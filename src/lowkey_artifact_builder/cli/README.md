@@ -1481,6 +1481,32 @@ or viewer recompressions, when verifying the color cap. A higher mesh or
 width increases stitch resolution; a higher color cap cannot recover a
 feature already lost in sampling.
 
+### Needlepoint detail-preserving sampling
+
+The default is `needlepoint_sampling = "area"`. To try the optional
+half-stitch, edge-preserving color sampling candidate, add to the existing
+Needlepoint Realization table:
+
+```toml
+needlepoint_sampling = "edge-preserving"
+```
+
+Then build the PNG and diagnostics:
+
+```sh
+artifact build --realization needlepoint_default --product png
+artifact build --realization needlepoint_default --product quality
+```
+
+The baseline `10-sample/samples.png` remains unchanged; inspect
+`10-sample/selected.png` to see the candidate before palette reduction.
+The `selected-sampling.json` and Grid metadata record the chosen policy.
+Return to `"area"` for the original conversion. Mesh, dimensions and
+occupied stitch locations do not change. Save each comparison before
+switching modes or use separate Realizations bound to the same registered
+ARTWORK. Compare at identical width, mesh and color limit; stronger
+contrast is not guaranteed to improve every image.
+
 ### Needlepoint quality diagnostics
 
 Request a diagnostic independently of exact PNG:
@@ -1504,7 +1530,7 @@ The report makes no automatic legibility judgement and does not edit any
 cell. For comparison, keep the registered source, mesh, width and palette
 constraints fixed; use lossless PNGs or enlarged nearest-neighbor viewing.
 
-Optional preprocessing and spatial refinement, thread palette mapping,
+Further preprocessing and spatial refinement, thread palette mapping,
 processing profiles, OXS and enlarged sharing preview are still planned.
 No change to conversion defaults is implied by the diagnostic. Do not use the
 PNG viewer's assumed DPI for physical canvas calibration.

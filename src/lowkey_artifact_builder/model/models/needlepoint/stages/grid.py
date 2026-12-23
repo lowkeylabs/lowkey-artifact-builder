@@ -19,7 +19,15 @@ from PIL import Image
 from lowkey_artifact_builder.engine import StageContext
 from lowkey_artifact_builder.model import ProductRef
 
-from ..layout import SUPERSAMPLE, Layout, color_limit, layout_for, validate_dimensions
+from ..layout import (
+    AREA_POLICY,
+    EDGE_POLICY,
+    SUPERSAMPLE,
+    Layout,
+    color_limit,
+    layout_for,
+    validate_dimensions,
+)
 
 _RGB = re.compile(r"[0-9A-F]{6}")
 _DIGEST = re.compile(r"[0-9a-f]{64}")
@@ -70,7 +78,7 @@ def validate_sampling(document: dict[str, Any]) -> Layout:
             or not math.isclose(value, expected, rel_tol=1e-12, abs_tol=1e-12)
         ):
             raise ValueError("Invalid Needlepoint uniform placement metadata.")
-    if sampling.get("policy") != "area-alpha-srgb-v1":
+    if sampling.get("policy") not in (AREA_POLICY, EDGE_POLICY):
         raise ValueError("Unsupported Needlepoint sampling policy.")
     identities = ("artifact", "model", "realization", "stage", "product")
     if any(not isinstance(source.get(name), str) for name in identities):
@@ -193,10 +201,10 @@ def validate_grid(document: dict[str, Any]) -> Layout:
 
 
 def execute(context: StageContext) -> None:
-    metadata = read_document(context.input("sample.metadata"))
+    metadata = read_document(context.input("sample.selected_metadata"))
     layout = validate_sampling(metadata)
     limit = color_limit(context.resolver("needlepoint_color_count"))
-    with Image.open(context.input("sample.samples")) as image:
+    with Image.open(context.input("sample.selected")) as image:
         if (
             image.format != "PNG"
             or image.mode != "RGBA"

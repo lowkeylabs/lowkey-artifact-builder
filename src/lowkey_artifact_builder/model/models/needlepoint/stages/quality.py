@@ -19,6 +19,7 @@ from PIL import Image
 from lowkey_artifact_builder.engine import StageContext
 from lowkey_artifact_builder.model import ProductRef
 
+from ..layout import AREA_POLICY
 from .grid import read_document, validate_grid, validate_sampling
 
 _METRIC_VERSION = "stitch-quality-v1"
@@ -137,6 +138,8 @@ def measure_quality(
     """Measure compatible grids; compare only jointly occupied cells for color error."""
     layout = validate_grid(document)
     reference_layout = validate_sampling(reference)
+    if reference["sampling"]["policy"] != AREA_POLICY:
+        raise ValueError("Needlepoint quality requires the unchanged area-sampled reference.")
     if layout != reference_layout or document["source"] != reference["source"]:
         raise ValueError("Needlepoint quality reference has incompatible source or registration.")
     if samples.dtype != np.uint8 or samples.shape != (layout.rows, layout.columns, 4):

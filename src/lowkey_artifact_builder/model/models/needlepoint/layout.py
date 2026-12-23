@@ -13,6 +13,14 @@ MAX_DIMENSION = 1024
 MAX_CELLS = 250_000
 MAX_SOURCE_PIXELS = 64_000_000
 SUPERSAMPLE = 4
+AREA_POLICY = "area-alpha-srgb-v1"
+EDGE_POLICY = "edge-preserving-subcell-v1"
+
+
+def sampling_mode(value: object) -> str:
+    if not isinstance(value, str) or value not in ("area", "edge-preserving"):
+        raise ValueError("needlepoint_sampling must be 'area' or 'edge-preserving'.")
+    return value
 
 
 def mesh_value(value: object) -> int:
