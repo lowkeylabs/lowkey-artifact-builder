@@ -1507,6 +1507,41 @@ switching modes or use separate Realizations bound to the same registered
 ARTWORK. Compare at identical width, mesh and color limit; stronger
 contrast is not guaranteed to improve every image.
 
+### Optional local thread palette
+
+Place an authorized local JSON file, for example `threads.json`, in the
+Artifact directory. This synthetic example is only a format illustration,
+not manufacturer data:
+
+```json
+{
+  "schema_version": 1,
+  "brand": "Example (synthetic)",
+  "version": "1",
+  "provenance": "Authored demonstration colors",
+  "colors": [
+    {"code": "001", "name": "Dark red", "rgb": "A02030"},
+    {"code": "002", "name": "Gold", "rgb": "D0A030"}
+  ]
+}
+```
+
+Add to the existing Needlepoint Realization:
+
+```toml
+needlepoint_palette = "threads.json"
+```
+
+The configured color cap still applies. The Grid maps reduced colors to
+nearest available threads using CIE76, merges repeated assignments, and
+records exact thread codes, names, display RGB and the palette identity
+and content digest. The PNG depicts the canonical assigned RGB colors;
+the code and name remain in Grid JSON and the optional quality report.
+Editing the file rebuilds Grid and descendants without resampling the
+registered ARTWORK. Missing or malformed configured files fail; the
+builder never fetches a commercial palette. Set `needlepoint_palette = ""`
+to return to unrestricted RGB.
+
 ### Needlepoint quality diagnostics
 
 Request a diagnostic independently of exact PNG:
@@ -1530,8 +1565,8 @@ The report makes no automatic legibility judgement and does not edit any
 cell. For comparison, keep the registered source, mesh, width and palette
 constraints fixed; use lossless PNGs or enlarged nearest-neighbor viewing.
 
-Further preprocessing and spatial refinement, thread palette mapping,
-processing profiles, OXS and enlarged sharing preview are still planned.
+Further preprocessing and spatial refinement, processing profiles, OXS
+and enlarged sharing preview are still planned.
 No change to conversion defaults is implied by the diagnostic. Do not use the
 PNG viewer's assumed DPI for physical canvas calibration.
 

@@ -5,7 +5,7 @@
 Normative contract for CHANGEPLAN Phase 11. Initial specification from 11.1;
 11.2 implemented at `064e46d02e2faa1bcbddd3568ed7742025c978e8`. This
 revision defines the expanded 11.3 quality boundaries and preserves the
-implemented baseline. Quality diagnostics were operator-verified in 11.3a. The optional 11.3b color sampling candidate is delivered for verification.
+implemented baseline. Quality diagnostics and optional edge-preserving sampling were operator-verified in 11.3a/b. Local thread mapping is delivered in 11.3c for verification.
 Alternative processing, local thread palettes, OXS and preview remain
 planned capabilities, not claims of current implementation. Resolve candidate algorithm, profile, Product
 schema and parameter choices in this definition before corresponding RED.
@@ -73,7 +73,8 @@ Processing responsibilities and profiles below.
 | `needlepoint_mesh` | integer | 18 | 1–100 nominal stitch locations per inch, same in both directions |
 | `needlepoint_width` | finite real | 5.0 | Requested horizontal design extent in **inches**, strictly positive |
 | `needlepoint_color_count` | integer | 12 | Upper bound on distinct stitched colors, 1–256; not a demand to invent colors |
-| `needlepoint_palette` | string | "" | Empty for unrestricted RGB; otherwise Artifact-relative local JSON palette path (planned in 11.3c) |
+| `needlepoint_sampling` | string | "area" | Area baseline or opt-in "edge-preserving" |
+| `needlepoint_palette` | string | "" | Empty for unrestricted RGB; otherwise Artifact-relative local JSON palette path |
 
 Reject Boolean numeric values, invalid/nonfinite numbers, unsupported
 parameters, and sizes outside the bounds below. Use normal resolution and
@@ -215,8 +216,14 @@ values.
 The optional palette file is UTF-8 JSON, a regular local Artifact-relative
 file under normal managed path and realization input rules (no implicit
 download, external URLs, symlink escape or global mutable palette).
-Declare it as an optional, Realization-scoped file input of Grid and
-fingerprint its bytes. A configured path that does not exist fails.
+Grid declares the optional, Realization-scoped `thread_palette` file input
+using `needlepoint_palette`; normal input planning materializes it under
+the consuming Realization as `thread-palette.json` and fingerprints the
+source bytes. The authored file must not be the generated materialized
+copy. A configured missing or nonregular file fails. Require a local
+relative .json path; reject traversal, absolute paths and URLs. Flat
+Artifact ownership rejects symlinks; legacy workspace path resolution
+continues to follow existing engine rules.
 Default empty means unrestricted palette and no file required.
 
 Version 1 has these fields:
@@ -237,7 +244,8 @@ Version 1 has these fields:
 Require nonempty brand/version/provenance, a nonempty color list with at
 most 4096 entries, unique nonblank case-sensitive thread codes, nonblank
 names and six-digit RGB hexadecimal strings (normalize to uppercase).
-Reject malformed types, duplicate codes or missing fields. Duplicate
+Reject malformed types, duplicate codes, duplicate JSON fields, unknown
+fields or missing fields; the UTF-8 file is bounded at 4 MiB. Duplicate
 display RGB across different codes is permitted; it does not imply
 different colors need be chosen. The operator supplies authorized data
 and identifies its source/license in provenance. LAB does not certify
@@ -252,7 +260,13 @@ distance choose the lexicographically first exact code; compare in
 float64 with absolute squared-distance tolerance 1e-12 for ties.
 Merge multiple centers mapped to the same code; remove unused entries,
 sort final palette by exact code and remap assigned cells. Thread
-palette identity records brand, version, provenance and file digest.
+palette identity records `mode = "thread"`, `brand`, `version`,
+`provenance`, lowercase hex `sha256` of the exact file bytes, and
+`matching = "cie76-nearest-code-v1"`. Unrestricted mode retains exactly
+`{"mode": "rgb"}`. Both modes remain schema version 1. Validation of a
+persisted Grid requires thread code order and unique identities, nonblank
+names, canonical RGB and provenance; exports need no access to the
+authored palette to interpret an already validated Grid.
 Codes are strings (keep leading zeros), and display RGB comes from the
 selected thread. Actual counts and cap apply after merging. No dithering
 or deletion of isolated stitches in this baseline mapping operation. This is a baseline perceptual mapping
@@ -406,7 +420,7 @@ Top-level fields and meanings:
 | `source`, `sampling`, `reference_sampling` | Grid and baseline Sample's registered source/placement/policy metadata |
 | `grid` | Logical identity (Artifact, Model, Realization, Stage, Product) and SHA-256 of consumed Grid JSON |
 | `reference.samples`, `reference.metadata` | Logical identities and SHA-256 of consumed Sample PNG and metadata JSON |
-| `color_policy`, `color_count_limit`, `palette_source` | Baseline occupied-RGB MEDIANCUT/no-dither policy, configured cap and Grid palette provenance |
+| `color_policy`, `color_count_limit`, `palette_source` | Baseline occupied-RGB MEDIANCUT/no-dither policy or `occupied-rgb-mediancut-no-dither-cie76-thread-v1`, configured cap and Grid palette provenance |
 | `occupancy` | Total, occupied, unstitched, reference_occupied, mismatch_count (exclusive-or of masks) |
 | `palette` | Used_count, unused_count (always zero for a valid Grid), rare_max_stitches (2), rare_indices and canonical entries plus fraction of occupied cells |
 | `components.4`, `components.8` | Component_count, mean_component_size, size_distribution (ascending size/count pairs), singleton_components, singleton_cell_fraction, two_cell_components, two_cell_fraction, and by_palette (canonical index order with count and distribution) |
@@ -464,7 +478,7 @@ export dependency semantics.
 | ID | Stage | Dependencies / direct configuration | Products |
 | --- | --- | --- | --- |
 | 10 | `sample` | selected ARTWORK Product; mesh, width, sampling mode | `samples` (`samples.png`), `metadata` (`sampling.json`), `selected` (`selected.png`), `selected_metadata` (`selected-sampling.json`) |
-| 20 | `grid` | sample; color count; optional palette path and content (11.3c) | `grid` (`grid.json`) |
+| 20 | `grid` | sample; color count; optional palette path and content | `grid` (`grid.json`) |
 | 30 | `png` | grid | `artifact` (`artifact.png`), format `png` |
 | 40 | `oxs` | grid (11.4) | `artifact` (`artifact.oxs`), format `oxs` |
 | 50 | `preview` | grid (11.4) | `preview` (`preview.png`), selection `preview` |

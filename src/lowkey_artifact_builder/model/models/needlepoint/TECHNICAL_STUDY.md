@@ -440,3 +440,68 @@ intentional stroke may increase CIE76; do not use this metric alone to
 promote or discard a candidate. Include the synthetic fixtures and
 other mesh sizes in the comparison. Candidate Cuervo values and
 manual legibility review are pending operator verification.
+
+
+### 11.3b operator comparison record
+
+Accepted at `086f91649c8d2600406758dd79cb9bee5e1a3c63` with 3,155
+non-slow tests, Pyright and Ruff GREEN. The same Cuervo lattice, mesh,
+width and six-color cap yielded:
+
+| Metric | Area | Edge-preserving |
+| --- | ---: | ---: |
+| Occupied stitches | 7036 | 7036 |
+| Unstitched | 2454 | 2454 |
+| Occupancy mismatches | 0 | 0 |
+| Four-connected components | 351 | 443 |
+| Four-connected singleton components | 148 | 191 |
+| Four-connected two-cell components | 41 | 66 |
+| Eight-connected components | 300 | 362 |
+| Eight-connected singleton components | 113 | 131 |
+| Eight-connected two-cell components | 29 | 60 |
+| Mean CIE76 | 10.9707 | 12.2022 |
+| p95 CIE76 | 30.3516 | 33.9323 |
+
+The operator supplied the 14-color area and edge-preserving image outputs,
+but no corresponding quality reports. The six-color candidate introduces
+additional fragmentation and color error, not necessarily less visual
+detail; retain area as default. Compare protected lettering and actual
+stitch burden during spatial refinement and profile evaluation.
+
+### 11.3c — local thread color matching and metric comparison
+
+Use the existing occupied-only MEDIANCUT centers and map at most 256
+unique centers to at most 4096 authorized local palette entries. Each
+center is matched against all palette colors with float64 CIE76; the
+per-center loop bounds temporary allocation by palette size. Code order
+breaks ties, and counts are recomputed after merging. Shared Lab
+conversion is also used for the unchanged CIE76 quality metric.
+No commercial data or extra runtime dependency is shipped.
+
+A reproducible synthetic comparison on the neutral Lab axis illustrates
+why the choice of metric can change assignments. For neutral colors
+(a*=b*=0), CIE76 is absolute lightness difference; with unit parametric
+weights, CIEDE2000 additionally scales it by the lightness weighting
+function. Using Sharma, Wu and Dalal (2005), equations 18 and 22,
+[implementation notes](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/ciede2000noteCRNA.pdf),
+let z = (mean lightness - 50)^2, and compute CIEDE2000 =
+absolute lightness difference / (1 + 0.015 z / sqrt(20 + z)).
+The following values are analytical examples, not measured thread data:
+
+| Target L* | Candidate L* | CIE76 | CIEDE2000 |
+| ---: | ---: | ---: | ---: |
+| 20 | 9.7 | 10.3 | 6.7628 |
+| 20 | 30 | 10.0 | 7.3039 |
+| 50 | 40 | 10.0 | 9.4706 |
+| 50 | 60 | 10.0 | 9.4706 |
+| 80 | 70 | 10.0 | 7.3039 |
+| 80 | 90.3 | 10.3 | 6.7628 |
+
+The metrics disagree on nearest choice for the dark and light examples,
+while both tie at the midpoint. This is not evidence that one produces
+better stitched artwork. CIE76 remains the normative baseline; a
+complete CIEDE2000 implementation or default change would require
+separate tests against published reference pairs, representative
+authorized palette colors, visual comparison and a versioned policy.
+Physical thread color and display RGB are not interchangeable calibrated
+measurements.

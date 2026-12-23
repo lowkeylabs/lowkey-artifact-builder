@@ -43,9 +43,7 @@ def test_flat_color_and_hidden_rgb_are_preserved(mesh: int) -> None:
         image.paste((255, 255, 255, 0), (2, 0, 4, 2))
         baseline, selected = sample_raster_pair(image, layout, mode="edge-preserving")
         image.paste((255, 0, 255, 0), (2, 0, 4, 2))
-        other_baseline, other_selected = sample_raster_pair(
-            image, layout, mode="edge-preserving"
-        )
+        other_baseline, other_selected = sample_raster_pair(image, layout, mode="edge-preserving")
     assert baseline.tolist() == [[[40, 80, 120, 255], [0, 0, 0, 0]]]
     np.testing.assert_array_equal(selected, baseline)
     np.testing.assert_array_equal(other_baseline, baseline)

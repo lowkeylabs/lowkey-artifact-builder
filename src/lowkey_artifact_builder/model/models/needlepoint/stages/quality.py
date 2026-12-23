@@ -19,36 +19,13 @@ from PIL import Image
 from lowkey_artifact_builder.engine import StageContext
 from lowkey_artifact_builder.model import ProductRef
 
+from ..color import rgb_to_lab
 from ..layout import AREA_POLICY
+from ..thread_palette import THREAD_COLOR_POLICY
 from .grid import read_document, validate_grid, validate_sampling
 
 _METRIC_VERSION = "stitch-quality-v1"
 _RARE_MAX = 2
-
-
-def rgb_to_lab(rgb: NDArray[np.uint8]) -> NDArray[np.float64]:
-    """Convert sRGB to CIE Lab, D65 white and 2-degree observer, in float64."""
-    encoded = rgb.astype(np.float64) / 255.0
-    linear = np.where(encoded <= 0.04045, encoded / 12.92, ((encoded + 0.055) / 1.055) ** 2.4)
-    matrix = np.array(
-        [
-            [0.4124564, 0.3575761, 0.1804375],
-            [0.2126729, 0.7151522, 0.0721750],
-            [0.0193339, 0.1191920, 0.9503041],
-        ],
-        dtype=np.float64,
-    )
-    xyz = (linear @ matrix.T) / np.array([0.95047, 1.0, 1.08883], dtype=np.float64)
-    delta = 6.0 / 29.0
-    f = np.where(xyz > delta**3, np.cbrt(xyz), xyz / (3.0 * delta**2) + 4.0 / 29.0)
-    return np.stack(
-        (
-            116.0 * f[..., 1] - 16.0,
-            500.0 * (f[..., 0] - f[..., 1]),
-            200.0 * (f[..., 1] - f[..., 2]),
-        ),
-        axis=-1,
-    )
 
 
 def _fraction(numerator: int, denominator: int) -> float | None:
@@ -178,7 +155,11 @@ def measure_quality(
         "source": document["source"],
         "sampling": document["sampling"],
         "reference_sampling": reference["sampling"],
-        "color_policy": "occupied-rgb-mediancut-no-dither-v1",
+        "color_policy": (
+            THREAD_COLOR_POLICY
+            if document["palette_source"]["mode"] == "thread"
+            else "occupied-rgb-mediancut-no-dither-v1"
+        ),
         "color_count_limit": document["color_count_limit"],
         "palette_source": document["palette_source"],
         "occupancy": {

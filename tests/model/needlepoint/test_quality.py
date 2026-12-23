@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -14,11 +16,13 @@ from PIL import Image
 
 from lowkey_artifact_builder.model.models.needlepoint.layout import layout_for
 from lowkey_artifact_builder.model.models.needlepoint.stages.grid import build_grid
+from lowkey_artifact_builder.model.models.needlepoint.stages.png import grid_pixels
 from lowkey_artifact_builder.model.models.needlepoint.stages.quality import (
     measure_quality,
     rgb_to_lab,
 )
 from lowkey_artifact_builder.model.models.needlepoint.stages.sample import sample_raster
+from lowkey_artifact_builder.model.models.needlepoint.thread_palette import load_thread_palette
 
 
 def _metadata(
@@ -191,3 +195,56 @@ def test_gradient_benchmark_produces_comparable_baseline_metrics(mesh: int, cap:
     assert 0 < report["color_error"]["mean"]
     assert report["boundaries"]["occupied_unstitched_edges"] == 16 * mesh
     assert report == measure_quality(grid, metadata, samples)
+
+
+def test_thread_mapping_merges_centers_and_exports_code_order(tmp_path: Path) -> None:
+    path = tmp_path / "thread.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "brand": "Synthetic",
+                "version": "1",
+                "provenance": "Authored test palette",
+                "colors": [
+                    {"code": "001", "name": "White", "rgb": "FFFFFF"},
+                    {"code": "002", "name": "Dark", "rgb": "000000"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    colors = {**_COLORS, "d": (5, 5, 5, 255)}
+    samples = _pixels(["bd.w"], colors)
+    metadata = _metadata(4, 1)
+    baseline = build_grid(samples, metadata, 3)
+    assert baseline["palette_source"] == {"mode": "rgb"}
+    assert len(baseline["palette"]) == 3
+    thread_palette = load_thread_palette(path)
+    limited = build_grid(samples, metadata, 1, thread_palette=thread_palette)
+    assert len(limited["palette"]) == 1
+    assert limited["cells"] == [[0, 0, -1, 0]]
+    grid = build_grid(samples, metadata, 3, thread_palette=thread_palette)
+    assert grid["palette"] == [
+        {"index": 0, "rgb": "FFFFFF", "count": 1, "code": "001", "name": "White"},
+        {"index": 1, "rgb": "000000", "count": 2, "code": "002", "name": "Dark"},
+    ]
+    assert grid["cells"] == [[1, 1, -1, 0]]
+    assert grid_pixels(grid).tolist() == [
+        [[0, 0, 0, 255], [0, 0, 0, 255], [0, 0, 0, 0], [255, 255, 255, 255]]
+    ]
+    report = measure_quality(grid, metadata, samples)
+    assert report["palette_source"] == grid["palette_source"]
+    assert report["color_policy"] == "occupied-rgb-mediancut-no-dither-cie76-thread-v1"
+    assert report["occupancy"]["mismatch_count"] == 0
+    assert report["palette"]["used_count"] == 2
+    assert report["palette"]["entries"][0]["code"] == "001"
+    invalid_source = {
+        **grid,
+        "palette_source": {**grid["palette_source"], "sha256": "invalid"},
+    }
+    with pytest.raises(ValueError, match="palette digest"):
+        grid_pixels(invalid_source)
+    grid["palette"][1]["code"] = "001"
+    with pytest.raises(ValueError, match="palette.*order"):
+        grid_pixels(grid)

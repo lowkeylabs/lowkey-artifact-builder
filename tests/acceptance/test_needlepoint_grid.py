@@ -646,3 +646,109 @@ def test_edge_sampling_preserves_reference_and_incremental_boundaries(tmp_path: 
     assert diagnostics()["palette"]["used_count"] == 1
     assert [p.stat().st_mtime_ns for p in paths] == timestamps
     assert [(p.read_bytes(), p.stat().st_mtime_ns) for p in (source, producer)] == before
+
+
+def _palette_json(rgb: str = "000000") -> str:
+    return json.dumps(
+        {
+            "schema_version": 1,
+            "brand": "Synthetic",
+            "version": "1",
+            "provenance": "Authored local testing data",
+            "colors": [{"code": "001", "name": "Thread", "rgb": rgb}],
+        }
+    )
+
+
+def test_palette_changes_invalidate_grid_not_sample_or_other_realization(tmp_path: Path) -> None:
+    source = _image(tmp_path, (3, 1), [(10, 10, 10, 255), (0, 0, 0, 0), (45, 45, 45, 255)])
+    palette = tmp_path / "palette.json"
+    palette.write_text(_palette_json(), encoding="utf-8")
+    realizations = _realizations(needlepoint_palette="palette.json", colors=2)
+    realizations["unrestricted"] = _realizations(colors=2)[REALIZATION]
+    _configure(tmp_path, source, realizations)
+    _build(tmp_path, realization="unrestricted")
+    other = _model_dir(tmp_path, "unrestricted") / "20-grid" / "grid.json"
+    prior_other = other.read_bytes(), other.stat().st_mtime_ns
+    _build(tmp_path)
+    model = _model_dir(tmp_path)
+    assert _grid(model)["palette"] == [
+        {"index": 0, "rgb": "000000", "count": 2, "code": "001", "name": "Thread"}
+    ]
+
+    def report() -> dict:
+        execute_artifact_build(
+            ARTIFACT, realization=REALIZATION, product="quality", project_root=tmp_path
+        )
+        return json.loads((model / "60-quality" / "quality.json").read_text(encoding="utf-8"))
+
+    original_report = report()
+    sample = model / "10-sample" / "selected.png"
+    plan = create_artifact_build_plans(
+        ARTIFACT, realization=REALIZATION, product="png", project_root=tmp_path
+    )[0]
+    producer = plan.planned_product_dependencies[0].path
+    upstream = [(p.read_bytes(), p.stat().st_mtime_ns) for p in (source, producer, sample)]
+    palette.write_text(_palette_json("F0F0F0"), encoding="utf-8")
+    _build(tmp_path)
+    updated = report()
+    assert updated["palette_source"]["sha256"] != original_report["palette_source"]["sha256"]
+    assert updated["occupancy"] == original_report["occupancy"]
+    assert updated["reference"] == original_report["reference"]
+    with Image.open(model / "30-png" / "artifact.png") as image:
+        assert image.getpixel((0, 0)) == (240, 240, 240, 255)
+        assert image.getpixel((1, 0)) == (0, 0, 0, 0)
+    assert [(p.read_bytes(), p.stat().st_mtime_ns) for p in (source, producer, sample)] == upstream
+    assert (other.read_bytes(), other.stat().st_mtime_ns) == prior_other
+    grid_path = model / "20-grid" / "grid.json"
+    timestamp = grid_path.stat().st_mtime_ns
+    _build(tmp_path)
+    assert report() == updated
+    assert grid_path.stat().st_mtime_ns == timestamp
+    _configure(tmp_path, source, _realizations(colors=2))
+    _build(tmp_path)
+    assert _grid(model)["palette_source"] == {"mode": "rgb"}
+    assert (sample.read_bytes(), sample.stat().st_mtime_ns) == upstream[-1]
+
+
+@pytest.mark.parametrize("case", ["valid", "missing", "malformed", "escape", "symlink"])
+def test_flat_artifact_local_thread_palette(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str
+) -> None:
+    with BytesIO() as buffer:
+        with Image.new("RGBA", (3, 1), (100, 60, 30, 255)) as image:
+            image.save(buffer, format="PNG")
+        source_bytes = buffer.getvalue()
+    directory = tmp_path / ARTIFACT
+    _flat_artifact(directory, source_bytes)
+    palette = directory / "palette.json"
+    outside = tmp_path / "outside.json"
+    outside.write_text(_palette_json(), encoding="utf-8")
+    if case in ("valid", "malformed"):
+        palette.write_text(_palette_json() if case == "valid" else "invalid", encoding="utf-8")
+    elif case == "symlink":
+        palette.symlink_to(outside)
+    relative = "../outside.json" if case == "escape" else "palette.json"
+    (directory / "artifact.toml").write_text(
+        'source = "artifact.png"\noriginal = "originals/customer.png"\n'
+        '[realizations.registered]\nvariant = "artwork.raster"\n'
+        '[realizations.needlepoint_default]\nvariant = "needlepoint.default"\n'
+        "needlepoint_width = 3\nneedlepoint_mesh = 1\n"
+        f'needlepoint_palette = "{relative}"\n'
+        "[realizations.needlepoint_default.product_dependencies.raster_svg]\n"
+        'artifact = "design"\nrealization = "registered"\n',
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(directory)
+    result = CliRunner().invoke(cli, ["build", "--realization", REALIZATION, "--product", "png"])
+    published = directory / f"{REALIZATION}.png"
+    if case == "valid":
+        assert result.exit_code == 0, result.output
+        with Image.open(published) as image:
+            assert image.getpixel((0, 0)) == (0, 0, 0, 255)
+        assert palette.read_text(encoding="utf-8") == _palette_json()
+    else:
+        assert result.exit_code != 0
+        assert not published.exists()
+    assert outside.read_text(encoding="utf-8") == _palette_json()
+    assert (directory / "artifact.png").read_bytes() == source_bytes

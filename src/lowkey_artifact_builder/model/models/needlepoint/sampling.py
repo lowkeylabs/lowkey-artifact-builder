@@ -80,23 +80,18 @@ def edge_preserving_colors(
     for anchor in range(4):
         distance = np.sum((colors - colors[:, :, anchor, None, :]) ** 2, axis=-1)
         visible = weights[:, :, anchor] > 0
-        high_contrast |= visible & np.any(
-            (distance > _CONTRAST_SQUARED) & (weights > 0), axis=2
-        )
+        high_contrast |= visible & np.any((distance > _CONTRAST_SQUARED) & (weights > 0), axis=2)
         cluster = weights * (distance <= _SIMILARITY_SQUARED)
         support = cluster.sum(axis=2)
         better = visible & (support > best_support + 1e-12)
         if np.any(better):
             best_support[better] = support[better]
-            best_color[better] = (
-                (colors[better] * cluster[better][..., None]).sum(axis=1)
-                / support[better][..., None]
-            )
+            best_color[better] = (colors[better] * cluster[better][..., None]).sum(
+                axis=1
+            ) / support[better][..., None]
     use_cluster = high_contrast & (best_support >= 0.5 * total - 1e-12)
     mean[use_cluster] = best_color[use_cluster]
     result = baseline.copy()
     occupied = baseline[..., 3] == 255
-    result[..., :3][occupied] = np.floor(
-        np.clip(mean[occupied], 0, 255) + 0.5
-    ).astype(np.uint8)
+    result[..., :3][occupied] = np.floor(np.clip(mean[occupied], 0, 255) + 0.5).astype(np.uint8)
     return result

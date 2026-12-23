@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from lowkey_artifact_builder.model.registry import ModelRegistry
 from lowkey_artifact_builder.model.specs import (
+    InputSpec,
     ModelSpec,
     ProductDependencySpec,
     ProductSpec,
@@ -61,6 +62,16 @@ MODEL = ModelSpec(
             name="grid",
             description="Assign a stable color palette to occupied stitch locations.",
             dependencies=("sample",),
+            inputs=(
+                InputSpec(
+                    name="thread_palette",
+                    parameter="needlepoint_palette",
+                    path="thread-palette.json",
+                    description="Optional authorized local thread palette.",
+                    optional=True,
+                    realization_scoped=True,
+                ),
+            ),
             parameters=("needlepoint_color_count",),
             products=(ProductSpec(name="grid", path="grid.json"),),
         ),

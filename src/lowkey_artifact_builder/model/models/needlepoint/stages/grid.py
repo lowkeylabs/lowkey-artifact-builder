@@ -28,6 +28,7 @@ from ..layout import (
     layout_for,
     validate_dimensions,
 )
+from ..thread_palette import ThreadPalette, load_thread_palette, validate_palette_source
 
 _RGB = re.compile(r"[0-9A-F]{6}")
 _DIGEST = re.compile(r"[0-9a-f]{64}")
@@ -114,8 +115,14 @@ def validate_sampling(document: dict[str, Any]) -> Layout:
     return layout
 
 
-def build_grid(samples: NDArray[np.uint8], metadata: dict[str, Any], limit: int) -> dict[str, Any]:
-    """Quantize only occupied cells and persist sorted indexed RGB assignments."""
+def build_grid(
+    samples: NDArray[np.uint8],
+    metadata: dict[str, Any],
+    limit: int,
+    *,
+    thread_palette: ThreadPalette | None = None,
+) -> dict[str, Any]:
+    """Quantize occupied cells, optionally map to threads, and persist indexed assignments."""
     layout = validate_sampling(metadata)
     limit = color_limit(limit)
     if samples.dtype != np.uint8 or samples.shape != (layout.rows, layout.columns, 4):
@@ -139,18 +146,38 @@ def build_grid(samples: NDArray[np.uint8], metadata: dict[str, Any], limit: int)
                     rgb = np.asarray(mapped, dtype=np.uint8).reshape(-1, 3).copy()
 
     colors = [bytes(pixel).hex().upper() for pixel in rgb]
-    counts = Counter(colors)
-    palette = [
-        {"index": index, "rgb": color, "count": counts[color]}
-        for index, color in enumerate(sorted(counts))
-    ]
-    indices = {entry["rgb"]: entry["index"] for entry in palette}
+    palette: list[dict[str, Any]]
+    palette_source: dict[str, str] = {"mode": "rgb"}
+    if thread_palette is None:
+        counts = Counter(colors)
+        palette = [
+            {"index": index, "rgb": color, "count": counts[color]}
+            for index, color in enumerate(sorted(counts))
+        ]
+        indices = {entry["rgb"]: entry["index"] for entry in palette}
+    else:
+        matches = thread_palette.match(sorted(set(colors)))
+        colors = [matches[color].code for color in colors]
+        counts = Counter(colors)
+        threads = {thread.code: thread for thread in matches.values()}
+        palette = [
+            {
+                "index": index,
+                "rgb": threads[code].rgb,
+                "count": counts[code],
+                "code": code,
+                "name": threads[code].name,
+            }
+            for index, code in enumerate(sorted(counts))
+        ]
+        indices = {entry["code"]: entry["index"] for entry in palette}
+        palette_source = thread_palette.source_metadata()
     cells = np.full((layout.rows, layout.columns), -1, dtype=np.int32)
     cells[occupied] = [indices[color] for color in colors]
     result = {
         **metadata,
         "color_count_limit": limit,
-        "palette_source": {"mode": "rgb"},
+        "palette_source": palette_source,
         "palette": palette,
         "cells": cells.tolist(),
     }
@@ -162,8 +189,7 @@ def validate_grid(document: dict[str, Any]) -> Layout:
     """Reject inconsistent dimensions, palette identity, indices or counts."""
     layout = validate_sampling(document)
     limit = color_limit(document.get("color_count_limit"))
-    if document.get("palette_source") != {"mode": "rgb"}:
-        raise ValueError("Unsupported Needlepoint palette source.")
+    is_thread = validate_palette_source(document.get("palette_source"))
     palette = document.get("palette")
     cells = document.get("cells")
     if not isinstance(palette, list) or not 1 <= len(palette) <= limit:
@@ -185,18 +211,23 @@ def validate_grid(document: dict[str, Any]) -> Layout:
             raise ValueError("Invalid Needlepoint palette entry.")
         rgb = entry.get("rgb")
         count = entry.get("count")
+        identity = entry.get("code") if is_thread else rgb
         if (
-            type(entry.get("index")) is not int
+            not isinstance(identity, str)
+            or not identity.strip()
+            or identity <= previous
+            or (is_thread and (not isinstance(entry.get("name"), str) or not entry["name"].strip()))
+            or (not is_thread and ("code" in entry or "name" in entry))
+            or type(entry.get("index")) is not int
             or entry["index"] != index
             or not isinstance(rgb, str)
             or _RGB.fullmatch(rgb) is None
-            or rgb <= previous
             or type(count) is not int
             or count <= 0
             or counts[index] != count
         ):
             raise ValueError("Needlepoint palette index, order, color or count is inconsistent.")
-        previous = rgb
+        previous = identity
     return layout
 
 
@@ -204,6 +235,11 @@ def execute(context: StageContext) -> None:
     metadata = read_document(context.input("sample.selected_metadata"))
     layout = validate_sampling(metadata)
     limit = color_limit(context.resolver("needlepoint_color_count"))
+    thread_palette = (
+        load_thread_palette(context.input("thread_palette"))
+        if context.has_input("thread_palette")
+        else None
+    )
     with Image.open(context.input("sample.selected")) as image:
         if (
             image.format != "PNG"
@@ -212,7 +248,9 @@ def execute(context: StageContext) -> None:
             or getattr(image, "is_animated", False)
         ):
             raise ValueError("Needlepoint samples must be a single RGBA PNG of grid dimensions.")
-        grid = build_grid(np.asarray(image, dtype=np.uint8), metadata, limit)
+        grid = build_grid(
+            np.asarray(image, dtype=np.uint8), metadata, limit, thread_palette=thread_palette
+        )
     output = context.output("grid")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(

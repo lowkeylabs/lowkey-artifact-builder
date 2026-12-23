@@ -56,8 +56,8 @@ semantics merely to support planar SVG features.
 | --- | --- | --- |
 | Closed | 11.1 — Technical study and normative definition | Source and license review; baseline contracts |
 | Closed development | 11.2 — Registered stitch grid and exact PNG | Independently buildable NEEDLEPOINT Realization; remaining acceptance checks retained |
-| 1 | 11.3a — Quality metrics and benchmark fixtures | Reproducible baseline and diagnostic comparison |
-| 2 | 11.3b — Edge-preserving preprocessing and spatial sampling | Evidence-led detail retention without registration or occupancy changes |
+| Closed | 11.3a — Quality metrics and benchmark fixtures | Reproducible baseline and diagnostic comparison |
+| Closed | 11.3b — Edge-preserving preprocessing and spatial sampling | Evidence-led detail retention without registration or occupancy changes |
 | 3 | 11.3c — Thread palettes and perceptual color matching | Local, provenance-recorded palettes and deterministic matching |
 | 4 | 11.3d — Confetti reduction and spatial color optimization | Optional coherence improvements with protected detail |
 | 5 | 11.3e — Automatic processing profiles and comparative evaluation | Bounded, reviewable profile selection or a documented decision to retain the baseline |
@@ -156,8 +156,10 @@ closed. The operator approved expanding 11.3 to investigate stitchability
 and fine-detail retention as well as thread palettes. Slice 11.3a
 quality diagnostics and synthetic fixtures accepted at
 `2476677a95a767ffda008194b44ac7227d269e06`; operator-reported tests,
-Pyright and Ruff GREEN (test count not reported). Slice 11.3b is delivered
-for local verification; the optional candidate is not a new default.
+Pyright and Ruff GREEN (test count not reported). Slice 11.3b accepted at
+`086f91649c8d2600406758dd79cb9bee5e1a3c63`; operator-reported
+**3,155 non-slow tests, Pyright and Ruff GREEN**. Edge-preserving
+sampling remains opt-in. Slice 11.3c delivered for local verification.
 Outstanding slow and manual checks remain part of Phase 11 acceptance.
 
 ### Purpose
@@ -237,36 +239,29 @@ occupancy mismatches. Four-connected components: 351 (148 singleton,
 CIE76 10.9707, p95 30.3516. Full comparative matrix and manual feature
 retention are not yet established; see TECHNICAL_STUDY.
 
-### Slice 11.3b — Edge-preserving preprocessing and spatial sampling
+### Slice 11.3b — Edge-preserving preprocessing and spatial sampling (accepted)
 
-Implementation delivered for local RED/GREEN verification. The opt-in
-`needlepoint_sampling = "edge-preserving"` candidate smooths near colors
-on a half-stitch lattice and selects supported high-contrast local colors.
-The default `"area"` is unchanged. Sample produces both the immutable
-baseline and the selected sample/metadata; Grid uses the selected pair,
-Quality compares against the baseline. No new dependencies or geometry
-changes. See the normative DEFINITION for the exact policy.
-
-
-- Compare stitch-scale-aware, alpha-safe edge-preserving smoothing and
-  simplification before averaging. Investigate bilateral/guided or other
-  local filters, dominant-color and contrast-aware sampling; use the
-  simplest candidate supported by the evidence and existing dependencies.
-  Treat superpixel/joint optimization as a research alternative, not a
-  mandatory runtime or dependency.
-- Registered ARTWORK is immutable. Maintain shared hybrid placement,
-  page dimensions, existing occupancy mask and output grid geometry.
-  Do not invent opacity, flatten to white, shift, stretch or crop.
-  Render/sampling resolution choices for candidate modes must be bounded,
-  documented and deterministic. Preserve baseline samples and behavior
-  for the existing configuration.
-- RED/VERIFY: flat colors, alpha edges, hidden RGB, thin strokes, shadow
-  halos, registration at two mesh sizes and source/Realization isolation.
-  Compare to the unprocessed baseline at identical dimensions and color
-  cap; justify a candidate's detail benefit and any color/complexity cost
-  before implementing or promoting a policy.
+The optional half-stitch sampling candidate and immutable area reference
+are implemented and operator-verified. Cuervo six-color edge-preserving
+report (18 mesh, 3.61 inches, 65 × 146): 7,036 occupied / 2,454
+unstitched, zero mismatches, 443 four-connected components (191
+singletons, 66 two-cell), 362 eight-connected components (131
+singletons, 60 two-cell), mean CIE76 12.2022, p95 33.9323.
+The six-color area baseline has fewer components and lower color
+error; candidate is not promoted to a default. Operator also supplied
+14-color area and edge-preserving images; no corresponding quantitative
+reports supplied. Preserve the comparison matrix for 11.3d/e.
 
 ### Slice 11.3c — Thread palettes and perceptual color matching
+
+Implementation delivered for local RED/GREEN verification:
+`needlepoint_palette` optional local JSON input, exact file digest,
+deterministic CIE76 mapping of reduced centers, code-sorted assignments,
+merging and validation. Quality records effective mapping policy;
+PNG remains a pure Grid export. No new dependencies or bundled palettes.
+A synthetic neutral-axis comparison with CIEDE2000 is in TECHNICAL_STUDY;
+comparison on actual authorized thread data remains outstanding.
+
 
 - Implement the existing local JSON palette specification, including
   Realization-scoped optional input, identity, provenance, digest and
@@ -394,13 +389,14 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Verify Slice 11.3b
+## Next Action — Verify Slice 11.3c
 
-Install the coordinated source and tests. Verify focused sampling, quality
-and Needlepoint acceptance tests, applicable non-slow and slow suites,
-Pyright and Ruff. Compare the Cuervo baseline and edge-preserving candidate
-at the same mesh, width and cap (six and fourteen colors); retain the
-reports, selected and baseline PNGs, and enlarged lossless lettering crops.
-Record actual quality/complexity trade-offs and occupancy parity; no
-superiority/default change is claimed. Keep outstanding 11.2 acceptance
-checks. After accepted 11.3b, reload HEAD for 11.3c.
+Install the coordinated source, tests and documentation. Run focused
+Needlepoint model and acceptance tests, applicable non-slow and slow
+suites, Pyright and Ruff. Use an authorized local JSON palette if
+available; otherwise the synthetic test palette suffices for contract
+verification. Inspect thread code/name, color count and exact PNG/Grid
+agreement. Edit a palette in place and confirm only Grid and descendants
+rebuild; omit the palette to restore unrestricted RGB. Keep outstanding
+11.2 acceptance and comparative evaluation checks. After accepted
+11.3c, reload HEAD for 11.3d.
