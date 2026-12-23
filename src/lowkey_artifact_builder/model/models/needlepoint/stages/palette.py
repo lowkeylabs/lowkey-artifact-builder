@@ -35,9 +35,7 @@ def palette_pdf(document: dict[str, Any], artifact_id: str) -> bytes:
     unstitched = layout.columns * layout.rows - occupied
     mapped = source["mode"] == "thread"
 
-    title = ParagraphStyle(
-        "PaletteTitle", fontName="Helvetica-Bold", fontSize=20, leading=24
-    )
+    title = ParagraphStyle("PaletteTitle", fontName="Helvetica-Bold", fontSize=20, leading=24)
     body = ParagraphStyle("PaletteBody", fontName="Helvetica", fontSize=10, leading=13)
     header = ParagraphStyle(
         "PaletteHeader",
@@ -94,9 +92,7 @@ def palette_pdf(document: dict[str, Any], artifact_id: str) -> bytes:
         )
         rows.append(row)
 
-    table = LongTable(
-        rows, colWidths=widths, repeatRows=1, splitInRow=1, hAlign="LEFT"
-    )
+    table = LongTable(rows, colWidths=widths, repeatRows=1, splitInRow=1, hAlign="LEFT")
     table.setStyle(
         TableStyle(
             [
