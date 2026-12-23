@@ -232,6 +232,14 @@ def create_build_plan(
     except ModelNotFoundError as exc:
         raise BuildPlanError(f"unknown model {resolved_model_name!r}") from exc
 
+    if not model.implicit_realizations and realization_name not in get_realization_names(
+        artifact_id, project_root=root
+    ):
+        raise BuildPlanError(
+            f"Realization {realization_name!r} must be explicitly configured "
+            f"for Model {model.name!r}."
+        )
+
     product_resolver = ProductResolver(
         project_root=root,
     )
@@ -564,6 +572,30 @@ def _resolve_product_dependency_bindings(
 
         has_artifact_source = "source" in artifact_config
 
+        groups: dict[str, list[ProductDependencySpec]] = {}
+        for dependency in product_dependencies:
+            if dependency.explicit_group is not None:
+                groups.setdefault(dependency.explicit_group, []).append(dependency)
+        chosen: set[ProductDependencySpec] = set()
+        for group, alternatives in groups.items():
+            explicit = [
+                dependency
+                for dependency in alternatives
+                if has_product_dependency_binding(
+                    artifact_id, dependency, realization=realization_name, project_root=project_root
+                )
+            ]
+            if len(explicit) != 1:
+                roles = ", ".join(d.name or d.product for d in alternatives)
+                raise BuildPlanError(
+                    f"Product dependency group {group!r} requires exactly one explicit "
+                    f"binding ({roles}); found {len(explicit)}."
+                )
+            chosen.add(explicit[0])
+        product_dependencies = tuple(
+            d for d in product_dependencies if d.explicit_group is None or d in chosen
+        )
+
         svg_dependencies = tuple(
             d for d in product_dependencies if d.model == "artwork" and d.product == "svg"
         )
@@ -792,7 +824,7 @@ def _select_artwork_product_dependencies(
         dependency = binding.dependency
         dependency_identity = identity(dependency)
 
-        if dependency_identity not in alternatives:
+        if dependency.explicit_group is not None or dependency_identity not in alternatives:
             selected_bindings.append(binding)
             continue
 
@@ -884,7 +916,8 @@ def _select_artwork_product_dependencies(
         for dependency in product_dependencies
         if (
             (
-                identity(dependency) not in alternatives
+                dependency.explicit_group is None
+                and identity(dependency) not in alternatives
                 and not (dependency.model == "artwork" and dependency.product == "svg")
             )
             or dependency in selected_dependencies

@@ -144,9 +144,10 @@ Resolve observed defects at the appropriate owning boundary.
 
 ## Phase 11 — NEEDLEPOINT Model and Counted-Stitch Products
 
-**Status:** Slice 11.1 specification delivered for operator review; 11.2 is
-next after acceptance of the contract. No NEEDLEPOINT runtime is introduced
-by 11.1.
+**Status:** Slice 11.1 accepted at
+`51d96aeace443309f45c299ae4bfbe4c016bcfb7`. Slice 11.2 source and tests
+delivered for local RED/GREEN verification; 11.3 follows accepted 11.2.
+No local test or manufacturing acceptance is claimed yet.
 
 ### Purpose
 
@@ -189,6 +190,13 @@ production code, adopted third-party source or new dependencies in this
 slice.
 
 ### Slice 11.2 — Registered stitch grid and exact PNG
+
+Implementation delivered for verification. NEEDLEPOINT requires explicit
+application to an Artifact rather than synthesizing an unconfigured default
+Realization in every Artifact's bulk scope. Preserve existing implicit
+catalog behavior for all prior Models. The sorted RGB OXS fixture was
+corrected to place red before white consistently with the indexed-grid
+contract.
 
 - Register `needlepoint.default`; add its initial parameters and ordinary
   Realization/annotation integration. Require one explicitly bound canonical
@@ -298,12 +306,15 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Accept Slice 11.1 and implement 11.2
+## Next Action — Verify Slice 11.2
 
-Review the normative NEEDLEPOINT definition, proposed defaults and the
-technical study before beginning RED. Slice 11.1 changes documentation only.
-Reload the accepted HEAD and inspect the actual registered ARTWORK Stage and
-generic Product selection contracts; implement 11.2 with coordinated
-whole-file RED/GREEN changes. The operator runs all tests and quality checks
-locally and owns commits. Do not claim empirical algorithm or OXS
-interoperability results until they are reported.
+Run the focused Needlepoint acceptance tests, including slow vector/hybrid
+rendering tests. Exercise the CLI workflow with representative registered
+raster, vector and hybrid Artwork at two mesh sizes; inspect grid dimensions,
+alpha coverage, palette counts and PNG parity. Confirm changing only color
+count reuses Sample, and explicit producer selection, publication and cleanup
+preserve current ARTWORK and sibling Realizations. Run the applicable full
+slow/non-slow suites, Ruff (including format) and Pyright locally and record
+observed evidence. After accepted 11.2, reload HEAD for 11.3 (thread
+palettes). Do not claim empirical conversion or OXS interoperability results
+until verified.

@@ -55,7 +55,10 @@ from lowkey_artifact_builder.engine import (
     prepare_incremental_build,
     rebuild_artifact,
 )
-from lowkey_artifact_builder.engine.artifact_build import ManufacturingProductUnavailable
+from lowkey_artifact_builder.engine.artifact_build import (
+    MANUFACTURING_PRODUCTS,
+    ManufacturingProductUnavailable,
+)
 from lowkey_artifact_builder.engine.stage import StageExecutionError
 from lowkey_artifact_builder.messaging import (
     SemanticMessenger,
@@ -95,7 +98,7 @@ DEFAULT_MANUFACTURING_PRODUCT = "svg"
 )
 @click.option(
     "--product",
-    type=click.Choice(("svg", "3mf")),
+    type=click.Choice(MANUFACTURING_PRODUCTS),
     default=None,
     help=f"Select the manufacturing Product (default: {DEFAULT_MANUFACTURING_PRODUCT}).",
 )

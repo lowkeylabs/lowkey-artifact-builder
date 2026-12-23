@@ -1,0 +1,86 @@
+"""Registered counted-stitch design Model."""
+
+# Copyright 2026 LowKeyLabs LLC
+# SPDX-License-Identifier: Apache-2.0
+
+from __future__ import annotations
+
+from lowkey_artifact_builder.model.registry import ModelRegistry
+from lowkey_artifact_builder.model.specs import (
+    ModelSpec,
+    ProductDependencySpec,
+    ProductSpec,
+    StageSpec,
+)
+
+from .stages import register_stage_implementations
+
+MODEL = ModelSpec(
+    name="needlepoint",
+    title="Needlepoint",
+    implicit_realizations=False,
+    description="Registered, color-limited full-stitch grid and counted-stitch Products.",
+    stages=(
+        StageSpec(
+            id=10,
+            name="sample",
+            description="Fit and sample one registered Artwork page on a square stitch lattice.",
+            product_dependencies=(
+                ProductDependencySpec(
+                    name="raster_svg",
+                    model="artwork",
+                    stage="raster_source",
+                    product="svg",
+                    explicit_group="registered_artwork",
+                ),
+                ProductDependencySpec(
+                    name="vector_svg",
+                    model="artwork",
+                    stage="vector",
+                    product="svg",
+                    explicit_group="registered_artwork",
+                ),
+                ProductDependencySpec(
+                    name="hybrid_svg",
+                    model="artwork",
+                    stage="hybrid_source",
+                    product="svg",
+                    explicit_group="registered_artwork",
+                ),
+            ),
+            parameters=("needlepoint_mesh", "needlepoint_width"),
+            products=(
+                ProductSpec(name="samples", path="samples.png"),
+                ProductSpec(name="metadata", path="sampling.json"),
+            ),
+        ),
+        StageSpec(
+            id=20,
+            name="grid",
+            description="Assign a stable color palette to occupied stitch locations.",
+            dependencies=("sample",),
+            parameters=("needlepoint_color_count",),
+            products=(ProductSpec(name="grid", path="grid.json"),),
+        ),
+        StageSpec(
+            id=30,
+            name="png",
+            description="Export exactly one pixel per authoritative stitch location.",
+            dependencies=("grid",),
+            products=(
+                ProductSpec(
+                    name="artifact",
+                    path="artifact.png",
+                    manufacturing_format="png",
+                ),
+            ),
+        ),
+    ),
+)
+
+
+def register_models(registry: ModelRegistry) -> None:
+    registry.register_model(MODEL)
+
+
+__all__ = ["register_models", "register_stage_implementations"]

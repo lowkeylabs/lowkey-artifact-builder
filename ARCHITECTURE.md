@@ -206,9 +206,10 @@ Reusable upstream work should not be repeated merely because a downstream Varian
 Current manufacturing Products should be discoverable and retrievable for
 downstream use without requiring their producing Stages to execute again.
 
-SVG and 3MF are first-class manufacturing Product formats, not assignments to
-particular manufacturing technologies. ARTWORK and SHAPE may each publish
-applicable standalone Products. External applications own machine, material,
+SVG, 3MF and exact-grid PNG are first-class manufacturing Product formats,
+not assignments to particular manufacturing technologies. ARTWORK and SHAPE
+may each publish applicable standalone Products; NEEDLEPOINT publishes an
+independently requestable PNG from one canonical indexed stitch grid. External applications own machine, material,
 operation and processing settings. Preserve physical dimensions where applicable,
 registration and semantic component identity without assuming that importers
 preserve identifiers or infer operations. Native manufacturing-project assembly consumes these Products; it is not a
@@ -221,7 +222,7 @@ manufacturing-format Product of a Realization. The application resolves each
 selected Artifact/Realization's applicable canonical SVG Product through
 ordinary Product-targeted planning and incremental execution. No separate
 geometry interpretation, producer selection or Stage execution rules are
-introduced. Ordinary SVG and 3MF builds never create an XS.
+introduced. Ordinary manufacturing Product builds never create an XS.
 
 One explicit selection creates one named canvas; order follows the selection
 order. Duplicate Product selections and case-insensitive duplicate canvas
@@ -602,7 +603,7 @@ A Realization has:
 
 A Realization is concrete and Artifact-specific. A Variant is reusable and Model-owned.
 
-For each Model Variant available to an Artifact, the system provides a corresponding canonical Realization without requiring an explicit Realization declaration in Artifact configuration. The canonical Realization applies the Variant without Artifact-specific customization. Artifact configuration may customize that canonical Realization or define additional named Realizations of the same or another Variant.
+For each automatically applicable Model Variant, the system provides a corresponding canonical Realization without requiring an explicit Realization declaration in Artifact configuration. A Model requiring deliberate Artifact-specific Product dependency wiring may opt out of automatic effective Realization enumeration; its Variants remain discoverable and can be explicitly applied. NEEDLEPOINT requires this opt-in rather than adding an unconfigured grid to every Artifact. The canonical Realization applies the Variant without Artifact-specific customization. Artifact configuration may customize that canonical Realization or define additional named Realizations of the same or another Variant.
 
 A canonical Realization has the name `<model>_<variant-local-name>`. For example:
 
@@ -649,8 +650,8 @@ Additional named Realizations may also originate from the same Variant. For exam
 - A Variant's complete identity includes its Model.
 - A Variant defines a reusable constructible catalog configuration through sparse parameter overrides over Model defaults. Feature participation is determined by the resulting effective parameter values according to Model-owned semantics.
 - Every Realization originates from exactly one Variant.
-- Every Variant available to an Artifact has a corresponding canonical Realization, whether or not that Realization is explicitly declared in Artifact configuration.
-- Artifact configuration may customize a canonical Realization or define additional named Realizations; omission from `artifact.toml` does not remove the canonical Realization.
+- Every automatically applicable Variant has a corresponding canonical Realization, whether or not it is explicitly declared. Opt-in Models require explicit application to the Artifact.
+- Artifact configuration may customize a canonical Realization or define additional named Realizations; omission does not remove an automatically applicable canonical Realization.
 - A Realization is produced by applying that Variant to an Artifact.
 - Artifact-specific customizations may modify effective configuration without changing the originating Variant.
 - Model and Variant are not independent selections within a Realization.
@@ -951,7 +952,7 @@ operator can edit configuration before the first build.
 
 Generated Products are owned by a Realization and materialize under that
 Realization's identity in the Model/Realization/Stage hierarchy; conveniently
-published SVG and 3MF Products are exposed at the Artifact root. The Variant's
+published SVG, 3MF and exact-grid PNG Products are exposed at the Artifact root. The Variant's
 local name is not a substitute for Realization identity. The filesystem
 materializes logical ownership; it does not define the domain model.
 
@@ -1771,7 +1772,7 @@ Architectural flexibility must not require users to manually configure routine d
 
 ## Invariant 30 --- Canonical Realizations are discoverable
 
-Every Model Variant available to an Artifact has a corresponding canonical Realization named `<model>_<variant-local-name>`. Artifact configuration need not enumerate these Realizations merely to make the Model's Variant catalog buildable.
+Automatically applicable Model Variants have corresponding canonical Realizations named `<model>_<variant-local-name>`. Declarations need not enumerate these Realizations merely to make the catalog buildable. Opt-in Model Variants remain discoverable and require explicit application before entering Artifact-wide build scope.
 
 ## Invariant 31 --- Discovery and execution selection are distinct
 

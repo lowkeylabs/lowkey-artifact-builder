@@ -187,6 +187,19 @@ def run(
 # =========================================================
 
 
+def version() -> str:
+    """Return the actual renderer version for Product provenance."""
+    try:
+        result = subprocess.run(
+            [find_inkscape(), "--version"], text=True, capture_output=True, check=False
+        )
+    except OSError as exc:
+        raise InkscapeError("Could not query Inkscape version.") from exc
+    if result.returncode != 0 or not result.stdout.strip():
+        raise InkscapeError("Could not query Inkscape version.")
+    return result.stdout.strip()
+
+
 def query_all(
     svg: Path,
     *,

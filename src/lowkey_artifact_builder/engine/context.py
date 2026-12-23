@@ -36,6 +36,11 @@ from lowkey_artifact_builder.config import (
     get_resolver,
 )
 from lowkey_artifact_builder.config.paths import artifact_product_path, artifact_source_path
+from lowkey_artifact_builder.engine.plan import (
+    BuildPlanError,
+    _plan_product_dependencies,
+    _resolve_product_dependency_bindings,
+)
 from lowkey_artifact_builder.engine.product_resolver import (
     ProductResolver,
 )
@@ -48,6 +53,7 @@ from lowkey_artifact_builder.engine.specs import (
 from lowkey_artifact_builder.model import (
     ModelNotFoundError,
     ModelSpec,
+    ProductRef,
     StageSpec,
     build_model_registry,
 )
@@ -163,6 +169,35 @@ def create_stage_context(
         product_resolver=product_resolver,
     )
 
+    # Explicit alternative groups have the same binding semantics for
+    # independent Stage execution, but do not realize producer stages.
+    product_inputs: dict[str, ProductRef] = {}
+    grouped = tuple(d for d in stage.product_dependencies if d.explicit_group is not None)
+    if grouped:
+        try:
+            bindings = _resolve_product_dependency_bindings(
+                artifact_id=artifact_id,
+                realization_name=realization_name,
+                product_dependencies=grouped,
+                project_root=root,
+            )
+            dependencies = _plan_product_dependencies(
+                bindings=bindings, registry=registry, product_resolver=product_resolver
+            )
+        except BuildPlanError as exc:
+            raise StageContextError(str(exc)) from exc
+        for dependency in dependencies:
+            spec = dependency.binding.dependency
+            name = spec.name or f"{spec.model}.{spec.stage}.{spec.product}"
+            _add_input(
+                artifact_id=artifact_id,
+                stage=stage,
+                inputs=inputs,
+                name=name,
+                path=dependency.path,
+            )
+            product_inputs[name] = dependency.product_ref
+
     inputs = _apply_input_paths(
         artifact_id=artifact_id,
         stage=stage,
@@ -194,6 +229,7 @@ def create_stage_context(
         resolver=resolver,
         inputs=inputs,
         outputs=outputs,
+        product_inputs=product_inputs,
     )
 
 
@@ -235,6 +271,15 @@ def create_planned_stage_context(
     )
 
     outputs = {product.name: product.path for product in stage.products}
+    product_inputs: dict[str, ProductRef] = {}
+    for dependency in stage.spec.product_dependencies:
+        for planned in build_plan.planned_product_dependencies:
+            if planned.binding.dependency == dependency:
+                name = dependency.name or (
+                    f"{dependency.model}.{dependency.stage}.{dependency.product}"
+                )
+                product_inputs[name] = planned.product_ref
+                break
 
     return _create_resolved_stage_context(
         artifact_id=build_plan.artifact_id,
@@ -245,6 +290,7 @@ def create_planned_stage_context(
         resolver=build_plan.resolver,
         inputs=inputs,
         outputs=outputs,
+        product_inputs=product_inputs,
     )
 
 
@@ -389,6 +435,7 @@ def _create_resolved_stage_context(
     resolver,
     inputs: dict[str, Path],
     outputs: dict[str, Path],
+    product_inputs: dict[str, ProductRef],
 ) -> StageContext:
     """
     Construct StageContext from already-resolved execution values.
@@ -418,6 +465,7 @@ def _create_resolved_stage_context(
         resolver=resolver,
         inputs=inputs,
         outputs=outputs,
+        product_inputs=product_inputs,
     )
 
 

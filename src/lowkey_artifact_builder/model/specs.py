@@ -340,6 +340,10 @@ class ProductDependencySpec:
 
     variant: str | None = None
 
+    # A stage's declared alternatives with the same nonempty group require
+    # exactly one explicit producer binding. No implicit fallback is allowed.
+    explicit_group: str | None = None
+
 
 @dataclass(
     frozen=True,
@@ -650,6 +654,11 @@ class ModelSpec:
     # Optional Model-owned inactive reference notes for structured parameters.
     # They are presentation metadata, not configuration defaults.
     parameter_reference: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+    # Models that require deliberate Artifact-specific wiring may opt out of
+    # automatic effective Realization enumeration. Their Variants remain
+    # discoverable and may be explicitly applied by the operator.
+    implicit_realizations: bool = True
 
     def __post_init__(
         self,

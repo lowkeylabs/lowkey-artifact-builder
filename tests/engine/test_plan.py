@@ -1119,15 +1119,14 @@ artwork_raise = 1.0
     assert plans_by_realization["coaster"].resolver("artwork_size") == 90.0
 
 
-def test_create_build_plans_plans_default_realization_for_each_variant(
+def test_create_build_plans_plans_default_realization_for_each_implicit_variant(
     tmp_path: Path,
 ) -> None:
     """
-    Artifact-level planning exposes the canonical default Realization of every
-    registered Model Variant.
-
-    Default Realizations exist independently of artifact.toml declarations
-    and use the canonical <model>_<variant-local-name> identity.
+    Artifact-level planning exposes canonical Realizations for automatically
+    applicable Model Variants. Models requiring explicit application remain
+    outside this scope until configured. Canonical identities remain
+    <model>_<variant-local-name>.
     """
 
     (tmp_path / "workspace.toml").write_text(
@@ -1161,6 +1160,7 @@ artwork_raise = 1.0
             variant.name,
         )
         for model in registry.all_models()
+        if model.implicit_realizations
         for variant in model.variants
     }
 

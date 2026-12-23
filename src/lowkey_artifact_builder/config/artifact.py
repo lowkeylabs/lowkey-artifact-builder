@@ -357,6 +357,23 @@ def clean_artifact(
             for realization_name in realization_names
         )
 
+    # Additional convenience formats are derived only for owning Models;
+    # do not delete an arbitrary PNG merely because it matches an unrelated
+    # Realization name.
+    models = {model.name: model for model in build_model_registry().all_models()}
+    for name in (realization,) if realization is not None else realization_names:
+        png_path = artifact_dir / f"{name}.png"
+        if not png_path.exists() and not png_path.is_symlink():
+            continue
+        resolved_model = get_resolver(artifact_id, realization=name, project_root=root)("model")
+        if isinstance(resolved_model, str) and resolved_model in models:
+            if any(
+                product.manufacturing_format == "png"
+                for stage in models[resolved_model].stages
+                for product in stage.products
+            ):
+                generated_paths.append(png_path)
+
     # -----------------------------------------------------
     # Remove generated state
     # -----------------------------------------------------

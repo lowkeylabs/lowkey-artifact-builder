@@ -4,9 +4,9 @@
 
 Normative initial contract for CHANGEPLAN Phase 11, specified in Slice 11.1
 against LAB HEAD `ade68b258dd5edd91caef06302990d16bbeab630`.
-This document defines intended behavior, not currently available commands or
-Products. Registration and implementation begin in 11.2; thread palettes
-arrive in 11.3; OXS and sharing preview arrive in 11.4. Amend this definition
+This document defines intended behavior. Slice 11.2 delivers registration,
+sampling, unrestricted Grid and exact PNG for operator verification; thread
+palettes arrive in 11.3; OXS and sharing preview arrive in 11.4. Amend this definition
 before RED if operator review or comparison evidence changes the contract.
 
 NEEDLEPOINT converts one registered ARTWORK page into a physically
@@ -52,7 +52,10 @@ thread or a registered print aligned to a particular physical canvas.
 ## Model, Variant, Features and parameter defaults
 
 Model identifier: `needlepoint`. Initial Variant: `needlepoint.default`,
-with no overrides of the Model defaults. No stitch technique, manufacturer
+with no overrides of the Model defaults. This Model is opt-in because an
+explicit ARTWORK dependency is mandatory; author a Realization (or explicitly
+select the legacy top-level Model). Its Variants remain discoverable without
+adding an unconfigured default Realization to every Artifact. No stitch technique, manufacturer
 or canvas stock Variants are needed. Sampling and full-stitch grid generation
 are inherent Model behavior; there are no separate optional Feature
 declarations initially. Explicit thread palette selection is an optional
@@ -105,7 +108,8 @@ finite positive registered page dimensions in the same coordinate units.
    A tie rounds upward (not ties-to-even).
 2. Require 1–1024 columns and rows and at most 250,000 cells. Reject
    oversized inputs before allocating the grid or supersampled canvas;
-   retain existing safe source decode/render bounds.
+   retain existing safe source decode/render bounds, with a 64,000,000-pixel
+   limit for registered raster sampling.
 3. The actual design extent is exactly `C/M` by `R/M` inches. Persist
    integer grid dimensions and mesh so these extents can be derived without
    loss; display actual dimensions rather than implying arbitrary precision
@@ -139,7 +143,8 @@ Do not add a matte, flatten onto white, or stretch the page to quantize it.
 
 Normalize alpha to [0,1]. For cell coverage, sum area-weighted alpha
 relative to the whole cell area. A cell is occupied if coverage is at
-least 0.5 (including exactly half); otherwise it is unstitched. For an
+least 0.5 (including exactly half, using 1e-12 absolute numerical tolerance);
+otherwise it is unstitched. For an
 occupied cell, compute the area-and-alpha-weighted mean of the source's
 sRGB-encoded R/G/B channels, normalized by its total alpha weight, then
 round channels half-up to 8-bit integers. Alpha-zero RGB is irrelevant.
@@ -325,10 +330,10 @@ backstitch, partial stitch, bead, symbol-font or technique-specific
 extension. Do not claim compatibility with every editor.
 
 Asymmetric schema/coordinate acceptance fixture, 3 columns × 2 rows
-at 18 mesh: palette index 0 = white, index 1 = red. Internal rows
-`[[0, -1, 1], [1, 0, -1]]`. The exact PNG has an opaque white upper-left
+at 18 mesh: palette index 0 = red (FF0000), index 1 = white (FFFFFF), in sorted RGB order. Internal rows
+`[[1, -1, 0], [0, 1, -1]]`. The exact PNG has an opaque white upper-left
 pixel and two transparent cells. Expected OXS fullstitch triples
-(x,y,palindex), in order: (0,0,1), (2,0,2), (0,1,2), (1,1,1).
+(x,y,palindex), in order: (0,0,2), (2,0,1), (0,1,1), (1,1,2).
 The chart is not transposed or mirrored and contains four stitches, color
 counts 2 and 2, and two unstitched cells. White cloth may be rendered
 visually as white; it remains different from a white stitch. Verify the

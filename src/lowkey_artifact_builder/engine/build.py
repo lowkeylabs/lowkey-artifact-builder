@@ -36,6 +36,7 @@ from lowkey_artifact_builder.config import (
     realization_3mf_filename,
 )
 from lowkey_artifact_builder.config.paths import artifact_product_path
+from lowkey_artifact_builder.model import ProductRef
 
 from .context import (
     _create_resolved_stage_context,
@@ -600,7 +601,7 @@ def _create_stage_context(
     construction boundary shared with independent stage execution.
     """
 
-    inputs = _collect_stage_inputs(
+    inputs, product_inputs = _collect_stage_inputs(
         plan,
         stage,
     )
@@ -616,15 +617,16 @@ def _create_stage_context(
         resolver=plan.resolver,
         inputs=inputs,
         outputs=outputs,
+        product_inputs=product_inputs,
     )
 
 
 def _collect_stage_inputs(
     plan: BuildPlan,
     stage: PlannedStage,
-) -> dict[str, Path]:
+) -> tuple[dict[str, Path], dict[str, ProductRef]]:
     """
-    Collect all filesystem inputs available to a stage.
+    Collect filesystem inputs and external Product identities for a stage.
 
     Explicit stage inputs are exposed using their declarative names:
 
@@ -663,13 +665,13 @@ def _collect_stage_inputs(
         inputs,
     )
 
-    _add_product_dependency_inputs(
+    product_inputs = _add_product_dependency_inputs(
         plan,
         stage,
         inputs,
     )
 
-    return inputs
+    return inputs, product_inputs
 
 
 def _add_explicit_inputs(
@@ -738,17 +740,19 @@ def _add_product_dependency_inputs(
     plan: BuildPlan,
     stage: PlannedStage,
     inputs: dict[str, Path],
-) -> None:
+) -> dict[str, ProductRef]:
     """
-    Add active external Product dependencies consumed by the stage.
+    Add active external Product dependencies and return their logical identities.
 
     Declarative dependencies participate only when bound to a concrete
     producer in the build plan. Unbound dependencies are absent from
     StageContext, allowing the consuming Model to handle optional
     Product participation through context.has_input().
 
-    Bound dependencies retain their qualified semantic input names.
+    Bound dependencies use the declared semantic role when provided, or the
+    producer-qualified name otherwise. Logical identities use the same keys.
     """
+    product_inputs: dict[str, ProductRef] = {}
     planned_dependencies = {
         planned_dependency.binding.dependency: planned_dependency
         for planned_dependency in plan.planned_product_dependencies
@@ -775,7 +779,7 @@ def _add_product_dependency_inputs(
                 "is not present in the build plan."
             ) from exc
 
-        name = f"{dependency.model}.{dependency.stage}.{dependency.product}"
+        name = dependency.name or f"{dependency.model}.{dependency.stage}.{dependency.product}"
 
         _add_stage_input(
             plan,
@@ -784,6 +788,9 @@ def _add_product_dependency_inputs(
             name,
             planned_dependency.path,
         )
+        product_inputs[name] = planned_dependency.product_ref
+
+    return product_inputs
 
 
 def _add_stage_input(

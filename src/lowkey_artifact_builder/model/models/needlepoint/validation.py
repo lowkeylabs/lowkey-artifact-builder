@@ -1,0 +1,32 @@
+"""Model-owned configuration invariants."""
+
+# Copyright 2026 LowKeyLabs LLC
+# SPDX-License-Identifier: Apache-2.0
+
+from lowkey_artifact_builder.config import ConfigError
+from lowkey_artifact_builder.model.validation import ConfigurationResolver, ConfigurationValidator
+
+from .layout import _columns, color_limit, mesh_value, width_value
+
+
+def _dimensions(resolver: ConfigurationResolver) -> None:
+    try:
+        _columns(
+            mesh_value(resolver("needlepoint_mesh")),
+            width_value(resolver("needlepoint_width")),
+        )
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from exc
+
+
+def _colors(resolver: ConfigurationResolver) -> None:
+    try:
+        color_limit(resolver("needlepoint_color_count"))
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from exc
+
+
+VALIDATORS = (
+    ConfigurationValidator(("needlepoint_mesh", "needlepoint_width"), _dimensions),
+    ConfigurationValidator(("needlepoint_color_count",), _colors),
+)

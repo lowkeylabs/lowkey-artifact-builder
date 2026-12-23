@@ -32,7 +32,7 @@ access to the complete artifact configuration through the Resolver.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from lowkey_artifact_builder.config import (
@@ -478,6 +478,10 @@ class StageContext:
     inputs: Mapping[str, Path]
 
     outputs: Mapping[str, Path]
+
+    # Resolved logical identities for bound external Product inputs. Stages
+    # may record provenance without deriving identity from a filesystem path.
+    product_inputs: Mapping[str, ProductRef] = field(default_factory=dict)
 
     def has_input(
         self,

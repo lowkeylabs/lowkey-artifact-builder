@@ -1,0 +1,459 @@
+"""Registered counted-stitch Products and independent manufacturing selection."""
+
+# Copyright 2026 LowKeyLabs LLC
+# SPDX-License-Identifier: Apache-2.0
+
+from __future__ import annotations
+
+import base64
+import json
+from io import BytesIO
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+from PIL import Image
+
+from lowkey_artifact_builder.cli._main import cli
+from lowkey_artifact_builder.config import ConfigError, get_realization_names, write_artifact_config
+from lowkey_artifact_builder.config.context import initialize_library
+from lowkey_artifact_builder.engine.artifact_build import (
+    ManufacturingProductUnavailable,
+    create_artifact_build_plans,
+    execute_artifact_build,
+)
+from lowkey_artifact_builder.engine.build import execute_build
+from lowkey_artifact_builder.engine.plan import BuildPlanError
+from lowkey_artifact_builder.engine.stage import StageExecutionError
+from lowkey_artifact_builder.model import build_model_registry
+
+REALIZATION = "needlepoint_default"
+ARTIFACT = "design"
+ARTWORK = "registered"
+
+
+def _realizations(
+    *,
+    role: str = "raster",
+    artifact: str = ARTIFACT,
+    producer: str = ARTWORK,
+    width: float = 3.0,
+    mesh: int = 1,
+    colors: int = 12,
+    **overrides: object,
+) -> dict[str, object]:
+    representation = {
+        "variant": "artwork.default",
+        "artwork_representation": role,
+        "artwork_processing": "auto" if role == "vector" else "none",
+    }
+    needlepoint: dict[str, object] = {
+        "variant": "needlepoint.default",
+        "needlepoint_width": width,
+        "needlepoint_mesh": mesh,
+        "needlepoint_color_count": colors,
+        "product_dependencies": {f"{role}_svg": {"artifact": artifact, "realization": producer}},
+    }
+    needlepoint.update(overrides)
+    return {ARTWORK: representation, REALIZATION: needlepoint}
+
+
+def _configure(root: Path, source: Path, realizations: dict[str, object] | None = None) -> None:
+    write_artifact_config(
+        ARTIFACT,
+        {"source": str(source), "realizations": realizations or _realizations()},
+        project_root=root,
+    )
+
+
+def _image(root: Path, size: tuple[int, int], pixels: list[tuple[int, int, int, int]]) -> Path:
+    source = root / "customer.png"
+    with Image.new("RGBA", size) as image:
+        image.putdata(pixels)
+        image.save(source)
+    return source
+
+
+def _build(root: Path, *, artifact: str = ARTIFACT, realization: str = REALIZATION) -> None:
+    execute_artifact_build(artifact, realization=realization, product="png", project_root=root)
+
+
+def _model_dir(root: Path, realization: str = REALIZATION) -> Path:
+    return root / "artifacts" / ARTIFACT / "needlepoint" / realization
+
+
+def _grid(model: Path) -> dict:
+    return json.loads((model / "20-grid" / "grid.json").read_text(encoding="utf-8"))
+
+
+def test_needlepoint_is_discoverable_but_not_automatically_applied(tmp_path: Path) -> None:
+    assert build_model_registry().has_model("needlepoint")
+    write_artifact_config(ARTIFACT, {"model": "artwork"}, project_root=tmp_path)
+    assert "artwork_default" in get_realization_names(ARTIFACT, project_root=tmp_path)
+    assert REALIZATION not in get_realization_names(ARTIFACT, project_root=tmp_path)
+
+
+def test_direct_build_preserves_named_product_dependency_provenance(tmp_path: Path) -> None:
+    source = _image(tmp_path, (3, 2), [(10, 20, 30, 255)] * 6)
+    _configure(tmp_path, source)
+    plan = create_artifact_build_plans(
+        ARTIFACT, realization=REALIZATION, product="png", project_root=tmp_path
+    )[0]
+
+    execute_build(plan)
+
+    grid = _grid(_model_dir(tmp_path))
+    assert grid["source"]["artifact"] == ARTIFACT
+    assert grid["source"]["realization"] == ARTWORK
+    assert grid["source"]["stage"] == "raster_source"
+    assert grid["cells"] == [[0, 0, 0], [0, 0, 0]]
+
+
+def test_canonical_raster_grid_keeps_opaque_white_and_transparent_holes(tmp_path: Path) -> None:
+    white = (255, 255, 255, 255)
+    red = (255, 0, 0, 255)
+    empty = (99, 211, 63, 0)
+    source = _image(tmp_path, (3, 2), [white, empty, red, red, white, empty])
+    original = source.read_bytes()
+    _configure(tmp_path, source)
+    plan = create_artifact_build_plans(
+        ARTIFACT, realization=REALIZATION, product="png", project_root=tmp_path
+    )[0]
+    assert [stage.name for stage in plan.stages] == ["sample", "grid", "png"]
+    assert plan.targets is not None and len(plan.targets) == 1
+    assert plan.targets[0].stage == "png"
+    dependencies = plan.planned_product_dependencies
+    assert len(dependencies) == 1
+    reference = dependencies[0].product_ref
+    assert (reference.model, reference.realization, reference.stage, reference.product) == (
+        "artwork",
+        ARTWORK,
+        "raster_source",
+        "svg",
+    )
+
+    _build(tmp_path)
+    model = _model_dir(tmp_path)
+    grid = _grid(model)
+    assert (grid["columns"], grid["rows"], grid["mesh"]) == (3, 2, 1)
+    assert grid["cells"] == [[1, -1, 0], [0, 1, -1]]
+    assert grid["palette"] == [
+        {"index": 0, "rgb": "FF0000", "count": 2},
+        {"index": 1, "rgb": "FFFFFF", "count": 2},
+    ]
+    assert grid["source"]["artifact"] == ARTIFACT
+    assert grid["source"]["realization"] == ARTWORK
+    assert grid["source"]["stage"] == "raster_source"
+    canonical = model / "30-png" / "artifact.png"
+    with Image.open(canonical) as image:
+        assert image.mode == "RGBA"
+        assert image.size == (3, 2)
+        assert image.tobytes() == bytes(
+            component
+            for pixel in (white, (0, 0, 0, 0), red, red, white, (0, 0, 0, 0))
+            for component in pixel
+        )
+    assert canonical.read_bytes() == (model.parent.parent / f"{REALIZATION}.png").read_bytes()
+    assert source.read_bytes() == original
+    producer = dependencies[0].path.parent.parent
+    for forbidden in ("prepare", "vector", "extrude", "package"):
+        assert not any(path.name.endswith(f"-{forbidden}") for path in producer.iterdir())
+    paths = [
+        dependencies[0].path,
+        model / "10-sample" / "samples.png",
+        model / "20-grid" / "grid.json",
+        canonical,
+    ]
+    timestamps = [p.stat().st_mtime_ns for p in paths]
+    _build(tmp_path)
+    assert [p.stat().st_mtime_ns for p in paths] == timestamps
+
+
+@pytest.mark.parametrize(
+    ("pixels", "expected"),
+    [
+        (
+            [(255, 0, 0, 255), (255, 0, 0, 255), (10, 255, 0, 0), (1, 2, 3, 0)],
+            (255, 0, 0, 255),
+        ),
+        (
+            [(255, 0, 0, 255), (255, 0, 0, 255), (0, 0, 255, 128), (255, 255, 255, 0)],
+            (204, 0, 51, 255),
+        ),
+    ],
+)
+def test_area_alpha_sampling_has_no_white_matte(
+    tmp_path: Path, pixels: list[tuple[int, int, int, int]], expected: tuple[int, int, int, int]
+) -> None:
+    source = _image(tmp_path, (2, 2), pixels)
+    _configure(tmp_path, source, _realizations(width=1.0))
+    _build(tmp_path)
+    with Image.open(_model_dir(tmp_path) / "30-png" / "artifact.png") as image:
+        assert image.size == (1, 1)
+        assert image.getpixel((0, 0)) == expected
+
+
+def test_fractional_dimensions_and_uniform_registered_page_fit(tmp_path: Path) -> None:
+    source = _image(tmp_path, (3, 2), [(10, 20, 30, 255)] * 6)
+    _configure(tmp_path, source, _realizations(width=0.25, mesh=10))
+    _build(tmp_path)
+    grid = _grid(_model_dir(tmp_path))
+    assert (grid["columns"], grid["rows"], grid["mesh"]) == (3, 2, 10)
+    assert grid["requested_width_inches"] == 0.25
+    assert grid["sampling"]["scale"] == pytest.approx(1.0)
+
+    _configure(tmp_path, source, _realizations(width=0.2, mesh=10))
+    _build(tmp_path)
+    grid = _grid(_model_dir(tmp_path))
+    assert (grid["columns"], grid["rows"]) == (2, 1)
+    assert grid["sampling"]["scale"] == pytest.approx(0.5)
+    assert grid["sampling"]["offset_x"] == pytest.approx(0.25)
+    assert grid["sampling"]["offset_y"] == pytest.approx(0.0)
+    assert grid["cells"] == [[0, 0]]
+
+
+def test_color_limit_changes_only_grid_and_descendants(tmp_path: Path) -> None:
+    colors = [(20 * n, 255 - 20 * n, 50, 255) for n in range(12)]
+    source = _image(tmp_path, (4, 3), colors)
+    _configure(tmp_path, source, _realizations(width=4, colors=12))
+    _build(tmp_path)
+    model = _model_dir(tmp_path)
+    sample = model / "10-sample" / "samples.png"
+    original = sample.read_bytes(), sample.stat().st_mtime_ns
+    assert len(_grid(model)["palette"]) == 12
+    _configure(tmp_path, source, _realizations(width=4, colors=2))
+    _build(tmp_path)
+    grid = _grid(model)
+    assert 1 <= len(grid["palette"]) <= 2
+    assert sum(entry["count"] for entry in grid["palette"]) == 12
+    assert (sample.read_bytes(), sample.stat().st_mtime_ns) == original
+    with Image.open(model / "30-png" / "artifact.png") as image:
+        for y, row in enumerate(grid["cells"]):
+            for x, index in enumerate(row):
+                expected = (*bytes.fromhex(grid["palette"][index]["rgb"]), 255)
+                assert image.getpixel((x, y)) == expected
+
+
+@pytest.mark.parametrize(
+    "bindings",
+    [
+        {},
+        {
+            "raster_svg": {"artifact": ARTIFACT, "realization": ARTWORK},
+            "vector_svg": {"artifact": ARTIFACT, "realization": ARTWORK},
+        },
+    ],
+)
+def test_needlepoint_requires_exactly_one_explicit_producer(
+    tmp_path: Path, bindings: dict[str, object]
+) -> None:
+    source = _image(tmp_path, (1, 1), [(1, 2, 3, 255)])
+    _configure(tmp_path, source, _realizations(product_dependencies=bindings))
+    with pytest.raises(BuildPlanError, match="exactly one explicit"):
+        create_artifact_build_plans(
+            ARTIFACT, realization=REALIZATION, product="png", project_root=tmp_path
+        )
+
+
+def test_incompatible_artwork_representation_is_rejected(tmp_path: Path) -> None:
+    source = _image(tmp_path, (1, 1), [(1, 2, 3, 255)])
+    _configure(
+        tmp_path,
+        source,
+        _realizations(
+            product_dependencies={"vector_svg": {"artifact": ARTIFACT, "realization": ARTWORK}}
+        ),
+    )
+    with pytest.raises(BuildPlanError, match="Incompatible Artwork SVG producer"):
+        create_artifact_build_plans(
+            ARTIFACT, realization=REALIZATION, product="png", project_root=tmp_path
+        )
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"needlepoint_mesh": True},
+        {"needlepoint_width": 0.0},
+        {"needlepoint_width": 1025.0},
+        {"needlepoint_color_count": 0},
+    ],
+)
+def test_invalid_configuration_is_not_published(
+    tmp_path: Path, overrides: dict[str, object]
+) -> None:
+    source = _image(tmp_path, (1, 1), [(1, 2, 3, 255)])
+    realizations = _realizations()
+    needlepoint = realizations[REALIZATION]
+    assert isinstance(needlepoint, dict)
+    needlepoint.update(overrides)
+    _configure(tmp_path, source, realizations)
+    with pytest.raises((ConfigError, StageExecutionError), match="needlepoint_|Needlepoint"):
+        _build(tmp_path)
+    assert not (_model_dir(tmp_path).parent.parent / f"{REALIZATION}.png").exists()
+
+
+def test_blank_or_subthreshold_artwork_cannot_publish_a_grid(tmp_path: Path) -> None:
+    source = _image(tmp_path, (2, 2), [(7, 8, 9, 127)] * 4)
+    _configure(tmp_path, source, _realizations(width=1.0))
+    with pytest.raises(StageExecutionError, match="no occupied stitch"):
+        _build(tmp_path)
+    assert not (_model_dir(tmp_path) / "20-grid" / "grid.json").exists()
+
+
+def test_existing_svg_default_does_not_select_png(tmp_path: Path) -> None:
+    source = _image(tmp_path, (2, 2), [(1, 2, 3, 255)] * 4)
+    _configure(tmp_path, source)
+    with pytest.raises(ManufacturingProductUnavailable, match="svg manufacturing Product"):
+        create_artifact_build_plans(ARTIFACT, realization=REALIZATION, project_root=tmp_path)
+    assert not _model_dir(tmp_path).exists()
+
+
+def _flat_artifact(directory: Path, source_bytes: bytes | None) -> None:
+    directory.mkdir()
+    if source_bytes is not None:
+        (directory / "artifact.png").write_bytes(source_bytes)
+        (directory / "originals").mkdir()
+        (directory / "originals" / "customer.png").write_bytes(source_bytes)
+
+
+@pytest.mark.parametrize("library", [False, True])
+def test_cli_png_with_explicit_realization_and_source_safe_clean(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, library: bool
+) -> None:
+    with BytesIO() as buffer:
+        with Image.new("RGBA", (3, 2), (50, 60, 70, 255)) as image:
+            image.save(buffer, format="PNG")
+        source_bytes = buffer.getvalue()
+    if library:
+        initialize_library(tmp_path)
+    directory = tmp_path / ARTIFACT
+    _flat_artifact(directory, source_bytes)
+    (directory / "artifact.toml").write_text(
+        'source = "artifact.png"\noriginal = "originals/customer.png"\n'
+        '[realizations.registered]\nvariant = "artwork.raster"\n'
+        '[realizations.needlepoint_default]\nvariant = "needlepoint.default"\n'
+        "needlepoint_width = 3\nneedlepoint_mesh = 1\n"
+        "[realizations.needlepoint_default.product_dependencies.raster_svg]\n"
+        'artifact = "design"\nrealization = "registered"\n',
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path if library else directory)
+    runner = CliRunner()
+    scope = [ARTIFACT] if library else []
+    result = runner.invoke(cli, ["config", *scope, "--annotate"])
+    assert result.exit_code == 0, result.output
+    assert "# needlepoint_mesh = 18" in (directory / "artifact.toml").read_text()
+    args = ["build", *scope, "--realization", REALIZATION, "--product", "png"]
+    result = runner.invoke(cli, args)
+    assert result.exit_code == 0, result.output
+    published = directory / f"{REALIZATION}.png"
+    assert published.is_file()
+    with Image.open(published) as image:
+        assert image.size == (3, 2)
+    assert "needlepoint_default.png" in result.output
+    assert (directory / "originals" / "customer.png").read_bytes() == source_bytes
+
+    unrelated = directory / "shape_coaster.png"
+    unrelated.write_bytes(b"authored")
+    clean = runner.invoke(cli, ["clean", *scope, "--realization", REALIZATION])
+    assert clean.exit_code == 0, clean.output
+    assert not published.exists()
+    assert (directory / "artifact.png").read_bytes() == source_bytes
+    assert unrelated.read_bytes() == b"authored"
+    assert (directory / "artwork" / ARTWORK).is_dir()
+
+
+def test_library_producer_is_resolved_without_duplicating_source(tmp_path: Path) -> None:
+    initialize_library(tmp_path)
+    producer = tmp_path / "producer"
+    consumer = tmp_path / ARTIFACT
+    with BytesIO() as buffer:
+        with Image.new("RGBA", (3, 2), (10, 20, 30, 255)) as image:
+            image.save(buffer, format="PNG")
+        _flat_artifact(producer, buffer.getvalue())
+    _flat_artifact(consumer, None)
+    (producer / "artifact.toml").write_text(
+        'source = "artifact.png"\noriginal = "originals/customer.png"\n'
+        '[realizations.registered]\nvariant = "artwork.raster"\n',
+        encoding="utf-8",
+    )
+    (consumer / "artifact.toml").write_text(
+        '[realizations.needlepoint_default]\nvariant = "needlepoint.default"\n'
+        "needlepoint_mesh = 1\nneedlepoint_width = 3.0\n"
+        "[realizations.needlepoint_default.product_dependencies.raster_svg]\n"
+        'artifact = "producer"\nrealization = "registered"\n',
+        encoding="utf-8",
+    )
+    _build(tmp_path)
+    grid = _grid(consumer / "needlepoint" / REALIZATION)
+    assert grid["source"]["artifact"] == "producer"
+    assert not (consumer / "artifact.png").exists()
+    assert (consumer / f"{REALIZATION}.png").is_file()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("representation", ["vector", "hybrid"])
+def test_registered_svg_renders_to_common_grid(tmp_path: Path, representation: str) -> None:
+    source = tmp_path / "customer.svg"
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">'
+    if representation == "hybrid":
+        with BytesIO() as buffer:
+            with Image.new("RGBA", (4, 4), (255, 0, 0, 255)) as image:
+                image.save(buffer, format="PNG")
+            encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+        svg += (
+            f'<image x="0" y="0" width="50" height="100" preserveAspectRatio="none" '
+            f'href="data:image/png;base64,{encoded}"/>'
+        )
+    else:
+        svg += '<path id="left" fill="#ff0000" d="M0 0 H50 V100 H0 Z"/>'
+    svg += '<path id="right" fill="#0000ff" d="M50 0 H100 V100 H50 Z"/></svg>'
+    source.write_text(svg, encoding="utf-8")
+    _configure(tmp_path, source, _realizations(width=4.0, role=representation))
+    _build(tmp_path)
+    model = _model_dir(tmp_path)
+    grid = _grid(model)
+    assert grid["source"]["representation"] == representation
+    assert grid["sampling"]["supersample"] == 4
+    assert grid["sampling"]["renderer"]
+    with Image.open(model / "30-png" / "artifact.png") as image:
+        assert image.size == (4, 4)
+        assert image.getpixel((0, 1)) == (255, 0, 0, 255)
+        assert image.getpixel((3, 1)) == (0, 0, 255, 255)
+    assert source.read_text(encoding="utf-8") == svg
+
+
+def test_independent_realizations_reuse_one_registered_producer(tmp_path: Path) -> None:
+    source = _image(tmp_path, (4, 2), [(10, 20, 30, 255)] * 8)
+    realizations = _realizations(width=4.0)
+    second = _realizations(width=2.0)[REALIZATION]
+    realizations["smaller"] = second
+    _configure(tmp_path, source, realizations)
+    _build(tmp_path)
+    first = _model_dir(tmp_path) / "30-png" / "artifact.png"
+    original = first.read_bytes(), first.stat().st_mtime_ns
+    plan = create_artifact_build_plans(
+        ARTIFACT, realization="smaller", product="png", project_root=tmp_path
+    )[0]
+    producer = plan.planned_product_dependencies[0].path
+    before = producer.stat().st_mtime_ns
+    _build(tmp_path, realization="smaller")
+    assert (first.read_bytes(), first.stat().st_mtime_ns) == original
+    assert producer.stat().st_mtime_ns == before
+    with Image.open(_model_dir(tmp_path, "smaller") / "30-png" / "artifact.png") as image:
+        assert image.size == (2, 1)
+
+
+def test_invalid_persisted_counts_are_rejected_before_png_export(tmp_path: Path) -> None:
+    # Obtain the grid via ordinary public BUILD before testing the exporter;
+    # this keeps the baseline RED at the new Model capability boundary.
+    source = _image(tmp_path, (3, 2), [(50, 100, 150, 255)] * 6)
+    _configure(tmp_path, source)
+    _build(tmp_path)
+    document = _grid(_model_dir(tmp_path))
+    document["palette"][0]["count"] -= 1
+    from lowkey_artifact_builder.model.models.needlepoint.stages.png import grid_pixels
+
+    with pytest.raises(ValueError, match="palette.*count"):
+        grid_pixels(document)

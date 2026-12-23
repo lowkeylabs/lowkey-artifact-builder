@@ -49,6 +49,8 @@ from .product_resolver import (
     ProductResolver,
 )
 
+MANUFACTURING_PRODUCTS = ("svg", "3mf", "png")
+
 
 class ManufacturingProductUnavailable(BuildPlanError):
     """No declared manufacturing Product for the selected format and representation."""
@@ -93,14 +95,14 @@ def _publish_manufacturing_product(
     not delete an existing convenience file.
     """
 
-    if product not in {"svg", "3mf"}:
+    if product not in MANUFACTURING_PRODUCTS:
         raise ValueError(
-            f"Unsupported manufacturing product: {product!r}. Expected 'svg' or '3mf'."
+            f"Unsupported manufacturing product: {product!r}. Expected svg, 3mf or png."
         )
 
     _validate_publication_paths(plan, product=product)
 
-    if product == "svg" and plan.targets:
+    if product in {"svg", "png"} and plan.targets:
         target = plan.targets[0]
         selected = next(
             p
@@ -112,7 +114,25 @@ def _publish_manufacturing_product(
         shutil.copy2(
             selected.path,
             artifact_product_path(
-                plan.project_root, plan.artifact_dir, Path(f"{plan.realization_name}.svg")
+                plan.project_root, plan.artifact_dir, Path(f"{plan.realization_name}.{product}")
+            ),
+        )
+        return
+
+    if product == "png":
+        # Complete realization rebuilds do not carry a single target.
+        candidates = [
+            p
+            for stage in plan.stages
+            for p in stage.products
+            if p.spec.manufacturing_format == "png"
+        ]
+        if len(candidates) != 1:
+            raise ManufacturingProductUnavailable("No unique PNG Product to publish.")
+        shutil.copy2(
+            candidates[0].path,
+            artifact_product_path(
+                plan.project_root, plan.artifact_dir, Path(f"{plan.realization_name}.png")
             ),
         )
         return
@@ -229,9 +249,9 @@ def create_artifact_build_plans(
     owns the required Stage and Product dependency closure.
     """
 
-    if product not in {"svg", "3mf"}:
+    if product not in MANUFACTURING_PRODUCTS:
         raise ValueError(
-            f"Unsupported manufacturing product: {product!r}. Expected 'svg' or '3mf'."
+            f"Unsupported manufacturing product: {product!r}. Expected svg, 3mf or png."
         )
 
     if realization is not None and all_variants:
@@ -492,8 +512,15 @@ def rebuild_artifact(
         project_root=root,
     )
 
+    def rebuild_product(plan: BuildPlan) -> str:
+        if any(
+            p.spec.manufacturing_format == "png" for stage in plan.stages for p in stage.products
+        ):
+            return "png"
+        return "svg"
+
     for plan in plans:
-        _validate_publication_paths(plan, product="svg")
+        _validate_publication_paths(plan, product=rebuild_product(plan))
         realization_dir = product_resolver.realization_dir(
             artifact=plan.artifact_id,
             model=plan.model_name,
@@ -517,9 +544,7 @@ def rebuild_artifact(
             event_sink=event_sink,
         )
 
-        _publish_manufacturing_product(
-            plan,
-        )
+        _publish_manufacturing_product(plan, product=rebuild_product(plan))
 
         execution_plans.append(
             execution_plan,

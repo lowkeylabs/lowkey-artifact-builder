@@ -1,0 +1,10 @@
+# Copyright 2026 LowKeyLabs LLC
+# SPDX-License-Identifier: Apache-2.0
+
+[parameters]
+# Nominal stitch locations per inch, identical horizontally and vertically.
+needlepoint_mesh = 18
+# Requested registered design width in inches.
+needlepoint_width = 5.0
+# Maximum number of occupied design RGB colors.
+needlepoint_color_count = 12

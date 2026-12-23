@@ -689,6 +689,7 @@ From the operator's perspective, the important BUILD result is a current
 manufacturing Product in the requested applicable format. ARTWORK and SHAPE
 
 support independent SVG and 3MF Product contracts; COIN retains its 3MF contract.
+NEEDLEPOINT supports explicitly requested pixel-exact PNG Products.
 
 Select an applicable Product explicitly, for example:
 
@@ -1426,6 +1427,54 @@ hashes and pixel-window provenance in the composition manifest. Hybrid
 bitmap and native vector elements remain independently selectable; the
 policy does not suppress authored overlap between those two elements
 or infer any machine settings.
+
+## Counted-stitch Needlepoint PNG
+
+NEEDLEPOINT is opt-in: add a named Realization to the Artifact configuration
+and explicitly bind one registered ARTWORK SVG producer. It does not
+silently add a grid to every Artifact or change the default BUILD format.
+For a source-backed Artifact called `design`, for example:
+
+```toml
+[realizations.artwork_raster]
+variant = "artwork.raster"
+
+[realizations.needlepoint_default]
+variant = "needlepoint.default"
+needlepoint_mesh = 18
+needlepoint_width = 5.0
+needlepoint_color_count = 12
+
+[realizations.needlepoint_default.product_dependencies.raster_svg]
+artifact = "design"
+realization = "artwork_raster"
+```
+
+From the Artifact directory:
+
+```sh
+artifact build --realization needlepoint_default --product png
+```
+
+From a Library root, supply the Artifact ID `design`. Alternatively bind
+`vector_svg` or `hybrid_svg` to the corresponding registered ARTWORK
+Realization, replacing (not combining with) the raster binding. An explicit
+binding may target a producer in the same Library. The existing registered
+page, including its margins and aspect, is authoritative; a native vector
+ARTWORK page may be square because of its existing registration policy.
+
+The example requests 90 horizontal stitch locations. The height is derived
+from the page aspect ratio, with square stitch cells and centered uniform
+fit. The generated `needlepoint_default.png` has precisely one RGBA pixel
+per cell; transparency means unstitched, including at the boundary. Opaque
+white means a stitch. See `needlepoint/DEFINITION.md` for rounding,
+coverage, limits and palette semantics. The canonical Grid Stage
+`grid.json` records actual mesh and counts. Repeated builds reuse current
+Products; changing only the color limit does not resample the source.
+
+Thread palette mapping, OXS and enlarged sharing preview are planned next
+and are not available in this slice. Do not use the PNG viewer's assumed
+DPI for physical canvas calibration.
 
 ## XS — native xTool Studio project assembly
 

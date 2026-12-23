@@ -791,11 +791,14 @@ def get_realization_names(
     """
     Return the effective Realization names for one Artifact.
 
-    Every registered Model Variant contributes one canonical default
-    Realization named:
+    Every automatically applicable registered Model Variant contributes one
+    canonical default Realization named:
 
         <model>_<variant-local-name>
 
+    Models requiring deliberate Artifact-specific wiring can opt out of the
+    implicit catalog; their Variants remain discoverable and an explicit
+    Realization declaration (or legacy top-level Model selection) enables them.
     Artifact-declared Realizations augment that default catalog.
 
     When an Artifact declares a Realization having the same name as a
@@ -820,6 +823,7 @@ def get_realization_names(
     default_names = tuple(
         f"{model.name}_{variant.name}"
         for model in registry.all_models()
+        if model.implicit_realizations or artifact_document.get("model") == model.name
         for variant in model.variants
     )
 
