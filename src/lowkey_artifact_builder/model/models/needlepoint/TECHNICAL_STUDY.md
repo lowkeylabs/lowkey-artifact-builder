@@ -505,3 +505,47 @@ separate tests against published reference pairs, representative
 authorized palette colors, visual comparison and a versioned policy.
 Physical thread color and display RGB are not interchangeable calibrated
 measurements.
+
+
+### 11.3d candidate — conservative local component merge
+
+11.3c was accepted at `380f97774982853c51ae97695ecd87b682849d02`:
+3,184 non-slow tests, Pyright and Ruff GREEN; operator-created
+threads.json and Artifact generation succeeded. Commercial thread
+data accuracy and perceptual superiority have not been established.
+
+The 11.3b measurements show higher fragmentation after six-color
+edge-preserving sampling. Unconditional majority filtering risks
+erasing punctuation, diagonal lines and character counters; a
+connected-component approach limits edits to isolated components
+and preserves all original occupied locations.
+
+The experimental `conservative` policy uses a single simultaneous
+pass, 8-connectivity to protect coherent diagonal/longer structures,
+cardinal boundary support of 75% for a stable target component
+(at least three cells), 18 CIE76 maximum palette and sampled
+contact contrast, and four CIE76 maximum additional local color
+error per cell. Only one/two-cell components are eligible and
+diagonal pairs, page edges and transparent boundaries are protected.
+The exact contract is in DEFINITION. Thresholds are not measured
+optima. The restrictive guards intentionally permit a no-change
+outcome on a photograph with a sparse palette or larger islands.
+
+Synthetic verification covers an isolated low-contrast singleton
+and cardinal pair, near-color diagonal/longer line, opaque and
+transparent boundaries, high-contrast details, competing regions,
+restricted-palette source contrast, replacement-error protection,
+no cascading, exact PNG and thread reindexing, and unchanged
+upstream sampling. Comparing before/after quality is necessary:
+even a deliberately merged near-color island can increase CIE76.
+
+Compare real Cuervo with refinement disabled/enabled at identical
+registered source, sampling mode, 18 mesh, 3.61 inches and both
+six- and fourteen-color caps. Retain lossless crops of the main
+numerals and small labels, and report changed cells, merged
+components, counts in both connectivities, mean/p95 CIE76,
+occupancy and palette size; if available repeat with an authorized
+local thread palette. No empirical improvement or default change
+is claimed prior to the operator's comparison. Leave stronger,
+iterative or globally optimized candidate policies for separate
+justified work.

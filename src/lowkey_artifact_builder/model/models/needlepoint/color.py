@@ -32,4 +32,3 @@ def rgb_to_lab(rgb: NDArray[np.uint8]) -> NDArray[np.float64]:
         ),
         axis=-1,
     )
-

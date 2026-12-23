@@ -12,3 +12,5 @@ needlepoint_color_count = 12
 needlepoint_sampling = "area"
 # Optional Artifact-relative local JSON thread palette.
 needlepoint_palette = ""
+# Optional conservative near-color confetti reduction after color assignment.
+needlepoint_refinement = "none"

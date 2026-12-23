@@ -162,6 +162,7 @@ def measure_quality(
         ),
         "color_count_limit": document["color_count_limit"],
         "palette_source": document["palette_source"],
+        **({"refinement": document["refinement"]} if "refinement" in document else {}),
         "occupancy": {
             "total": layout.columns * layout.rows,
             "occupied": occupied_count,

@@ -248,3 +248,67 @@ def test_thread_mapping_merges_centers_and_exports_code_order(tmp_path: Path) ->
     grid["palette"][1]["code"] = "001"
     with pytest.raises(ValueError, match="palette.*order"):
         grid_pixels(grid)
+
+
+def test_conservative_refinement_preserves_grid_authority_and_thread_identity(
+    tmp_path: Path,
+) -> None:
+    colors = {
+        "a": (100, 100, 100, 255),
+        "b": (103, 103, 103, 255),
+        "c": (240, 240, 240, 255),
+        ".": (0, 0, 0, 0),
+    }
+    samples = _pixels(["aaaaa", "abaaa", "aaaaa", "aaaca", "aaaa."], colors)
+    metadata = _metadata(5, 5)
+    path = tmp_path / "thread.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "brand": "Synthetic",
+                "version": "1",
+                "provenance": "Authored test palette",
+                "colors": [
+                    {"code": "001", "name": "Near", "rgb": "676767"},
+                    {"code": "002", "name": "Light", "rgb": "F0F0F0"},
+                    {"code": "003", "name": "Base", "rgb": "646464"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    thread_palette = load_thread_palette(path)
+    baseline = build_grid(samples, metadata, 3, thread_palette=thread_palette)
+    assert "refinement" not in baseline
+    assert (
+        build_grid(samples, metadata, 3, thread_palette=thread_palette, refinement="none")
+        == baseline
+    )
+    candidate = build_grid(
+        samples, metadata, 3, thread_palette=thread_palette, refinement="conservative"
+    )
+    assert candidate["palette"] == [
+        {"index": 0, "code": "002", "name": "Light", "rgb": "F0F0F0", "count": 1},
+        {"index": 1, "code": "003", "name": "Base", "rgb": "646464", "count": 23},
+    ]
+    assert candidate["palette_source"] == baseline["palette_source"]
+    assert candidate["refinement"] == {
+        "policy": "conservative-confetti-v1",
+        "merged_components": 1,
+        "changed_cells": 1,
+    }
+    expected = _pixels(["aaaaa", "aaaaa", "aaaaa", "aaaca", "aaaa."], colors)
+    np.testing.assert_array_equal(grid_pixels(candidate), expected)
+    before = measure_quality(baseline, metadata, samples)
+    after = measure_quality(candidate, metadata, samples)
+    assert after["refinement"] == candidate["refinement"]
+    assert before["occupancy"] == after["occupancy"]
+    for connectivity in ("4", "8"):
+        assert after["components"][connectivity]["component_count"] == (
+            before["components"][connectivity]["component_count"] - 1
+        )
+    assert after["color_error"]["mean"] > before["color_error"]["mean"]
+    candidate["refinement"]["changed_cells"] = 3
+    with pytest.raises(ValueError, match="refinement counts"):
+        grid_pixels(candidate)

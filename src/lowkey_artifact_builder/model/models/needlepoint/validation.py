@@ -7,6 +7,7 @@ from lowkey_artifact_builder.config import ConfigError
 from lowkey_artifact_builder.model.validation import ConfigurationResolver, ConfigurationValidator
 
 from .layout import _columns, color_limit, mesh_value, sampling_mode, width_value
+from .refinement import refinement_mode
 from .thread_palette import palette_path
 
 
@@ -41,9 +42,17 @@ def _palette(resolver: ConfigurationResolver) -> None:
         raise ConfigError(str(exc)) from exc
 
 
+def _refinement(resolver: ConfigurationResolver) -> None:
+    try:
+        refinement_mode(resolver("needlepoint_refinement"))
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from exc
+
+
 VALIDATORS = (
     ConfigurationValidator(("needlepoint_mesh", "needlepoint_width"), _dimensions),
     ConfigurationValidator(("needlepoint_color_count",), _colors),
     ConfigurationValidator(("needlepoint_sampling",), _sampling),
     ConfigurationValidator(("needlepoint_palette",), _palette),
+    ConfigurationValidator(("needlepoint_refinement",), _refinement),
 )

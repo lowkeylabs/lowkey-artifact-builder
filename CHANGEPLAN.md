@@ -58,7 +58,7 @@ semantics merely to support planar SVG features.
 | Closed development | 11.2 — Registered stitch grid and exact PNG | Independently buildable NEEDLEPOINT Realization; remaining acceptance checks retained |
 | Closed | 11.3a — Quality metrics and benchmark fixtures | Reproducible baseline and diagnostic comparison |
 | Closed | 11.3b — Edge-preserving preprocessing and spatial sampling | Evidence-led detail retention without registration or occupancy changes |
-| 3 | 11.3c — Thread palettes and perceptual color matching | Local, provenance-recorded palettes and deterministic matching |
+| Closed | 11.3c — Thread palettes and perceptual color matching | Local, provenance-recorded palettes and deterministic matching |
 | 4 | 11.3d — Confetti reduction and spatial color optimization | Optional coherence improvements with protected detail |
 | 5 | 11.3e — Automatic processing profiles and comparative evaluation | Bounded, reviewable profile selection or a documented decision to retain the baseline |
 | 6 | 11.4 — OXS, sharing preview and acceptance | Independent exports and external editor verification |
@@ -159,7 +159,11 @@ quality diagnostics and synthetic fixtures accepted at
 Pyright and Ruff GREEN (test count not reported). Slice 11.3b accepted at
 `086f91649c8d2600406758dd79cb9bee5e1a3c63`; operator-reported
 **3,155 non-slow tests, Pyright and Ruff GREEN**. Edge-preserving
-sampling remains opt-in. Slice 11.3c delivered for local verification.
+sampling remains opt-in. Slice 11.3c accepted at
+`380f97774982853c51ae97695ecd87b682849d02`; operator-reported
+**3,184 non-slow tests, Pyright and Ruff GREEN**; local threads.json
+and Artifact generation successful. Slice 11.3d delivered for local
+verification.
 Outstanding slow and manual checks remain part of Phase 11 acceptance.
 
 ### Purpose
@@ -252,32 +256,27 @@ error; candidate is not promoted to a default. Operator also supplied
 14-color area and edge-preserving images; no corresponding quantitative
 reports supplied. Preserve the comparison matrix for 11.3d/e.
 
-### Slice 11.3c — Thread palettes and perceptual color matching
+### Slice 11.3c — Thread palettes and perceptual color matching (accepted)
 
-Implementation delivered for local RED/GREEN verification:
-`needlepoint_palette` optional local JSON input, exact file digest,
-deterministic CIE76 mapping of reduced centers, code-sorted assignments,
-merging and validation. Quality records effective mapping policy;
-PNG remains a pure Grid export. No new dependencies or bundled palettes.
-A synthetic neutral-axis comparison with CIEDE2000 is in TECHNICAL_STUDY;
-comparison on actual authorized thread data remains outstanding.
-
-
-- Implement the existing local JSON palette specification, including
-  Realization-scoped optional input, identity, provenance, digest and
-  validation. Map reduced RGB centers to available thread colors using
-  deterministic CIE76 nearest matching and exact-code ties, merge duplicate
-  assignments and preserve occupancy and color cap.
-- RED/VERIFY: malformed or missing palette, path safety, code/name retention,
-  ties and duplicate RGB/code handling, exact PNG/grid parity, unchanged
-  unrestricted RGB, cache invalidation on palette byte changes without
-  upstream sampling or preprocessing. Use synthetic palette fixtures;
-  verified operator-supplied Silk & Ivory or DMC data is optional.
-- Compare CIE76 against other perceptual metrics, including CIEDE2000, on
-  documented cases; amend the matching contract before adopting an
-  alternative. Do not download or fabricate manufacturer color tables.
+Optional local thread JSON, file-content fingerprints, CIE76 matching,
+code identity, deterministic tie/merge, and exact PNG export implemented
+and operator-verified. No commercial palette data or dependency added.
+The neutral-axis CIE76/CIEDE2000 comparison is documented; additional
+authorized palette comparisons remain part of later acceptance.
 
 ### Slice 11.3d — Confetti reduction and spatial color optimization
+
+Implementation delivered for local RED/GREEN verification. Opt-in
+`needlepoint_refinement = "conservative"` performs one simultaneous
+small-component reassignment pass within Grid after RGB or thread
+assignment. It only merges eligible one/two-cell islands into an
+existing larger region, with cardinal support, palette/sampled-color
+contrast and replacement-error protections. The unchanged default
+`"none"` preserves pre-11.3d Grid and PNG bytes. Grid and Quality record
+effective refinement policy and changed-cell/component counts when enabled.
+Thresholds are fixed initial engineering decisions, not calibrated
+thread or feature recognition. See DEFINITION for the exact contract.
+
 
 - Investigate opt-in local connected-component analysis and region merging
   after color assignment (including thread mapping when selected). Penalize
@@ -389,14 +388,15 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Verify Slice 11.3c
+## Next Action — Verify Slice 11.3d
 
-Install the coordinated source, tests and documentation. Run focused
+Install coordinated source, tests and documentation. Run focused
 Needlepoint model and acceptance tests, applicable non-slow and slow
-suites, Pyright and Ruff. Use an authorized local JSON palette if
-available; otherwise the synthetic test palette suffices for contract
-verification. Inspect thread code/name, color count and exact PNG/Grid
-agreement. Edit a palette in place and confirm only Grid and descendants
-rebuild; omit the palette to restore unrestricted RGB. Keep outstanding
-11.2 acceptance and comparative evaluation checks. After accepted
-11.3c, reload HEAD for 11.3d.
+suites, Pyright and Ruff. Compare Cuervo at fixed mesh, width, color cap
+and sampling policy with refinement off/on; repeat at caps six and
+fourteen and with a local palette if available. Record changed stitches,
+component counts, CIE76 error, occupancy and visual lettering/counter
+retention, including a case with no eligible changes. Preserve exact
+PNG/Grid parity and independent Realization freshness. No quality
+superiority or default change is claimed. After accepted 11.3d reload
+HEAD for 11.3e; retain outstanding comparative and external acceptance.

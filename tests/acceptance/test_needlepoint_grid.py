@@ -278,6 +278,7 @@ def test_incompatible_artwork_representation_is_rejected(tmp_path: Path) -> None
         {"needlepoint_width": 1025.0},
         {"needlepoint_color_count": 0},
         {"needlepoint_sampling": "unknown"},
+        {"needlepoint_refinement": "aggressive"},
     ],
 )
 def test_invalid_configuration_is_not_published(
@@ -752,3 +753,58 @@ def test_flat_artifact_local_thread_palette(
         assert not published.exists()
     assert outside.read_text(encoding="utf-8") == _palette_json()
     assert (directory / "artifact.png").read_bytes() == source_bytes
+
+
+def test_spatial_refinement_reuses_sample_and_preserves_exact_exports(tmp_path: Path) -> None:
+    pixels = [(100, 100, 100, 255)] * 25
+    pixels[12] = (103, 103, 103, 255)
+    source = _image(tmp_path, (5, 5), pixels)
+    _configure(tmp_path, source, _realizations(width=5.0, colors=2))
+    _build(tmp_path)
+    model = _model_dir(tmp_path)
+    grid_path = model / "20-grid" / "grid.json"
+    sample = model / "10-sample" / "selected.png"
+    png = model / "30-png" / "artifact.png"
+    original_grid = grid_path.read_bytes()
+    original_png = png.read_bytes()
+    plan = create_artifact_build_plans(
+        ARTIFACT, realization=REALIZATION, product="png", project_root=tmp_path
+    )[0]
+    producer = plan.planned_product_dependencies[0].path
+    upstream = [(p.read_bytes(), p.stat().st_mtime_ns) for p in (source, producer, sample)]
+    assert len(_grid(model)["palette"]) == 2
+
+    def diagnostics() -> dict:
+        execute_artifact_build(
+            ARTIFACT, realization=REALIZATION, product="quality", project_root=tmp_path
+        )
+        return json.loads((model / "60-quality" / "quality.json").read_text(encoding="utf-8"))
+
+    baseline_report = diagnostics()
+    _configure(
+        tmp_path,
+        source,
+        _realizations(width=5.0, colors=2, needlepoint_refinement="conservative"),
+    )
+    _build(tmp_path)
+    report = diagnostics()
+    grid = _grid(model)
+    assert grid["palette"] == [{"index": 0, "rgb": "646464", "count": 25}]
+    assert grid["refinement"]["changed_cells"] == 1
+    assert report["occupancy"] == baseline_report["occupancy"]
+    assert report["reference"] == baseline_report["reference"]
+    assert report["refinement"] == grid["refinement"]
+    with Image.open(png) as image:
+        assert image.size == (5, 5)
+        assert image.getpixel((2, 2)) == (100, 100, 100, 255)
+    assert [(p.read_bytes(), p.stat().st_mtime_ns) for p in (source, producer, sample)] == upstream
+    timestamp = grid_path.stat().st_mtime_ns
+    _build(tmp_path)
+    assert diagnostics() == report
+    assert grid_path.stat().st_mtime_ns == timestamp
+
+    _configure(tmp_path, source, _realizations(width=5.0, colors=2))
+    _build(tmp_path)
+    assert grid_path.read_bytes() == original_grid
+    assert png.read_bytes() == original_png
+    assert [(p.read_bytes(), p.stat().st_mtime_ns) for p in (source, producer, sample)] == upstream

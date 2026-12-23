@@ -5,7 +5,7 @@
 Normative contract for CHANGEPLAN Phase 11. Initial specification from 11.1;
 11.2 implemented at `064e46d02e2faa1bcbddd3568ed7742025c978e8`. This
 revision defines the expanded 11.3 quality boundaries and preserves the
-implemented baseline. Quality diagnostics and optional edge-preserving sampling were operator-verified in 11.3a/b. Local thread mapping is delivered in 11.3c for verification.
+implemented baseline. Quality diagnostics and optional edge-preserving sampling were operator-verified in 11.3a/b. Local thread mapping was operator-verified in 11.3c. Optional spatial refinement is delivered in 11.3d for verification.
 Alternative processing, local thread palettes, OXS and preview remain
 planned capabilities, not claims of current implementation. Resolve candidate algorithm, profile, Product
 schema and parameter choices in this definition before corresponding RED.
@@ -75,6 +75,7 @@ Processing responsibilities and profiles below.
 | `needlepoint_color_count` | integer | 12 | Upper bound on distinct stitched colors, 1–256; not a demand to invent colors |
 | `needlepoint_sampling` | string | "area" | Area baseline or opt-in "edge-preserving" |
 | `needlepoint_palette` | string | "" | Empty for unrestricted RGB; otherwise Artifact-relative local JSON palette path |
+| `needlepoint_refinement` | string | "none" | No change or opt-in "conservative" near-color small-island reassignment |
 
 Reject Boolean numeric values, invalid/nonfinite numbers, unsupported
 parameters, and sizes outside the bounds below. Use normal resolution and
@@ -198,6 +199,7 @@ authorities. Its versioned
 | `sampling` | registered page bounds, uniform placement, sampling policy and renderer version where applicable |
 | `color_count_limit` | requested upper bound |
 | `palette_source` | mode `rgb` or `thread`, with thread identity, provenance, version and content SHA-256 when mapped |
+| `refinement` | optional versioned policy and change counts; absent for unchanged baseline |
 | `palette` | ordered entries: `index`, six-digit uppercase `rgb`, `count`, and mapped `code` and `name` when applicable |
 | `cells` | array of R row arrays each of C integers |
 
@@ -347,22 +349,66 @@ confetti is guaranteed; compare against the area baseline with identical
 mesh, width and color cap. No automatic profile selection, thread matching,
 or post-quantization cleanup is introduced here.
 
-### Spatial color refinement
+### Spatial color refinement (11.3d)
 
-A candidate opt-in policy may reduce confetti or connected near-color
-islands by reassigning occupied cells to allowed colors. Measure both
-4- and 8-connected components. A singleton can represent punctuation,
-an eye or a detail rather than noise; protect coherent diagonal
-lines, significant edges and intentional features. Use deterministic
-local evidence (source or sampled contrast, perceptual replacement
-cost, neighbor support and feature protection) rather than deleting
-all small components. Do not change unstitched cells, introduce a new
-color without an explicit palette-selection contract, exceed the cap,
-or substitute exporter-specific cleanup. Remove unused palette entries
-and recompute indices/counts deterministically. Specify the objective,
-tolerances, tie rules, protection and bounded passes before RED.
-Dithering remains off; optional experimental dithering would require a
-separate validated contract.
+Parameter `needlepoint_refinement` accepts `"none"` (default) or
+`"conservative"`. Only Grid consumes it after occupied-only color
+reduction and optional thread matching. The unchanged configuration
+retains the pre-11.3d Grid/PNG schema and bytes. Enabled mode uses a
+single bounded synchronous pass over the immutable initial indexed
+grid and selected Sample RGB (area or edge-preserving according to the
+chosen sampling mode). ARTWORK and Sample remain immutable.
+
+The versioned `conservative-confetti-v1` policy is deliberately narrow:
+
+1. Label all same-index occupied 8-connected components once. Only
+   components with one or two cells are candidates. Retain diagonal
+   two-cell components, all components with three or more cells, and
+   any candidate with a cardinal neighbor outside the lattice or
+   unstitched (protect silhouettes and transparent holes/counters).
+2. Count each cardinal boundary contact from a candidate to another
+   component once. Only a target component of at least three cells
+   in the original grid is eligible. A single target must account for
+   at least 75% of all candidate boundary contacts and touch every
+   candidate cell by a cardinal edge. Prefer greatest contact count,
+   then earliest component label (row-major discovery order); the
+   75% requirement rules out competing eligible ties.
+3. Compare in float64 CIE76 using the shared sRGB-to-Lab conversion.
+   The original and target palette colors must be at most 18 apart.
+   For each candidate-to-target contact the two selected Sample RGB
+   colors must also be at most 18 apart. For every candidate cell,
+   the distance from its selected Sample RGB to the target palette
+   color minus its distance to the current palette color must not
+   exceed four. This bounds additional local error and protects
+   stronger sampled-color differences, even under restricted thread
+   mapping. Threshold equality is included.
+4. Reassign the entire eligible component to its target index. All
+   decisions read the unchanged pre-pass grid, so there is no cascade
+   or repeated iteration. Do not create/delete occupied cells, add
+   palette entries, alter dimensions, or modify the registered input.
+   Remove unused palette entries, preserve the existing order of
+   retained identities (RGB or exact thread code), reindex and
+   recompute exact counts before persisting the canonical Grid.
+
+The algorithm is linear in the bounded lattice size, with iterative
+component traversal and at most eight neighbors per position. A
+single pass uses linear storage for labels, counts and selected colors;
+no new dependencies, dithering, OCR or semantic detection. The
+thresholds are conservative initial engineering choices; low-contrast
+intentional marks can still be lost and high-contrast confetti can
+remain. No guarantee of optimal stitchability or lower perceptual error.
+
+Enabled Grid JSON includes `refinement` with exactly
+`policy = "conservative-confetti-v1"`, `merged_components` and
+`changed_cells` (nonnegative integers, including zero when nothing
+qualified). Validate counts such that merged_components <= changed_cells
+<= 2 × merged_components, and changed_cells <= occupancy. Absence means
+the original no-op mode and preserves compatibility with prior schema
+version 1 Grids. Quality copies the optional refinement provenance and
+continues to compare the resulting Grid against the unchanged area
+Sample. Exporters consume only the final Grid, never independently
+apply cleanup. Changing refinement mode invalidates Grid and
+descendants but not Sample or its ARTWORK producer.
 
 ### Quality diagnostics (11.3a)
 
@@ -421,6 +467,7 @@ Top-level fields and meanings:
 | `grid` | Logical identity (Artifact, Model, Realization, Stage, Product) and SHA-256 of consumed Grid JSON |
 | `reference.samples`, `reference.metadata` | Logical identities and SHA-256 of consumed Sample PNG and metadata JSON |
 | `color_policy`, `color_count_limit`, `palette_source` | Baseline occupied-RGB MEDIANCUT/no-dither policy or `occupied-rgb-mediancut-no-dither-cie76-thread-v1`, configured cap and Grid palette provenance |
+| `refinement` | Optional Grid refinement policy and merged component / changed cell counts; absent in baseline |
 | `occupancy` | Total, occupied, unstitched, reference_occupied, mismatch_count (exclusive-or of masks) |
 | `palette` | Used_count, unused_count (always zero for a valid Grid), rare_max_stitches (2), rare_indices and canonical entries plus fraction of occupied cells |
 | `components.4`, `components.8` | Component_count, mean_component_size, size_distribution (ascending size/count pairs), singleton_components, singleton_cell_fraction, two_cell_components, two_cell_fraction, and by_palette (canonical index order with count and distribution) |
@@ -478,7 +525,7 @@ export dependency semantics.
 | ID | Stage | Dependencies / direct configuration | Products |
 | --- | --- | --- | --- |
 | 10 | `sample` | selected ARTWORK Product; mesh, width, sampling mode | `samples` (`samples.png`), `metadata` (`sampling.json`), `selected` (`selected.png`), `selected_metadata` (`selected-sampling.json`) |
-| 20 | `grid` | sample; color count; optional palette path and content | `grid` (`grid.json`) |
+| 20 | `grid` | sample; color count; optional palette path and content; refinement mode | `grid` (`grid.json`) |
 | 30 | `png` | grid | `artifact` (`artifact.png`), format `png` |
 | 40 | `oxs` | grid (11.4) | `artifact` (`artifact.oxs`), format `oxs` |
 | 50 | `preview` | grid (11.4) | `preview` (`preview.png`), selection `preview` |

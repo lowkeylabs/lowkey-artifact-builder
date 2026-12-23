@@ -1542,6 +1542,38 @@ registered ARTWORK. Missing or malformed configured files fail; the
 builder never fetches a commercial palette. Set `needlepoint_palette = ""`
 to return to unrestricted RGB.
 
+### Optional conservative confetti reduction
+
+To try removing isolated, near-color stitches without changing the
+physical lattice or the occupied-cell mask, add to the existing
+Needlepoint Realization:
+
+```toml
+needlepoint_refinement = "conservative"
+```
+
+This experimental single pass merges eligible one- or two-cell color
+islands into a strongly supported larger neighboring component.
+It protects coherent diagonal pairs, longer components, transparent
+boundaries, high-contrast candidates and excessive local color error.
+It uses only the colors already assigned by Grid, including selected
+thread colors, and removes unused entries and recomputes counts.
+The optional `refinement` section of Grid JSON and quality.json records
+the policy, changed stitch count and merged component count.
+
+Build and inspect exact PNG and the diagnostic:
+
+```sh
+artifact build --realization needlepoint_default --product png
+artifact build --realization needlepoint_default --product quality
+```
+
+Compare with `needlepoint_refinement = "none"` (the unchanged default)
+using the same source, sampling mode, mesh, width, color cap and thread
+palette. A singleton can be intentional; the policy cannot recognize
+text or promise that all confetti disappears. Changing refinement mode
+only rebuilds Grid and its descendants.
+
 ### Needlepoint quality diagnostics
 
 Request a diagnostic independently of exact PNG:
@@ -1565,8 +1597,8 @@ The report makes no automatic legibility judgement and does not edit any
 cell. For comparison, keep the registered source, mesh, width and palette
 constraints fixed; use lossless PNGs or enlarged nearest-neighbor viewing.
 
-Further preprocessing and spatial refinement, processing profiles, OXS
-and enlarged sharing preview are still planned.
+Further comparative evaluation, processing profiles, OXS and enlarged
+sharing preview are still planned.
 No change to conversion defaults is implied by the diagnostic. Do not use the
 PNG viewer's assumed DPI for physical canvas calibration.
 

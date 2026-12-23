@@ -72,7 +72,7 @@ MODEL = ModelSpec(
                     realization_scoped=True,
                 ),
             ),
-            parameters=("needlepoint_color_count",),
+            parameters=("needlepoint_color_count", "needlepoint_refinement"),
             products=(ProductSpec(name="grid", path="grid.json"),),
         ),
         StageSpec(

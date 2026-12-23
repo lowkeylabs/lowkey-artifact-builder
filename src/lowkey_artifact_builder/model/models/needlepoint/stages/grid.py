@@ -28,6 +28,7 @@ from ..layout import (
     layout_for,
     validate_dimensions,
 )
+from ..refinement import refine_cells, refinement_mode, validate_refinement
 from ..thread_palette import ThreadPalette, load_thread_palette, validate_palette_source
 
 _RGB = re.compile(r"[0-9A-F]{6}")
@@ -121,10 +122,12 @@ def build_grid(
     limit: int,
     *,
     thread_palette: ThreadPalette | None = None,
+    refinement: str = "none",
 ) -> dict[str, Any]:
     """Quantize occupied cells, optionally map to threads, and persist indexed assignments."""
     layout = validate_sampling(metadata)
     limit = color_limit(limit)
+    refinement = refinement_mode(refinement)
     if samples.dtype != np.uint8 or samples.shape != (layout.rows, layout.columns, 4):
         raise ValueError("Needlepoint sample PNG does not match the declared grid dimensions.")
     alpha = samples[..., 3]
@@ -174,6 +177,23 @@ def build_grid(
         palette_source = thread_palette.source_metadata()
     cells = np.full((layout.rows, layout.columns), -1, dtype=np.int32)
     cells[occupied] = [indices[color] for color in colors]
+    refinement_metadata: dict[str, str | int] | None = None
+    if refinement == "conservative":
+        cells, refinement_metadata = refine_cells(
+            cells,
+            samples,
+            np.asarray([list(bytes.fromhex(entry["rgb"])) for entry in palette], dtype=np.uint8),
+        )
+        final_counts = Counter(int(index) for index in cells[occupied])
+        retained = [index for index in range(len(palette)) if index in final_counts]
+        lookup = np.full(len(palette), -1, dtype=np.int32)
+        palette = [
+            {**palette[old], "index": new, "count": final_counts[old]}
+            for new, old in enumerate(retained)
+        ]
+        for new, old in enumerate(retained):
+            lookup[old] = new
+        cells[occupied] = lookup[cells[occupied]]
     result = {
         **metadata,
         "color_count_limit": limit,
@@ -181,6 +201,8 @@ def build_grid(
         "palette": palette,
         "cells": cells.tolist(),
     }
+    if refinement_metadata is not None:
+        result["refinement"] = refinement_metadata
     validate_grid(result)
     return result
 
@@ -228,6 +250,8 @@ def validate_grid(document: dict[str, Any]) -> Layout:
         ):
             raise ValueError("Needlepoint palette index, order, color or count is inconsistent.")
         previous = identity
+    if "refinement" in document:
+        validate_refinement(document["refinement"], sum(counts.values()))
     return layout
 
 
@@ -249,7 +273,11 @@ def execute(context: StageContext) -> None:
         ):
             raise ValueError("Needlepoint samples must be a single RGBA PNG of grid dimensions.")
         grid = build_grid(
-            np.asarray(image, dtype=np.uint8), metadata, limit, thread_palette=thread_palette
+            np.asarray(image, dtype=np.uint8),
+            metadata,
+            limit,
+            thread_palette=thread_palette,
+            refinement=refinement_mode(context.resolver("needlepoint_refinement")),
         )
     output = context.output("grid")
     output.parent.mkdir(parents=True, exist_ok=True)
