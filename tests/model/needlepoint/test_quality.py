@@ -1,0 +1,193 @@
+"""Synthetic benchmark fixtures with exact metric and feature expectations."""
+
+# Copyright 2026 LowKeyLabs LLC
+# SPDX-License-Identifier: Apache-2.0
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+import pytest
+from numpy.typing import NDArray
+from PIL import Image
+
+from lowkey_artifact_builder.model.models.needlepoint.layout import layout_for
+from lowkey_artifact_builder.model.models.needlepoint.stages.grid import build_grid
+from lowkey_artifact_builder.model.models.needlepoint.stages.quality import (
+    measure_quality,
+    rgb_to_lab,
+)
+from lowkey_artifact_builder.model.models.needlepoint.stages.sample import sample_raster
+
+
+def _metadata(
+    columns: int, rows: int, mesh: int = 1, *, source_size: tuple[int, int] | None = None
+) -> dict[str, Any]:
+    width, height = source_size or (columns, rows)
+    layout = layout_for((0.0, 0.0, float(width), float(height)), mesh, columns / mesh)
+    assert (layout.columns, layout.rows) == (columns, rows)
+    return {
+        "schema_version": 1,
+        "columns": columns,
+        "rows": rows,
+        "mesh": mesh,
+        "requested_width_inches": layout.requested_width,
+        "source": {
+            "artifact": "design",
+            "model": "artwork",
+            "realization": "registered",
+            "stage": "raster_source",
+            "product": "svg",
+            "representation": "raster",
+            "sha256": "a" * 64,
+        },
+        "sampling": {
+            "page": list(layout.page),
+            "scale": layout.scale,
+            "offset_x": layout.offset_x,
+            "offset_y": layout.offset_y,
+            "policy": "area-alpha-srgb-v1",
+            "supersample": None,
+            "renderer": None,
+        },
+    }
+
+
+def _pixels(rows: list[str], colors: dict[str, tuple[int, int, int, int]]) -> NDArray[np.uint8]:
+    return np.asarray([[colors[cell] for cell in row] for row in rows], dtype=np.uint8)
+
+
+_COLORS = {
+    ".": (0, 0, 0, 0),
+    "r": (255, 0, 0, 255),
+    "g": (0, 255, 0, 255),
+    "w": (255, 255, 255, 255),
+    "b": (0, 0, 0, 255),
+    "s": (120, 120, 120, 255),
+}
+
+
+def test_component_connectivity_counts_and_opaque_white() -> None:
+    samples = _pixels(["r.w.", ".rw.", "gg.r"], _COLORS)
+    metadata = _metadata(4, 3)
+    grid = build_grid(samples, metadata, 3)
+    report = measure_quality(grid, metadata, samples)
+    four = report["components"]["4"]
+    eight = report["components"]["8"]
+    assert four["size_distribution"] == [{"size": 1, "count": 3}, {"size": 2, "count": 2}]
+    assert eight["size_distribution"] == [{"size": 1, "count": 1}, {"size": 2, "count": 3}]
+    assert four["singleton_cell_fraction"] == pytest.approx(3 / 7)
+    assert eight["two_cell_fraction"] == pytest.approx(6 / 7)
+    assert four["mean_component_size"] == pytest.approx(7 / 5)
+    assert report["palette"]["used_count"] == 3
+    assert report["palette"]["rare_indices"] == [0, 2]  # Green, white, not red.
+    assert report["feature_retention"] == {"status": "not_evaluated"}
+    assert report["occupancy"]["occupied"] == 7
+
+
+def test_cie76_reference_values_and_hidden_rgb_exclusion() -> None:
+    lab = rgb_to_lab(np.asarray([[0, 0, 0], [255, 255, 255], [255, 0, 0]], dtype=np.uint8))
+    assert lab[0] == pytest.approx([0.0, 0.0, 0.0], abs=1e-4)
+    assert lab[1] == pytest.approx([100.0, 0.0, 0.0], abs=1e-4)
+    assert lab[2] == pytest.approx([53.2408, 80.0925, 67.2032], abs=1e-3)
+    metadata = _metadata(3, 1)
+    samples = _pixels(["bb."], _COLORS)
+    grid = build_grid(samples, metadata, 2)
+    reference = _pixels(["bw."], _COLORS)
+    reference[0, 2] = (255, 0, 0, 0)
+    report = measure_quality(grid, metadata, reference)
+    color = report["color_error"]
+    assert color["matched_cells"] == 2
+    assert color["mean"] == pytest.approx(50, abs=1e-4)
+    assert color["p95"] == pytest.approx(100, abs=1e-4)
+    assert report["boundaries"]["occupied_unstitched_edges"] == 6
+
+
+def test_mismatching_occupancy_reporting_without_matched_cells() -> None:
+    metadata = _metadata(2, 1)
+    samples = _pixels(["b."], _COLORS)
+    grid = build_grid(samples, metadata, 1)
+    report = measure_quality(grid, metadata, _pixels([".w"], _COLORS))
+    assert report["occupancy"]["mismatch_count"] == 2
+    assert report["color_error"] == {
+        "metric": "CIE76",
+        "matched_cells": 0,
+        "mean": None,
+        "p95": None,
+    }
+
+
+def test_reject_incompatible_reference_and_malformed_grid() -> None:
+    metadata = _metadata(2, 1)
+    samples = _pixels(["bb"], _COLORS)
+    grid = build_grid(samples, metadata, 1)
+    reference = _metadata(1, 1)
+    with pytest.raises(ValueError, match="incompatible"):
+        measure_quality(grid, reference, samples)
+    bad_alpha = samples.copy()
+    bad_alpha[0, 0, 3] = 127
+    with pytest.raises(ValueError, match="binary alpha"):
+        measure_quality(grid, metadata, bad_alpha)
+    with pytest.raises(ValueError, match="dimensions"):
+        measure_quality(grid, metadata, samples[:, :1])
+    grid["palette"][0]["count"] = 1
+    with pytest.raises(ValueError, match="palette.*count"):
+        measure_quality(grid, metadata, samples)
+
+
+@pytest.mark.parametrize("factor", [1, 2])
+@pytest.mark.parametrize("cap", [2, 4])
+def test_letter_shadow_and_intentional_accent_benchmark(factor: int, cap: int) -> None:
+    # A small authored letter O with a counter, shadow fringe and separate dot.
+    # Explicit feature expectations are independent of a candidate optimizer.
+    authored = _pixels(
+        [
+            ".........",
+            ".bbb.....",
+            ".bwb.s...",
+            ".bwb.s.b.",
+            ".bbb.s...",
+            ".........",
+        ],
+        _COLORS,
+    )
+    source = np.repeat(np.repeat(authored, 4, axis=0), 4, axis=1)
+    metadata = _metadata(9 * factor, 6 * factor, mesh=factor, source_size=(36, 24))
+    layout = layout_for((0.0, 0.0, 36.0, 24.0), factor, 9.0)
+    with Image.fromarray(source) as image:
+        samples = sample_raster(image, layout)
+    grid = build_grid(samples, metadata, cap)
+    report = measure_quality(grid, metadata, samples)
+    assert report["occupancy"]["mismatch_count"] == 0
+    assert report["palette"]["used_count"] <= cap
+    assert report["occupancy"]["occupied"] == 16 * factor**2
+    assert report == measure_quality(grid, metadata, samples)
+    assert grid["cells"][3 * factor][7 * factor] >= 0  # Intentional dot retained.
+    if cap == 4:
+        entries = grid["palette"]
+        assert entries[grid["cells"][2 * factor][2 * factor]]["rgb"] == "FFFFFF"
+        assert entries[grid["cells"][3 * factor][7 * factor]]["rgb"] == "000000"
+        assert report["color_error"]["mean"] == 0
+
+
+@pytest.mark.parametrize("mesh", [1, 2])
+@pytest.mark.parametrize("cap", [2, 4])
+def test_gradient_benchmark_produces_comparable_baseline_metrics(mesh: int, cap: int) -> None:
+    # Fixed source with smooth tones, opaque right to the page boundary.
+    source = np.asarray(
+        [[(16 * x, 16 * y, 64, 255) for x in range(16)] for y in range(16)], dtype=np.uint8
+    )
+    layout = layout_for((0.0, 0.0, 16.0, 16.0), mesh, 4.0)
+    metadata = _metadata(4 * mesh, 4 * mesh, mesh, source_size=(16, 16))
+    with Image.fromarray(source) as image:
+        samples = sample_raster(image, layout)
+    grid = build_grid(samples, metadata, cap)
+    report = measure_quality(grid, metadata, samples)
+    assert report["palette"]["used_count"] <= cap
+    assert report["occupancy"]["occupied"] == (4 * mesh) ** 2
+    assert report["occupancy"]["mismatch_count"] == 0
+    assert report["color_error"]["matched_cells"] == (4 * mesh) ** 2
+    assert 0 < report["color_error"]["mean"]
+    assert report["boundaries"]["occupied_unstitched_edges"] == 16 * mesh
+    assert report == measure_quality(grid, metadata, samples)

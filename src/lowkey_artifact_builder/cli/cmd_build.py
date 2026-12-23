@@ -56,14 +56,17 @@ from lowkey_artifact_builder.engine import (
     rebuild_artifact,
 )
 from lowkey_artifact_builder.engine.artifact_build import (
-    MANUFACTURING_PRODUCTS,
+    BUILD_PRODUCTS,
+    DIAGNOSTIC_PRODUCTS,
     ManufacturingProductUnavailable,
 )
+from lowkey_artifact_builder.engine.product_resolver import ProductResolver
 from lowkey_artifact_builder.engine.stage import StageExecutionError
 from lowkey_artifact_builder.messaging import (
     SemanticMessenger,
     display_path,
 )
+from lowkey_artifact_builder.model import build_model_registry
 
 
 class _ProductKwargs(TypedDict, total=False):
@@ -98,9 +101,9 @@ DEFAULT_MANUFACTURING_PRODUCT = "svg"
 )
 @click.option(
     "--product",
-    type=click.Choice(MANUFACTURING_PRODUCTS),
+    type=click.Choice(BUILD_PRODUCTS),
     default=None,
-    help=f"Select the manufacturing Product (default: {DEFAULT_MANUFACTURING_PRODUCT}).",
+    help=f"Select a build Product (default: {DEFAULT_MANUFACTURING_PRODUCT}).",
 )
 @click.option(
     "--input",
@@ -916,11 +919,28 @@ def _display_manufacturing_result(
         execution_plan,
     )
 
-    published = artifact_product_path(
-        project_root,
-        artifact_directory(project_root, execution_plan.artifact_id),
-        Path(f"{execution_plan.realization}.{product}"),
-    )
+    if product in DIAGNOSTIC_PRODUCTS:
+        model = build_model_registry().get_model(execution_plan.model_name)
+        # The execution plan has already selected one declared diagnostic.
+        ((stage, spec),) = [
+            (stage, spec)
+            for stage in model.stages
+            for spec in stage.products
+            if spec.diagnostic_selector == product
+        ]
+        published = ProductResolver(project_root=project_root).product_path(
+            artifact=execution_plan.artifact_id,
+            model=execution_plan.model_name,
+            realization=execution_plan.realization,
+            stage=stage,
+            product=spec,
+        )
+    else:
+        published = artifact_product_path(
+            project_root,
+            artifact_directory(project_root, execution_plan.artifact_id),
+            Path(f"{execution_plan.realization}.{product}"),
+        )
 
     messenger.message(
         f"{execution_plan.artifact_id} "

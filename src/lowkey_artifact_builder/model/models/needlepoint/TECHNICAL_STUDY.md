@@ -370,6 +370,33 @@ identify the operator's chosen result and tradeoffs.
 
 The existing Model graph supports these operations and intermediate
 Products; the comparison study does not require a separate optimizer
-framework or prescribed Stage count. No benchmarks, new tests or external
-editor import have been performed for the expanded plan. All empirical
-results and dependency decisions are future operator-managed work.
+framework or prescribed Stage count. No benchmarks or external editor import have been executed by the
+assistant for the expanded plan. All empirical results and dependency
+decisions remain operator-managed.
+
+### 11.3a implementation delivery and local comparison procedure
+
+The diagnostic Product records versioned, reproducible metrics against
+baseline samples without changing color assignment. The synthetic tests
+use exact asymmetric components and transparent/white cases, known
+CIE76 distances, a letter with a counter/shadow/intentional dot and a
+smooth gradient at two resolutions and two color caps. They test
+metric semantics and feature expectations rather than asserting that
+fragmentation always indicates bad conversion. These fixtures are local
+synthetic data, not manufacturer or customer datasets.
+
+For representative authorized operator artwork, build exact PNG and
+the quality Product at each documented configuration:
+
+```sh
+artifact build --realization needlepoint_default --product png
+artifact build --realization needlepoint_default --product quality
+```
+
+Record the canonical quality JSON, Grid JSON and lossless PNG together
+with source/parameter identities and feature crops. For the bottle,
+inspect letter counters, main label and thin shadow fringes at 65 × 146
+and 90 × 202 with the same 14-color cap, then compare a second cap.
+No operator benchmark measurements, RED/GREEN or rendering results
+are claimed by this implementation delivery. The synthetic fixtures
+and full local comparison precede candidate selection in 11.3b.

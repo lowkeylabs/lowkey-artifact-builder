@@ -75,6 +75,19 @@ MODEL = ModelSpec(
                 ),
             ),
         ),
+        StageSpec(
+            id=60,
+            name="quality",
+            description="Measure stitch-grid quality against baseline samples without editing it.",
+            dependencies=("sample", "grid"),
+            products=(
+                ProductSpec(
+                    name="report",
+                    path="quality.json",
+                    diagnostic_selector="quality",
+                ),
+            ),
+        ),
     ),
 )
 

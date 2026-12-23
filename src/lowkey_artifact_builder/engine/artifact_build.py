@@ -50,6 +50,8 @@ from .product_resolver import (
 )
 
 MANUFACTURING_PRODUCTS = ("svg", "3mf", "png")
+DIAGNOSTIC_PRODUCTS = ("quality",)
+BUILD_PRODUCTS = (*MANUFACTURING_PRODUCTS, *DIAGNOSTIC_PRODUCTS)
 
 
 class ManufacturingProductUnavailable(BuildPlanError):
@@ -63,6 +65,8 @@ class ManufacturingProductUnavailable(BuildPlanError):
 
 def _validate_publication_paths(plan: BuildPlan, *, product: str) -> None:
     """Validate flat Product publication without mutating the Artifact."""
+    if product in DIAGNOSTIC_PRODUCTS:
+        return
     if flat_context(plan.project_root) is not None:
         publications = [plan.artifact_dir / f"{plan.realization_name}.{product}"]
         if product == "3mf" and plan.model_name == "shape" and plan.resolver("shape_svg_enabled"):
@@ -95,6 +99,9 @@ def _publish_manufacturing_product(
     not delete an existing convenience file.
     """
 
+    if product in DIAGNOSTIC_PRODUCTS:
+        # Diagnostic Products have only their canonical Stage-owned home.
+        return
     if product not in MANUFACTURING_PRODUCTS:
         raise ValueError(
             f"Unsupported manufacturing product: {product!r}. Expected svg, 3mf or png."
@@ -249,9 +256,9 @@ def create_artifact_build_plans(
     owns the required Stage and Product dependency closure.
     """
 
-    if product not in MANUFACTURING_PRODUCTS:
+    if product not in BUILD_PRODUCTS:
         raise ValueError(
-            f"Unsupported manufacturing product: {product!r}. Expected svg, 3mf or png."
+            f"Unsupported build product: {product!r}. Expected svg, 3mf, png or quality."
         )
 
     if realization is not None and all_variants:
@@ -349,7 +356,11 @@ def create_artifact_build_plans(
             (stage, spec)
             for stage in model.stages
             for spec in stage.products
-            if spec.manufacturing_format == product
+            if (
+                spec.diagnostic_selector == product
+                if product in DIAGNOSTIC_PRODUCTS
+                else spec.manufacturing_format == product
+            )
             and (
                 spec.manufacturing_representation is None
                 or spec.manufacturing_representation == representation

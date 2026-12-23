@@ -5,9 +5,9 @@
 Normative contract for CHANGEPLAN Phase 11. Initial specification from 11.1;
 11.2 implemented at `064e46d02e2faa1bcbddd3568ed7742025c978e8`. This
 revision defines the expanded 11.3 quality boundaries and preserves the
-implemented baseline. Quality diagnostics, alternative processing, local
-thread palettes, OXS and preview are planned capabilities, not claims of
-current implementation. Resolve candidate algorithm, profile, Product
+implemented baseline. Quality diagnostics are delivered in 11.3a for operator verification.
+Alternative processing, local thread palettes, OXS and preview remain
+planned capabilities, not claims of current implementation. Resolve candidate algorithm, profile, Product
 schema and parameter choices in this definition before corresponding RED.
 
 NEEDLEPOINT converts one registered ARTWORK page into a physically
@@ -333,8 +333,17 @@ versioned, deterministic diagnostic Product using ordinary Stage ownership
 and provenance (source and Grid identities/digests, dimensions, color
 limit, effective policies, metric version and relevant reference identity).
 Diagnostics are independent downstream consumers of the Grid and required
-reference data; not prerequisites of PNG, OXS or preview. Define exact
-Product name, selection and JSON field schema in 11.3a before RED.
+reference data; not prerequisites of PNG, OXS or preview. The diagnostic
+Stage `quality` (ID 60) depends directly on `sample`
+and `grid`; its Product `report` is canonical `60-quality/quality.json`
+within the selected NEEDLEPOINT Realization. `artifact build --realization
+needlepoint_default --product quality` plans that closure, does not
+request PNG or other exporters, and makes the report current using
+ordinary fingerprints. The Product has no Artifact-root convenience
+copy. `--stage quality` can independently inspect already available
+dependencies. Full Realization rebuilds retain the ordinary full-graph
+semantics. CLEAN removes the report with its Realization. No new
+configuration parameter or processing mode is introduced.
 No wall-clock data or absolute paths in reproducible metrics; timing and
 resource observations belong in benchmark records.
 
@@ -359,6 +368,42 @@ Version any thresholds or metric changes; the same metric definitions
 apply to baseline and candidate. No single metric establishes visual
 quality, and reducing component count is not sufficient acceptance.
 Diagnostic failure must not silently mutate a valid Grid.
+
+#### Report schema version 1
+
+The deterministic JSON report uses `metric_version = "stitch-quality-v1"`.
+Top-level fields and meanings:
+
+| Field | Contents |
+| --- | --- |
+| `schema_version`, `metric_version` | Schema integer 1 and metric policy string |
+| `columns`, `rows`, `mesh`, `requested_width_inches` | Same as validated Grid |
+| `source`, `sampling`, `reference_sampling` | Grid and baseline Sample's registered source/placement/policy metadata |
+| `grid` | Logical identity (Artifact, Model, Realization, Stage, Product) and SHA-256 of consumed Grid JSON |
+| `reference.samples`, `reference.metadata` | Logical identities and SHA-256 of consumed Sample PNG and metadata JSON |
+| `color_policy`, `color_count_limit`, `palette_source` | Baseline occupied-RGB MEDIANCUT/no-dither policy, configured cap and Grid palette provenance |
+| `occupancy` | Total, occupied, unstitched, reference_occupied, mismatch_count (exclusive-or of masks) |
+| `palette` | Used_count, unused_count (always zero for a valid Grid), rare_max_stitches (2), rare_indices and canonical entries plus fraction of occupied cells |
+| `components.4`, `components.8` | Component_count, mean_component_size, size_distribution (ascending size/count pairs), singleton_components, singleton_cell_fraction, two_cell_components, two_cell_fraction, and by_palette (canonical index order with count and distribution) |
+| `boundaries` | Occupied_color_edges and occupied_unstitched_edges, undirected cardinal boundaries counted once; the region outside the lattice is unstitched |
+| `color_error` | Metric CIE76, matched_cells, mean, p95 (nearest rank: sorted distance at ceil(0.95 × matched_cells), 1-based); null mean/p95 if no matched cells |
+| `feature_retention` | Status not_evaluated unless explicit feature evidence is available; 11.3a verifies synthetic labeled features in benchmarks and records visual operator review separately |
+
+Component fractions have occupied-cell denominators: singleton count
+divided by occupancy, or twice the two-cell component count divided
+by occupancy. Mean component size is occupancy divided by component
+count. Rare colors mean one or two stitches across the whole Grid,
+not a prescription to remove them. Component analysis uses an iterative
+bounded traversal; transparent cells never connect colors. Validate
+Grid and Sample metadata, dimensions, registered source and layout
+compatibility before comparison. Sample alpha must be binary with at
+least one occupied cell; ignore RGB at zero alpha when measuring
+error. The reference is the unchanged 11.2 sample until later policies
+explicitly provide a separate baseline Product. CIE76 uses float64
+sRGB linearization, D65 white, 2-degree observer and Euclidean Lab
+distance. Exact agreement has zero error. The report is descriptive,
+not a quality score or a cleanup command. No automatic text analysis,
+feature detection or inferred legibility is claimed.
 
 ### Profiles and decision policy (11.3e)
 
@@ -398,14 +443,16 @@ export dependency semantics.
 | 30 | `png` | grid | `artifact` (`artifact.png`), format `png` |
 | 40 | `oxs` | grid (11.4) | `artifact` (`artifact.oxs`), format `oxs` |
 | 50 | `preview` | grid (11.4) | `preview` (`preview.png`), selection `preview` |
+| 60 | `quality` | sample and grid | `report` (`quality.json`), diagnostic selection `quality` |
 
 Selection is explicit using existing BUILD syntax:
 ```sh
 artifact build --realization needlepoint_default --product png
+artifact build --realization needlepoint_default --product quality
 artifact build --realization needlepoint_default --product oxs
 artifact build --realization needlepoint_default --product preview
 ```
-Only PNG is available after 11.2; OXS and preview follow in 11.4. Maintain
+PNG is available after 11.2, quality diagnostics after 11.3a; OXS and preview follow in 11.4. Maintain
 the existing SVG default and existing SVG/3MF semantics; requesting an
 unavailable format gives a concise selection error. Do not make OXS or
 preview mandatory for a PNG request. Generalize supported explicit

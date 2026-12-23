@@ -457,3 +457,112 @@ def test_invalid_persisted_counts_are_rejected_before_png_export(tmp_path: Path)
 
     with pytest.raises(ValueError, match="palette.*count"):
         grid_pixels(document)
+
+
+def test_quality_is_an_independent_incremental_diagnostic(tmp_path: Path) -> None:
+    from hashlib import sha256
+
+    red = (255, 0, 0, 255)
+    white = (255, 255, 255, 255)
+    green = (0, 255, 0, 255)
+    empty = (0, 0, 0, 0)
+    source = _image(
+        tmp_path,
+        (4, 3),
+        [red, empty, white, empty, empty, red, white, empty, green, green, empty, red],
+    )
+    _configure(tmp_path, source, _realizations(width=4.0))
+    model = _model_dir(tmp_path)
+    plan = create_artifact_build_plans(
+        ARTIFACT, realization=REALIZATION, product="quality", project_root=tmp_path
+    )[0]
+    assert {stage.name for stage in plan.stages} == {"sample", "grid", "quality"}
+    assert plan.targets is not None and plan.targets[0].product == "report"
+
+    def diagnostics() -> dict:
+        execute_artifact_build(
+            ARTIFACT, realization=REALIZATION, product="quality", project_root=tmp_path
+        )
+        return json.loads((model / "60-quality" / "quality.json").read_text(encoding="utf-8"))
+
+    report = diagnostics()
+    report_path = model / "60-quality" / "quality.json"
+    grid_path = model / "20-grid" / "grid.json"
+    sample_path = model / "10-sample" / "samples.png"
+    assert not (model / "30-png").exists()
+    assert not (model.parent.parent / f"{REALIZATION}.png").exists()
+    assert report["grid"]["sha256"] == sha256(grid_path.read_bytes()).hexdigest()
+    assert report["grid"]["realization"] == REALIZATION
+    assert report["reference"]["samples"]["sha256"] == sha256(sample_path.read_bytes()).hexdigest()
+    assert report["occupancy"] == {
+        "total": 12,
+        "occupied": 7,
+        "unstitched": 5,
+        "reference_occupied": 7,
+        "mismatch_count": 0,
+    }
+    assert report["components"]["4"]["component_count"] == 5
+    assert report["components"]["8"]["component_count"] == 4
+    assert report["boundaries"] == {
+        "occupied_color_edges": 2,
+        "occupied_unstitched_edges": 20,
+    }
+    assert report["color_error"]["mean"] == 0
+    paths = [grid_path, sample_path, report_path, source]
+    before = [(p.read_bytes(), p.stat().st_mtime_ns) for p in paths]
+    assert diagnostics() == report
+    _build(tmp_path)
+    assert [(p.read_bytes(), p.stat().st_mtime_ns) for p in paths] == before
+    assert (model / "30-png" / "artifact.png").is_file()
+
+    _configure(tmp_path, source, _realizations(width=4.0, colors=1))
+    changed = diagnostics()
+    assert changed["palette"]["used_count"] == 1
+    assert changed["color_error"]["mean"] > 0
+    assert changed["grid"]["sha256"] != report["grid"]["sha256"]
+    assert (sample_path.read_bytes(), sample_path.stat().st_mtime_ns) == before[1]
+    assert source.read_bytes() == before[3][0]
+
+
+@pytest.mark.parametrize("library", [False, True])
+def test_cli_selects_canonical_quality_without_png_publication(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, library: bool
+) -> None:
+    with BytesIO() as buffer:
+        with Image.new("RGBA", (3, 2), (50, 60, 70, 255)) as image:
+            image.save(buffer, format="PNG")
+        source_bytes = buffer.getvalue()
+    if library:
+        initialize_library(tmp_path)
+    directory = tmp_path / ARTIFACT
+    _flat_artifact(directory, source_bytes)
+    (directory / "artifact.toml").write_text(
+        'source = "artifact.png"\noriginal = "originals/customer.png"\n'
+        '[realizations.registered]\nvariant = "artwork.raster"\n'
+        '[realizations.needlepoint_default]\nvariant = "needlepoint.default"\n'
+        "needlepoint_width = 3\nneedlepoint_mesh = 1\n"
+        "[realizations.needlepoint_default.product_dependencies.raster_svg]\n"
+        'artifact = "design"\nrealization = "registered"\n',
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path if library else directory)
+    scope = [ARTIFACT] if library else []
+    runner = CliRunner()
+    base_args = ["build", *scope, "--realization", REALIZATION]
+    png = runner.invoke(cli, [*base_args, "--product", "png"])
+    assert png.exit_code == 0, png.output
+    model = directory / "needlepoint" / REALIZATION
+    report = model / "60-quality" / "quality.json"
+    assert not report.exists()
+    published = directory / f"{REALIZATION}.png"
+    before = published.read_bytes(), published.stat().st_mtime_ns
+    result = runner.invoke(cli, [*base_args, "--product", "quality"])
+    assert result.exit_code == 0, result.output
+    assert "quality.json" in result.output
+    assert report.is_file()
+    assert not (directory / f"{REALIZATION}.quality").exists()
+    assert (published.read_bytes(), published.stat().st_mtime_ns) == before
+    clean = runner.invoke(cli, ["clean", *scope, "--realization", REALIZATION])
+    assert clean.exit_code == 0, clean.output
+    assert not report.exists()
+    assert (directory / "artifact.png").read_bytes() == source_bytes

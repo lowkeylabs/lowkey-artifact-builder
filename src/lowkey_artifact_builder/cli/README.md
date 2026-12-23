@@ -1481,11 +1481,32 @@ or viewer recompressions, when verifying the color cap. A higher mesh or
 width increases stitch resolution; a higher color cap cannot recover a
 feature already lost in sampling.
 
-Quality diagnostics, optional preprocessing and spatial refinement,
-thread palette mapping, processing profiles, OXS and enlarged sharing
-preview are planned in expanded Phase 11; their parameters and Product
-selectors are not available in 11.2. No change to the current command
-or configuration defaults is implied by the roadmap. Do not use the
+### Needlepoint quality diagnostics
+
+Request a diagnostic independently of exact PNG:
+
+```sh
+artifact build --realization needlepoint_default --product quality
+```
+
+The dependency planner makes the Sample and Grid current; the PNG exporter
+is not required. BUILD prints the canonical report location
+`needlepoint/needlepoint_default/60-quality/quality.json` beneath the Artifact
+directory. No Artifact-root duplicate is published. Repeat the same command
+to reuse a current report, or change the color cap to rebuild Grid and the
+report without resampling. An explicit PNG request does not request the
+report. CLEAN removes diagnostics with the selected Realization.
+
+Inspect 4- and 8-connected component counts, singleton/two-cell fractions,
+rare colors, boundary counts, occupancy and mean/p95 CIE76 error against
+baseline samples. A singleton may be intentional punctuation, not noise.
+The report makes no automatic legibility judgement and does not edit any
+cell. For comparison, keep the registered source, mesh, width and palette
+constraints fixed; use lossless PNGs or enlarged nearest-neighbor viewing.
+
+Optional preprocessing and spatial refinement, thread palette mapping,
+processing profiles, OXS and enlarged sharing preview are still planned.
+No change to conversion defaults is implied by the diagnostic. Do not use the
 PNG viewer's assumed DPI for physical canvas calibration.
 
 ## XS — native xTool Studio project assembly

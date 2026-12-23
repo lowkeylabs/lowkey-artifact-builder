@@ -153,9 +153,10 @@ Resolve observed defects at the appropriate owning boundary.
 committed at `064e46d02e2faa1bcbddd3568ed7742025c978e8`; operator-reported
 **3,132 non-slow tests, Pyright and Ruff GREEN**. Development of 11.2 is
 closed. The operator approved expanding 11.3 to investigate stitchability
-and fine-detail retention as well as thread palettes. This revision is
-documentation only; 11.3a is next. Outstanding slow and manual checks
-remain part of Phase 11 acceptance.
+and fine-detail retention as well as thread palettes. Slice 11.3a
+quality diagnostics and synthetic fixtures delivered for local
+RED/GREEN verification, based on `01346f368351c54b7bd289fc8eb83e2edbcf061b`.
+Outstanding slow and manual checks remain part of Phase 11 acceptance.
 
 ### Purpose
 
@@ -225,6 +226,15 @@ or external conversion benchmarks have already passed.
 
 ### Slice 11.3a — Quality metrics and benchmark fixtures
 
+Implementation delivered for verification. Canonical `quality/report`
+(`60-quality/quality.json`) is explicitly requested via `--product quality`;
+it observes Sample and Grid, does not require/publish PNG, never edits
+the Grid and uses ordinary incremental execution. The exact metric schema
+is now specified in NEEDLEPOINT DEFINITION. Synthetic fixtures include
+component connectivity, alpha/white, letter/counter/shadow/intentional
+accent and smooth gradient at multiple target sizes and caps. Real
+operator comparison and remaining local verification are still required.
+
 - Establish the baseline using the unchanged 11.2 policy. Create small,
   deterministic synthetic fixtures with isolated noise, diagonal strokes,
   punctuation, narrow lettering/counters, near-color shadow fringes,
@@ -243,7 +253,9 @@ or external conversion benchmarks have already passed.
   RED/VERIFY: exact known metric counts, alpha exclusion, diagonal
   connectivity, zero/invalid cases, deterministic diagnostics,
   independent selection/freshness and unchanged baseline manufacturing.
-  Define the exact diagnostic schema/selection contract before RED.
+  The exact diagnostic schema/selection contract is defined in
+  NEEDLEPOINT DEFINITION; automatic feature detection is not claimed.
+  Test explicit synthetic feature expectations and inspect operator crops.
 
 ### Slice 11.3b — Edge-preserving preprocessing and spatial sampling
 
@@ -393,12 +405,14 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Slice 11.3a
+## Next Action — Verify Slice 11.3a
 
-Reload HEAD after this documentation-only revision is accepted. Specify the
-quality diagnostic Product identity/schema and selection boundary, then deliver
-coordinated RED/GREEN metric tests and synthetic benchmark fixtures. Measure
-the unchanged 11.2 pipeline before adding preprocessing, matching or cleanup.
-Keep the 11.2 slow/manual checks in the acceptance record. Do not introduce
-new processing defaults, dependencies, empirical claims or OXS interoperability
-claims without evidence and operator acceptance.
+Install the coordinated source and tests. Run focused quality and needlepoint
+acceptance tests, applicable full non-slow and slow suites, Pyright and Ruff.
+Verify independent diagnostic/PNG selection, freshness, canonical paths,
+metric counts, provenance and unchanged conversion. Build the Cuervo cases
+at the documented mesh, widths and color caps and inspect lossless reports,
+samples and lettering crops; record actual baseline measurements before
+selecting preprocessing candidates in 11.3b. Keep outstanding 11.2 checks
+in the acceptance record. Do not introduce new defaults, dependencies or
+unverified empirical claims. After accepted 11.3a, reload HEAD for 11.3b.

@@ -300,6 +300,8 @@ class ProductSpec:
     manufacturing_representation: str | None = None
     manufacturing_variants: tuple[str, ...] = ()
     incompatible_dependency_representations: tuple[str, ...] = ()
+    # Explicit build selection for a canonical-only, non-manufacturing Product.
+    diagnostic_selector: str | None = None
 
 
 @dataclass(

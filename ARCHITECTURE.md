@@ -813,6 +813,11 @@ Products only at meaningful reuse, inspection or consumption boundaries.
 Declare their dependencies and effective parameter/input consumption
 normally. A diagnostic Product which observes a manufacturing Product
 does not become its prerequisite merely because it measures quality.
+A ProductSpec may declare a diagnostic selector distinct from manufacturing
+format selection. An explicitly requested diagnostic uses the same
+logical target, dependency closure and freshness evaluation, but remains
+at its canonical Stage-owned path; it is not published as an Artifact-root
+manufacturing file. Ordinary manufacturing defaults are unchanged.
 
 For NEEDLEPOINT, registered ARTWORK remains an immutable producer
 Product. The NEEDLEPOINT definition owns stitch-specific quality
