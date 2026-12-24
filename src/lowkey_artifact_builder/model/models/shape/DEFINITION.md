@@ -286,7 +286,7 @@ input contract or external network access.
 Field vocabulary:
 
 - Identity: `formatted_name`, `family_name`, `given_name`, `additional_name`,
-  `honorific_prefix`, `honorific_suffix` (strings).
+  `honorific_prefix`, `honorific_suffix`, `preferred_name` (strings).
 - Organization: `organization` (array of strings), `title`, `role` (strings).
 - Address: `address` (array of seven-string ADR arrays in vCard order: PO box,
   extended address, street, locality, region, postal code, country).
@@ -299,7 +299,9 @@ Field vocabulary:
 
 The importer accepts one UTF-8 vCard 3.0 or 4.0 (`.vcf` or `.vcard`), including
 folded lines, escaped text, grouped properties and repeated phone, email, URL,
-address and social values in source order. It does not preserve every vCard
+address and social values in source order. It imports the first nonempty
+escaped NICKNAME list item in source order as the single `preferred_name`.
+It does not preserve every vCard
 property, TYPE/PREF metadata beyond mobile/fax classification, embedded media,
 notes or birthdays; unsupported
 legacy encodings and multi-contact files are rejected. The generated QR is a
@@ -327,14 +329,55 @@ work; they are not silently substituted by external image retrieval.
 `shape_qr_mode` is `custom`, `website` or `vcard`. A nonempty explicit
 `shape_qr_payload` always wins. With an empty explicit payload, custom disables
 QR, website uses the first nonempty website, and vcard generates a vCard 4.0
-from the effective contact fields (no contact data, or only custom/media fields,
+from the effective contact fields (no contact data, or only custom/media/preferred-name fields,
 disables QR). The generated
-contact requires a name or organization. Custom fields and media are not
-encoded. The business-card Variant defaults to vcard, outer-aligned at 90°;
+contact requires a name or organization. Custom fields, media and preferred
+name are not encoded; the formal contact name remains authoritative. The
+business-card Variant defaults to vcard, outer-aligned at 90°;
 all other QR size, quiet-zone, alignment and color contracts remain unchanged.
 Generated contact QR modes and contact text layout require rectangle geometry.
 The operator verifies QR contrast, physical module size and actual phone
 scanning on the selected stock. No 3MF behavior is added.
+
+### Name-tag Variant and protected name region
+
+`shape.name_tag` is a sparse SHAPE Variant for pre-cut rectangular stock,
+using the same 86.36 × 53.34 mm nominal landscape blank and 3 mm provisional
+corner radius as business cards. CUT and background fills default false.
+`shape_field_layout = "name_tag"` enables a separate full-width upper
+preferred-name region and a lower contact column; geometry remains SVG-only.
+
+Resolve the preferred display name from the effective `preferred_name`
+(authored override or imported nickname), then `given_name`, then
+`formatted_name`. Trim outside whitespace; require a nonempty single line.
+An authored empty preferred name suppresses the imported nickname and falls
+back to the next field. Never guess a first name by splitting a full name.
+Ordinary business-card contact blocks and generated formal vCards do not
+substitute the preferred name for the formal contact identity.
+
+Divide the conservative corner-safe registered interior at
+`shape_name_tag_name_fraction` (default one third; finite, strictly between
+zero and one). Apply the ordinary field margin within each region. Measure
+actual bold glyph bounds using the shared field font family and outline
+pipeline. Uniformly scale toward `shape_name_tag_max_glyph_height` (14 mm
+default), bounded by both width and height; fail below
+`shape_name_tag_min_glyph_height` (8 mm default). Both limits are positive
+physical glyph heights, minimum no greater than maximum. The preferred-name
+outline is horizontally and vertically centered in the usable upper band.
+No truncation, horizontal distortion or multiple lines. A small band or long
+name may need different dimensions, margin or eligible minimum height.
+
+The lower region uses the existing independently fitted contact column;
+its text cannot cause the upper name to shrink. An empty lower column is
+allowed. Each upper/lower block retains an independent registered SVG
+sidecar and canonical group; the manifest's existing font_scale refers to
+the lower contact column (1 when absent). No live SVG text is introduced.
+In this first slice QR is disabled by default. Existing explicit Artwork,
+QR and decoration placements are permitted only when their occupied boxes
+do not overlap the protected upper band, and their clearance constrains
+lower contact fitting. Automatic lower-region logo/QR placement, layout
+presets and divider are subsequent work; no arbitrary media retrieval or
+new Model is introduced.
 
 ### Coin blank Variant
 
@@ -365,7 +408,7 @@ two-face packaged-Shape composition is unaffected.
 
 The commercial blank catalog extends the existing geometry contract without
 changing existing circle, square or regular polygon configurations. The target
-SHAPE Variants beyond the implemented `business_card` and `coin` are
+SHAPE Variants beyond the implemented `business_card`, `name_tag` and `coin` are
 `pendant_military`, `necklace_bar`, `necklace_heart`, `keychain` and
 `pendant_bone`.
 

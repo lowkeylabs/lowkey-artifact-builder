@@ -1248,6 +1248,45 @@ when cutting stock. Confirm dimensions and QR readability in xTool Studio
 and on the actual material before manufacturing.
 
 
+## Build a name tag
+
+From a Library root, `artifact create --artifact-id name-tag` establishes a
+source-less Artifact. In its directory, configure shared contact fields and
+choose the new SHAPE Variant:
+
+```toml
+[parameters.shape_field]
+preferred_name = "Bob"
+given_name = "Robert"
+family_name = "Example"
+formatted_name = "Robert Example"
+organization = ["Example Studio"]
+
+[realizations.shape_name_tag]
+variant = "shape.name_tag"
+
+[realizations.shape_name_tag.parameters]
+shape_name_tag_name_fraction = 0.3333333333333333
+shape_name_tag_max_glyph_height = 14.0
+shape_name_tag_min_glyph_height = 8.0
+
+[realizations.shape_business_card]
+variant = "shape.business_card"
+```
+
+```sh
+artifact build --realization=shape_name_tag --product=svg
+artifact xs --device x1 --output name-tag.xs Front=shape_name_tag
+```
+
+The upper band fits one centered bold name by actual glyph height. The
+lower contact text fits independently. A vCard may be imported into the
+selected Realization as for business cards; NICKNAME supplies the preferred
+name unless overridden. QR is disabled by the name-tag Variant. In this
+slice automatic logo and QR placement in the lower region is not available;
+existing explicit placements must stay outside the protected name band.
+Measure the actual blank and confirm readability at conversation distance.
+
 ## Reuse a decorative SVG motif
 
 Put a self-contained SVG motif (vector outlines or supported solid

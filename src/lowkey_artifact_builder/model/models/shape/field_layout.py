@@ -127,14 +127,24 @@ def compose_fields(
     min_font_size: float,
     margin: float,
     gap: float,
+    glyph_heights: tuple[float, float] | None = None,
 ) -> RegisteredFieldLayout:
     """Measure real glyphs, fit one contact column, and persist outline blocks.
 
     Font sizes, margin and gap are physical millimeters. The same uniform
-    transform is applied to every block. No live SVG text is manufactured.
+    transform is applied to every block. A single preferred-name block may
+    instead specify measured glyph-height limits and center the scaled outlines.
+    No live SVG text is manufactured.
     """
     if not blocks:
         raise ValueError("Contact field composition requires participating text.")
+    if glyph_heights is not None and (
+        len(blocks) != 1
+        or len(next(iter(blocks.values()))) != 1
+        or not all(math.isfinite(value) for value in glyph_heights)
+        or not 0 < glyph_heights[0] <= glyph_heights[1]
+    ):
+        raise ValueError("Measured glyph fitting requires one line and valid height limits.")
     if not all(math.isfinite(v) for v in (font_size, min_font_size, margin, gap, shape_size)):
         raise ValueError("Contact field dimensions must be finite.")
     if not 0 < min_font_size <= font_size or margin < 0 or gap < 0 or shape_size <= 0:
@@ -157,7 +167,7 @@ def compose_fields(
         group = ET.SubElement(root, f"{{{SVG}}}g", {"id": f"field-block-{block}"})
         for line in lines:
             size = font_size * (1.3 if block == "identity" else 1.0)
-            weight = "bold" if block == "identity" else "normal"
+            weight = "bold" if block == "identity" or glyph_heights is not None else "normal"
             _validate_font_glyphs(text=line, font_family=font_family, font_weight=weight)
             y += size
             line_id = f"field-line-{len(line_ids)}"
@@ -194,14 +204,18 @@ def compose_fields(
         if any(first.overlaps(second) for first, second in zip(boxes, boxes[1:], strict=False)):
             raise ValueError("Contact field font has overlapping lines; choose another font.")
         measured = _bounds_union(boxes)
-        free, scale = fit_field_box(
+        desired_scale = glyph_heights[1] / measured.height if glyph_heights else 1.0
+        free, fit = fit_field_box(
             interior.inset(margin / shape_size),
             tuple(box.inset(-gap / shape_size) for box in obstacles),
-            width_mm=measured.width,
-            height_mm=measured.height,
+            width_mm=measured.width * desired_scale,
+            height_mm=measured.height * desired_scale,
             shape_size=shape_size,
         )
-        if font_size * scale < min_font_size - 1e-9:
+        scale = fit * desired_scale
+        if glyph_heights is not None and measured.height * scale < glyph_heights[0] - 1e-9:
+            raise ValueError("Preferred name cannot fit at shape_name_tag_min_glyph_height.")
+        if glyph_heights is None and font_size * scale < min_font_size - 1e-9:
             raise ValueError(
                 "Contact fields cannot fit at shape_field_min_font_size; reduce data or adjust layout."
             )
@@ -214,6 +228,13 @@ def compose_fields(
     occupied = FieldBox(
         free.x, free.y, measured.width * scale / shape_size, measured.height * scale / shape_size
     )
+    if glyph_heights is not None:
+        occupied = FieldBox(
+            free.x + (free.width - occupied.width) / 2,
+            free.y + (free.height - occupied.height) / 2,
+            occupied.width,
+            occupied.height,
+        )
     transform = (
         f"translate({occupied.x:.12g} {occupied.y:.12g}) "
         f"scale({scale / shape_size:.12g}) "
@@ -237,3 +258,59 @@ def compose_fields(
         ET.ElementTree(registered).write(path, encoding="utf-8", xml_declaration=True)
         components[block] = path
     return RegisteredFieldLayout(components, occupied, scale)
+
+
+def compose_name_tag_fields(
+    output_directory: Path,
+    *,
+    name: str,
+    blocks: dict[str, list[str]],
+    interior: FieldBox,
+    obstacles: tuple[FieldBox, ...],
+    shape_size: float,
+    font_family: str,
+    font_size: float,
+    min_font_size: float,
+    margin: float,
+    gap: float,
+    name_fraction: float,
+    glyph_heights: tuple[float, float],
+) -> RegisteredFieldLayout:
+    """Reserve a protected full-width name band; fit lower text independently."""
+    height = interior.height * name_fraction
+    upper = FieldBox(interior.x, interior.y, interior.width, height)
+    lower = FieldBox(interior.x, upper.bottom, interior.width, interior.height - height)
+    if any(upper.overlaps(box) for box in obstacles):
+        raise ValueError("Name tag foreground overlaps the protected preferred-name region.")
+    prominent = compose_fields(
+        output_directory,
+        blocks={"preferred-name": [name]},
+        interior=upper,
+        obstacles=(),
+        shape_size=shape_size,
+        font_family=font_family,
+        font_size=font_size,
+        min_font_size=min_font_size,
+        margin=margin,
+        gap=gap,
+        glyph_heights=glyph_heights,
+    )
+    if not blocks:
+        return RegisteredFieldLayout(prominent.components, prominent.bounds, 1.0)
+    contact = compose_fields(
+        output_directory,
+        blocks=blocks,
+        interior=lower,
+        obstacles=obstacles,
+        shape_size=shape_size,
+        font_family=font_family,
+        font_size=font_size,
+        min_font_size=min_font_size,
+        margin=margin,
+        gap=gap,
+    )
+    return RegisteredFieldLayout(
+        {**prominent.components, **contact.components},
+        _bounds_union([prominent.bounds, contact.bounds]),
+        contact.font_scale,
+    )

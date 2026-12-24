@@ -225,6 +225,10 @@ implied by a SHAPE Variant.
 
 ### Extended business-card and decoration layouts
 
+The operator moved bounded name-tag upper/lower registered layout and
+automatic lower-logo/QR placement into active CHANGEPLAN Phase 12. Do not
+duplicate that scoped work here.
+
 Independent logo/photo media instances, richer contact templates, per-block
 style and placement controls, and additional motif sources or finer
 placement controls remain possible extensions. Existing vCard intake,

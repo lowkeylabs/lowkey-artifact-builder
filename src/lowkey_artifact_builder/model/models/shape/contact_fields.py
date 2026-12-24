@@ -15,6 +15,7 @@ type ContactFields = dict[str, FieldValue]
 
 _SCALARS = frozenset(
     {
+        "preferred_name",
         "formatted_name",
         "family_name",
         "given_name",
@@ -115,6 +116,20 @@ def display_name(fields: ContactFields) -> str:
     )
 
 
+def preferred_name(fields: ContactFields) -> str:
+    """Resolve one display name without guessing from structured full names."""
+    name = (
+        scalar(fields, "preferred_name").strip()
+        or scalar(fields, "given_name").strip()
+        or scalar(fields, "formatted_name").strip()
+    )
+    if not name:
+        raise ValueError("Name tag requires a preferred_name, given_name, or formatted_name.")
+    if len(name.splitlines()) != 1:
+        raise ValueError("Name tag preferred name must be a single line.")
+    return name
+
+
 def _split_escaped(value: str, delimiter: str) -> list[str]:
     parts: list[str] = []
     current: list[str] = []
@@ -202,13 +217,20 @@ def parse_vcard(text: str) -> ContactFields:
         "X-SOCIALPROFILE": "social",
     }
     for name, header, raw in properties:
-        if name in scalar_names or name in list_names or name in {"N", "ORG", "ADR"}:
+        if name in scalar_names or name in list_names or name in {"N", "ORG", "ADR", "NICKNAME"}:
             if "ENCODING=QUOTED-PRINTABLE" in header or (
                 "CHARSET=" in header and "CHARSET=UTF-8" not in header
             ):
                 raise ValueError("vCard text must be UTF-8 without quoted-printable encoding.")
         if name in scalar_names:
             result.setdefault(scalar_names[name], _unescape(raw))
+        elif name == "NICKNAME":
+            # vCard allows an ordered comma-separated list; retain the first
+            # nonempty nickname as the single preferred display name.
+            for part in _split_escaped(raw, ","):
+                if nickname := _unescape(part).strip():
+                    result.setdefault("preferred_name", nickname)
+                    break
         elif name == "N":
             parts = [_unescape(part) for part in _split_escaped(raw, ";")]
             if len(parts) != 5:
@@ -346,7 +368,9 @@ def qr_payload(resolver: ConfigurationResolver, fields: ContactFields) -> str:
     if mode == "website":
         return next((value for value in values(fields, "website") if value.strip()), "")
     if not any(
-        value for key, value in fields.items() if key not in {"custom", "logo", "photograph"}
+        value
+        for key, value in fields.items()
+        if key not in {"custom", "logo", "photograph", "preferred_name"}
     ):
         return ""
     return serialize_vcard(fields)

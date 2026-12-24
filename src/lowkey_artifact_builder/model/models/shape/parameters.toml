@@ -654,7 +654,7 @@ shape_artwork_clip_region = "artwork"
 shape_field_imported = {}
 shape_field = {}
 
-# none | contact. Contact uses an outline-only column in the safe interior.
+# none | contact | name_tag. Contact uses an outline-only column in the safe interior.
 shape_field_layout = "none"
 shape_field_font_family = "DejaVu Sans"
 # CSS em sizes in physical millimeters; identity uses 1.3x and bold.
@@ -664,6 +664,12 @@ shape_field_min_font_size = 1.5
 shape_field_margin = 2.5
 shape_field_gap = 2.0
 shape_field_color = "black"
+
+# Preferred-name band fraction of the corner-safe rectangle and actual
+# measured glyph-height limits (mm), not CSS em sizes.
+shape_name_tag_name_fraction = 0.3333333333333333
+shape_name_tag_max_glyph_height = 14.0
+shape_name_tag_min_glyph_height = 8.0
 
 # =========================================================
 # Reusable SVG decorations

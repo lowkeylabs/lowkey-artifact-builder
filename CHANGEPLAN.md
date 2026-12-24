@@ -30,7 +30,7 @@ Phases 1–6 established independently buildable ARTWORK and SHAPE SVG and appli
 
 Realizations are independently configured applications of Model-scoped Variants. Reuse current registered Products through logical dependency references; the planner owns producer selection and minimal execution. Illustrative Realization names are not declarations of catalog Variants.
 
-Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native multi-canvas XS assembly is implemented and operator-accepted for representative vector, raster and decorated/perimeter SHAPE Products. `artifact xs` consumes selected current canonical SVG Products at the application boundary, not within Model execution. External applications and operators own equipment, materials, operation assignment and calibration. Phase 10.5 adds explicitly selected hybrid ARTWORK (one embedded PNG with native filled paths) and registered shared placement into SHAPE SVG/XS. The operator authorized its closeout after inspecting the sunset coaster. Consolidated Phase 10.6 is implemented and operator-accepted: occupied-envelope fitting, explicit clipping boundaries and planar precedence for vector, raster and hybrid content preserve the nominal blank and supported XS editability. Phase 11 — NEEDLEPOINT is now the active development scope.
+Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native multi-canvas XS assembly is implemented and operator-accepted for representative vector, raster and decorated/perimeter SHAPE Products. `artifact xs` consumes selected current canonical SVG Products at the application boundary, not within Model execution. External applications and operators own equipment, materials, operation assignment and calibration. Phase 10.5 adds explicitly selected hybrid ARTWORK (one embedded PNG with native filled paths) and registered shared placement into SHAPE SVG/XS. The operator authorized its closeout after inspecting the sunset coaster. Consolidated Phase 10.6 is implemented and operator-accepted: occupied-envelope fitting, explicit clipping boundaries and planar precedence for vector, raster and hybrid content preserve the nominal blank and supported XS editability. Phase 11 — NEEDLEPOINT has outstanding verification. The operator has selected Phase 12 — SHAPE name-tag composition as the next independent development scope.
 
 Keep broader SHAPE Z-raise, optional Base and physical component partitioning work in FUTURE. Preserve existing residual Base behavior and omission of empty residual Base components. Do not introduce physical extrusion merely to support planar SVG features.
 
@@ -63,6 +63,9 @@ semantics merely to support planar SVG features.
 | Closed | 11.3e — Automatic processing profiles and comparative evaluation | Bounded, reviewable profile selection or a documented decision to retain the baseline |
 | Closed development | 11.4 — OXS, sharing preview and acceptance | Independent exports and operator-reported HC Align import; remaining checks retained |
 | 5 | 11.5 — Printable palette PDF | Grid-derived RGB/thread key, quantities and independent publication |
+| 6 | 12.1 — Name tag and preferred-name region | Shared contact fields, protected large name and independently fitted lower text |
+| 7 | 12.2 — Rectangular lower-region layout | Registered logo/ARTWORK, optional QR, contact content and bounded layout presets |
+| 8 | 12.3 — Manufacturing acceptance | SVG/XS round-trip, physical readability and QR scans; business-card compatibility |
 
 **Dependency policy:** Execution order is the table order. Former Phases 12
 and 13 were consolidated into completed Phase 10.6. Phase 11 is an independent
@@ -344,7 +347,9 @@ text; no thread-length estimate, symbol chart or color calibration.
 RED/VERIFY: independent incremental closure/publication/CLEAN, counts
 including white vs unstitched, catalog identity, multi-page palettes,
 changed Grid invalidation, invalid data rejection, and manual printable
-palette review.
+palette review. The operator subsequently reported 3,252 non-slow tests,
+Pyright and Ruff GREEN and correct palette PDF generation. Retain any
+unconfirmed detailed print and interoperability checks.
 
 ### Completion
 
@@ -355,6 +360,33 @@ files, using a GUI converter or uploading customer Artwork. An independently
 verified OXS chart, exact PNG and enlarged preview agree with one grid.
 Scanner/camera registration, actual canvas intersection geometry, image
 warping and calibrated printing remain independent future work.
+
+---
+
+## Phase 12 — SHAPE rectangular name-tag composition
+
+Operator-selected new SVG development scope, independent of the remaining
+NEEDLEPOINT verification. Use the business-card blank and existing contact
+and Artwork ownership. Do not introduce a new Model, new dependencies,
+proprietary processing parameters, or physical extrusion.
+
+- **12.1:** Add `shape.name_tag` and reusable preferred-name resolution
+  including vCard NICKNAME, actual-glyph-height fitting of a protected
+  configurable upper band, independent lower contact layout, registered
+  sidecars and source-less canonical SVG. Existing business-card behavior
+  remains unchanged. QR defaults off; reject occupied foreground crossing
+  the upper band. Verify sparse Variant and contact resolution, physical
+  glyph bounds, name lengths, and no CUT/background or live text.
+- **12.2:** Reuse the registered region boundary to fit an ordinary ARTWORK
+  logo and optional QR automatically in the lower band; support bounded
+  contact/logo/QR combinations with unused space reclaimed. Check physical
+  fit, quiet zones and non-overlap; no change to the upper name based on
+  lower content. Consider an optional divider and reusable region alignment
+  without inventing a general component-instance engine.
+- **12.3:** Verify business-card regressions, source-less tags, imported and
+  authored contacts, logo and QR variants, portrait/landscape, XS edit/save/
+  reload on actual xTool Studio, and name readability at conversation distance.
+  Operator measures the blank and checks scan contrast on actual material.
 
 ---
 
@@ -394,7 +426,7 @@ For each coherent capability, including consolidated related slices:
 - [ ] Update documentation, record completion evidence, and identify the next slice.
 - [ ] Commit only the verified, scoped change.
 
-## Next Action — Verify Slice 11.5
+## Parallel outstanding verification — Slice 11.5
 
 Refresh dependencies/lockfile locally. Run focused Needlepoint acceptance
 tests, applicable slow/non-slow suites, Pyright and Ruff. Build the Cuervo
@@ -402,3 +434,14 @@ palette PDF and compare all swatches, names where configured, and counts
 to its authoritative Grid; verify pagination/print readability. Record
 prior outstanding 11.2 and 11.4 detailed interoperability checks separately.
 No automatic color-count selection or catalog optimization in this slice.
+
+
+## Next Action — Verify Slice 12.1
+
+Install the coordinated source and behavioral tests. Run the focused name-tag
+and existing contact/shape suites, Pyright, Ruff and applicable slow tests.
+Build one source-less name tag and one ordinary business card from common
+contact fields. Verify measured name height and protected upper band, including
+a short and a long preferred name. Confirm SVG dimensions and outline-only
+elements in XTS. No observed RED or GREEN is asserted by this delivery.
+Then proceed with lower-region logo and QR placement in Slice 12.2.

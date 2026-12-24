@@ -44,6 +44,7 @@ from lowkey_artifact_builder.model.models.shape.border_labels import (
 from lowkey_artifact_builder.model.models.shape.contact_fields import (
     contact_blocks,
     effective_fields,
+    preferred_name,
 )
 from lowkey_artifact_builder.model.models.shape.contact_fields import (
     qr_payload as resolve_contact_qr_payload,
@@ -57,6 +58,7 @@ from lowkey_artifact_builder.model.models.shape.field_layout import (
     FieldBox,
     RegisteredFieldLayout,
     compose_fields,
+    compose_name_tag_fields,
 )
 from lowkey_artifact_builder.model.models.shape.planar import (
     apply_precedence,
@@ -736,7 +738,8 @@ def execute(
     # placement. Background surface fills remain SVG presentation.
     obstacles: list[FieldBox] = []
     has_decoration = context.has_input("decoration_source")
-    has_contact = is_rectangle and context.resolver("shape_field_layout") == "contact"
+    layout = context.resolver("shape_field_layout") if is_rectangle else "none"
+    has_contact = layout in ("contact", "name_tag")
     if has_decoration or has_contact:
         if qr is not None:
             footprint = qr.footprint
@@ -789,7 +792,27 @@ def execute(
     field_layout: RegisteredFieldLayout | None = None
     if has_contact:
         blocks = contact_blocks(fields)
-        if blocks:
+        if layout == "name_tag":
+            safe = _safe_rectangle_bounds(registered_interior_region(composition_output))
+            field_layout = compose_name_tag_fields(
+                manifest_output.parent,
+                name=preferred_name(fields),
+                blocks=blocks,
+                interior=FieldBox(safe.x, safe.y, safe.width, safe.height),
+                obstacles=tuple(obstacles),
+                shape_size=shape_size,
+                font_family=str(context.resolver("shape_field_font_family")),
+                font_size=float(context.resolver("shape_field_font_size")),
+                min_font_size=float(context.resolver("shape_field_min_font_size")),
+                margin=float(context.resolver("shape_field_margin")),
+                gap=float(context.resolver("shape_field_gap")),
+                name_fraction=float(context.resolver("shape_name_tag_name_fraction")),
+                glyph_heights=(
+                    float(context.resolver("shape_name_tag_min_glyph_height")),
+                    float(context.resolver("shape_name_tag_max_glyph_height")),
+                ),
+            )
+        elif blocks:
             safe = _safe_rectangle_bounds(registered_interior_region(composition_output))
             field_layout = compose_fields(
                 manifest_output.parent,
@@ -1364,6 +1387,7 @@ def _write_artifact_svg(
             _append_registered_svg(
                 qr_group,
                 component_path,
+                fill=svg_colors[name],
             )
 
     foreground_ids = {f"decoration-{item.name}" for item in decorations if item.clip_region}

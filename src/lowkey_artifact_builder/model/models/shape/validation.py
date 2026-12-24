@@ -15,6 +15,7 @@ import math
 from lowkey_artifact_builder.config import ConfigError
 from lowkey_artifact_builder.model.models.shape.contact_fields import (
     effective_fields,
+    preferred_name,
     qr_payload,
 )
 from lowkey_artifact_builder.model.models.shape.decorations import decoration_configuration
@@ -778,16 +779,18 @@ def _validate_qr_configuration(
 def _validate_contact_configuration(resolver: ConfigurationResolver) -> None:
     layout = resolver("shape_field_layout")
     mode = resolver("shape_qr_mode")
-    if layout not in ("none", "contact"):
-        raise ConfigError("shape_field_layout must be none or contact.")
+    if layout not in ("none", "contact", "name_tag"):
+        raise ConfigError("shape_field_layout must be none, contact, or name_tag.")
     if mode not in ("custom", "website", "vcard"):
         raise ConfigError("shape_qr_mode must be custom, website, or vcard.")
-    if (layout == "contact" or mode != "custom") and resolver("shape_geometry") != "rectangle":
+    if (layout != "none" or mode != "custom") and resolver("shape_geometry") != "rectangle":
         raise ConfigError(
             "Contact layout and generated contact QR modes require rectangular SVG geometry."
         )
     try:
-        effective_fields(resolver)
+        fields = effective_fields(resolver)
+        if layout == "name_tag":
+            preferred_name(fields)
     except ValueError as exc:
         raise ConfigError(str(exc)) from exc
     if layout == "none":
@@ -816,6 +819,27 @@ def _validate_contact_configuration(resolver: ConfigurationResolver) -> None:
     assert isinstance(size, int | float) and isinstance(minimum, int | float)
     if minimum > size:
         raise ConfigError("shape_field_min_font_size must not exceed shape_field_font_size.")
+    if layout == "name_tag":
+        fraction = resolver("shape_name_tag_name_fraction")
+        maximum = resolver("shape_name_tag_max_glyph_height")
+        minimum = resolver("shape_name_tag_min_glyph_height")
+        if (
+            isinstance(fraction, bool)
+            or not isinstance(fraction, int | float)
+            or not math.isfinite(fraction)
+            or not 0 < fraction < 1
+        ):
+            raise ConfigError("shape_name_tag_name_fraction must be between zero and one.")
+        if (
+            isinstance(maximum, bool)
+            or isinstance(minimum, bool)
+            or not isinstance(maximum, int | float)
+            or not isinstance(minimum, int | float)
+            or not math.isfinite(maximum)
+            or not math.isfinite(minimum)
+            or not 0 < minimum <= maximum
+        ):
+            raise ConfigError("Name tag glyph heights must satisfy 0 < minimum <= maximum.")
 
 
 def _validate_artwork_adjustments(
@@ -1083,6 +1107,9 @@ VALIDATORS = (
             "shape_field",
             "shape_field_imported",
             "shape_field_layout",
+            "shape_name_tag_name_fraction",
+            "shape_name_tag_max_glyph_height",
+            "shape_name_tag_min_glyph_height",
             "shape_field_font_family",
             "shape_field_font_size",
             "shape_field_min_font_size",
