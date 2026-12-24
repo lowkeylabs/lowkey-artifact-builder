@@ -225,9 +225,12 @@ implied by a SHAPE Variant.
 
 ### Extended business-card and decoration layouts
 
-The operator moved bounded name-tag upper/lower registered layout and
-automatic lower-logo/QR placement into active CHANGEPLAN Phase 12. Do not
-duplicate that scoped work here.
+Bounded name-tag upper/lower registered layout and automatic lower-logo/QR
+placement are implemented in Phase 12. Physical manufacturing verification
+and any outstanding acceptance checks are tracked in CHANGEPLAN; do not
+duplicate that scoped development here. Optional dividers and additional
+layout capabilities remain future work only when a concrete use case
+requires them.
 
 Independent logo/photo media instances, richer contact templates, per-block
 style and placement controls, and additional motif sources or finer

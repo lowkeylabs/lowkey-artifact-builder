@@ -1321,7 +1321,21 @@ if the encoded payload needs more space. To fit a dense vCard, adjust
 `shape_qr_size`, field margin, name fraction or physical blank dimensions,
 or use a shorter website QR. Never assume an undersized QR will scan.
 Measure the actual blank and confirm both name readability at conversation
-distance and actual QR scanning on the finished stock.
+distance and actual QR scanning on the finished stock. The nominal blank
+dimensions are a starting point; SVG geometry and a valid XS file do not
+establish readability or scanning on a specific laser/material combination.
+For multiple Realizations of a source-less identity Artifact, create one
+native project using explicit selections, for example:
+
+```sh
+artifact xs --device x1 --output identity.xs Name=shape_name_tag Card=shape_business_card
+```
+
+Open the native project in xTool Studio, confirm both canvases and independent
+objects, choose processing settings for the actual material, then save and
+reopen before manufacturing. Scan any QR on the finished blank, checking the
+expected URL or formal contact information. No machine settings are implied
+by the Variant.
 
 ## Reuse a decorative SVG motif
 
