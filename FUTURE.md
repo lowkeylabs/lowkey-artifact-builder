@@ -68,8 +68,8 @@ limited-color vector approximation.
 Canonical raster/vector SVG contracts and explicit SHAPE consumption are
 implemented; Phase 10.5 adds bounded hybrid SVG registration (one PNG plus
 native filled paths). Occupied-envelope fitting, intentional boundary
-crossing, and planar precedence are scheduled together in CHANGEPLAN
-Phase 10.6. Further raster processing strategies and importer-specific
+crossing, and bounded planar precedence were implemented and accepted
+in Phase 10.6. Further raster processing strategies and importer-specific
 behavior remain subject to separate investigation.
 
 ### Device-independent design colors
@@ -113,8 +113,9 @@ cap. Not required for 11.4 interoperability.
 
 The NEEDLEPOINT logical grid and exact PNG were implemented in 11.2.
 Quality metrics, preprocessing, perceptual palette matching, optional
-spatial refinement, profiles, OXS and sharing preview are active
-CHANGEPLAN Phase 11 work, not deferred scanner/printing capabilities.
+spatial refinement, profiles, OXS, sharing preview and the printable
+palette PDF are implemented; detailed Phase 11 verification remains in
+CHANGEPLAN, not in the deferred scanner/printing scope.
 Preserve the logical grid independently of any physical canvas scan.
 Camera/scanner recognition, local warp, machine/ink calibration, and
 physical stitch-specific estimates remain independent future work;
@@ -226,11 +227,12 @@ implied by a SHAPE Variant.
 ### Extended business-card and decoration layouts
 
 Bounded name-tag upper/lower registered layout and automatic lower-logo/QR
-placement are implemented in Phase 12. Physical manufacturing verification
-and any outstanding acceptance checks are tracked in CHANGEPLAN; do not
-duplicate that scoped development here. Optional dividers and additional
-layout capabilities remain future work only when a concrete use case
-requires them.
+placement are implemented and Phase 12 development is closed. Automated
+identity and multi-canvas XS acceptance passed; outstanding physical stock,
+xTool Studio round-trip, readability and engraved QR checks are tracked in
+CHANGEPLAN. Do not duplicate that scoped development here. Optional dividers
+and additional layout capabilities remain future work only when a concrete
+use case requires them.
 
 Independent logo/photo media instances, richer contact templates, per-block
 style and placement controls, and additional motif sources or finer
@@ -239,8 +241,8 @@ contact fields, QR modes, ordinary single Artwork placement and one local
 SVG source reused through named decoration instances are implemented.
 Introduce extensions only for demonstrated use cases; preserve authored
 overrides, source identity, registration, incremental execution and existing
-layout/clearance rules. General clipping and planar precedence remain
-scheduled in CHANGEPLAN Phase 10.6 rather than being duplicated here.
+layout/clearance rules. Preserve the bounded clipping and planar precedence
+implemented in Phase 10.6 rather than duplicating those capabilities here.
 
 ### Coin stock and calibrated deep engraving
 
@@ -472,9 +474,10 @@ When this work resumes:
 
 ### Current Priority
 
-Do not implement these changes as part of the current SVG development work.
-
-Continue the active `CHANGEPLAN.md` phases focused on SVG composition, registered planar geometry, xTool Studio compatibility, and laser manufacturing.
+Do not implement these changes as part of the accepted SVG development
+scope or the remaining Phase 11 and prior manufacturing verification.
+Promote only a demonstrated new physical realization requirement through
+`CHANGEPLAN.md`.
 
 
 ## ARTWORK — Deferred Representation Processing Strategies
