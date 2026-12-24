@@ -56,9 +56,11 @@ from lowkey_artifact_builder.model.models.shape.decorations import (
 )
 from lowkey_artifact_builder.model.models.shape.field_layout import (
     FieldBox,
+    NameTagRegions,
     RegisteredFieldLayout,
     compose_fields,
     compose_name_tag_fields,
+    plan_name_tag_regions,
 )
 from lowkey_artifact_builder.model.models.shape.planar import (
     apply_precedence,
@@ -70,6 +72,8 @@ from lowkey_artifact_builder.model.models.shape.qr import (
     QRInterior,
     RegisteredQR,
     compose_qr,
+    encode_qr,
+    minimum_qr_footprint,
 )
 from lowkey_artifact_builder.model.models.shape.raster_planar import prepare_bitmap
 
@@ -612,6 +616,12 @@ def execute(
         composition_output,
     )
 
+    layout = context.resolver("shape_field_layout") if is_rectangle else "none"
+    fields = effective_fields(context.resolver) if is_rectangle else {}
+    qr_payload = (
+        resolve_contact_qr_payload(context.resolver, fields) if layout == "name_tag" else ""
+    )
+    name_tag_regions: NameTagRegions | None = None
     artwork: RegisteredArtwork | None = None
     raster_artwork: RegisteredRasterArtwork | None = None
     hybrid_artwork: RegisteredHybridArtwork | None = None
@@ -642,6 +652,43 @@ def execute(
     ) == "clip":
         artwork_clip_region = str(context.resolver("shape_artwork_clip_region"))
 
+    if layout == "name_tag":
+        preset = str(context.resolver("shape_name_tag_layout"))
+        if preset != "manual":
+            if artwork_clip_region is not None:
+                raise ValueError(
+                    "Automatic name tag logo placement requires reject boundary policy."
+                )
+            safe = _safe_rectangle_bounds(artwork_region_fill)
+            fraction = float(context.resolver("shape_name_tag_name_fraction"))
+            margin = float(context.resolver("shape_field_margin")) / shape_size
+            qr_mm = float(context.resolver("shape_qr_size")) if qr_payload else None
+            if qr_mm is not None:
+                minimum = minimum_qr_footprint(encode_qr(qr_payload))
+                if qr_mm < minimum:
+                    raise ValueError(
+                        f"Name tag QR requires at least {minimum:g} mm to preserve the quiet zone; "
+                        f"shape_qr_size is {qr_mm:g} mm."
+                    )
+                maximum = shape_size * (min(safe.width, safe.height * (1 - fraction)) - 2 * margin)
+                if qr_mm > maximum + 1e-8:
+                    raise ValueError(
+                        f"Name tag QR footprint is {qr_mm:g} mm, but the lower region allows "
+                        f"at most {max(0.0, maximum):.2f} mm; the encoded minimum is "
+                        f"{minimum:g} mm. Adjust size, margin, name fraction or blank dimensions."
+                    )
+            name_tag_regions = plan_name_tag_regions(
+                FieldBox(safe.x, safe.y, safe.width, safe.height),
+                fraction=fraction,
+                margin=margin,
+                gap=float(context.resolver("shape_field_gap")) / shape_size,
+                layout=preset,
+                has_logo=has_vector or has_raster or has_hybrid,
+                has_contact=bool(contact_blocks(fields)),
+                qr_size=qr_mm / shape_size if qr_mm is not None else None,
+            )
+    logo_region = name_tag_regions.logo if name_tag_regions is not None else None
+
     if has_vector:
         artwork_manifest = context.input("artwork.vector.manifest")
 
@@ -655,6 +702,7 @@ def execute(
             offset_y=float(context.resolver("shape_artwork_offset_y")),
             scale=float(context.resolver("shape_artwork_scale")),
             allow_crossing=artwork_clip_region is not None,
+            region=logo_region,
         )
 
         if artwork_clip_region is None:
@@ -688,6 +736,7 @@ def execute(
             offset_y=float(context.resolver("shape_artwork_offset_y")),
             scale=float(context.resolver("shape_artwork_scale")),
             allow_crossing=artwork_clip_region is not None,
+            region=logo_region,
         )
 
     elif has_hybrid:
@@ -703,6 +752,7 @@ def execute(
             offset_y=float(context.resolver("shape_artwork_offset_y")),
             scale=float(context.resolver("shape_artwork_scale")),
             allow_crossing=artwork_clip_region is not None,
+            region=logo_region,
         )
 
     if occupied_support is not None and artwork_transform is not None:
@@ -716,14 +766,19 @@ def execute(
         )
 
     qr: RegisteredQR | None = None
-    fields = effective_fields(context.resolver) if is_rectangle else {}
-    qr_payload = (
-        resolve_contact_qr_payload(context.resolver, fields)
-        if is_rectangle
-        else str(context.resolver("shape_qr_payload"))
-    )
-
+    if layout != "name_tag":
+        qr_payload = (
+            resolve_contact_qr_payload(context.resolver, fields)
+            if is_rectangle
+            else str(context.resolver("shape_qr_payload"))
+        )
     if qr_payload:
+        qr_region = name_tag_regions.qr if name_tag_regions is not None else None
+        center = (
+            (qr_region.x + qr_region.width / 2, qr_region.y + qr_region.height / 2)
+            if qr_region is not None
+            else None
+        )
         qr = compose_qr(
             manifest_output.parent,
             payload=qr_payload,
@@ -732,13 +787,13 @@ def execute(
             alignment=str(context.resolver("shape_qr_alignment")),
             position=float(context.resolver("shape_qr_position")),
             interior=_qr_registered_interior(composition_output),
+            center=center,
         )
 
     # Resolve ordinary Artwork/QR occupied bounds once for new foreground
     # placement. Background surface fills remain SVG presentation.
     obstacles: list[FieldBox] = []
     has_decoration = context.has_input("decoration_source")
-    layout = context.resolver("shape_field_layout") if is_rectangle else "none"
     has_contact = layout in ("contact", "name_tag")
     if has_decoration or has_contact:
         if qr is not None:
@@ -793,6 +848,8 @@ def execute(
     if has_contact:
         blocks = contact_blocks(fields)
         if layout == "name_tag":
+            if name_tag_regions is not None and name_tag_regions.contact is None:
+                blocks = {}
             safe = _safe_rectangle_bounds(registered_interior_region(composition_output))
             field_layout = compose_name_tag_fields(
                 manifest_output.parent,
@@ -811,6 +868,7 @@ def execute(
                     float(context.resolver("shape_name_tag_min_glyph_height")),
                     float(context.resolver("shape_name_tag_max_glyph_height")),
                 ),
+                contact_region=name_tag_regions.contact if name_tag_regions is not None else None,
             )
         elif blocks:
             safe = _safe_rectangle_bounds(registered_interior_region(composition_output))
@@ -879,10 +937,12 @@ def execute(
         include_background_fills=context.resolver("shape_svg_background_fills"),
         artwork_clip=clip_region(artwork_clip_region) if artwork_clip_region is not None else None,
         bitmap_provenance=bitmap_provenance,
+        artwork_qr_disjoint=name_tag_regions is not None,
     )
 
     _write_composition_manifest(
         manifest_output,
+        name_tag_regions=name_tag_regions,
         fields=field_layout,
         decorations=decorations,
         composition=composition_output,
@@ -972,6 +1032,7 @@ def _write_artifact_svg(
     decorations: tuple[RegisteredDecoration, ...] = (),
     artwork_clip: BaseGeometry | None = None,
     bitmap_provenance: list[dict[str, object]] | None = None,
+    artwork_qr_disjoint: bool = False,
 ) -> tuple[str, ...]:
     """
     Write the canonical, physically dimensioned Shape SVG.
@@ -1191,7 +1252,7 @@ def _write_artifact_svg(
             },
         )
 
-        if footprint is not None and artwork_clip is None:
+        if footprint is not None and artwork_clip is None and not artwork_qr_disjoint:
             defs = ET.SubElement(
                 root,
                 f"{{{SVG_NAMESPACE}}}defs",
@@ -1564,6 +1625,7 @@ def _write_composition_manifest(
     artwork_clip_region: str | None = None,
     subtracted_components: tuple[str, ...] = (),
     bitmap_provenance: dict[str, object] | None = None,
+    name_tag_regions: NameTagRegions | None = None,
     fields: RegisteredFieldLayout | None = None,
     decorations: tuple[RegisteredDecoration, ...] = (),
 ) -> None:
@@ -1730,10 +1792,27 @@ def _write_composition_manifest(
             },
         }
 
-        if artwork_manifest is not None and artwork_clip_region is None:
+        if (
+            artwork_manifest is not None
+            and artwork_clip_region is None
+            and name_tag_regions is None
+        ):
             artwork_manifest["exclusions"] = [
                 footprint.copy(),
             ]
+
+    if name_tag_regions is not None:
+        manifest["name_tag_regions"] = {
+            name: {"x": box.x, "y": box.y, "width": box.width, "height": box.height}
+            for name, box in (
+                ("upper", name_tag_regions.upper),
+                ("lower", name_tag_regions.lower),
+                ("logo", name_tag_regions.logo),
+                ("contact", name_tag_regions.contact),
+                ("qr", name_tag_regions.qr),
+            )
+            if box is not None
+        }
 
     if fields is not None:
         bounds = fields.bounds
@@ -3601,6 +3680,7 @@ def fit_registered_raster_to_shape(
     offset_y: float = 0.0,
     scale: float = 1.0,
     allow_crossing: bool = False,
+    region: FieldBox | None = None,
 ) -> RegisteredArtworkTransform:
     """Fit a raster/hybrid page or its occupied support, retaining page dimensions."""
     if not math.isfinite(shape_size) or shape_size <= 0:
@@ -3632,6 +3712,7 @@ def fit_registered_raster_to_shape(
             offset_y=offset_y,
             scale=scale,
             allow_crossing=allow_crossing,
+            region=region,
         )
         if not all(math.isfinite(v) for v in (width * transform.scale, height * transform.scale)):
             raise ValueError("Raster or hybrid Artwork placement must be finite.")
@@ -3719,9 +3800,10 @@ def _fit_artwork_rectangle(
     offset_y: float,
     scale: float,
     allow_crossing: bool = False,
+    region: FieldBox | None = None,
 ) -> RegisteredArtworkTransform:
     """Uniformly fit occupied bounds inside the available rectangular area."""
-    available = _safe_rectangle_bounds(interior)
+    available = region if region is not None else _safe_rectangle_bounds(interior)
     if min(bounds.width, bounds.height, available.width, available.height) <= 0:
         raise ValueError("Artwork placement requires positive rectangle dimensions.")
     adjusted_scale = min(available.width / bounds.width, available.height / bounds.height) * scale
@@ -3956,6 +4038,7 @@ def fit_registered_artwork_to_shape(
     offset_y: float = 0.0,
     scale: float = 1.0,
     allow_crossing: bool = False,
+    region: FieldBox | None = None,
 ) -> RegisteredArtworkTransform:
     """
     Fit registered Artwork and apply optional placement adjustments.
@@ -3988,6 +4071,7 @@ def fit_registered_artwork_to_shape(
             offset_y=offset_y,
             scale=scale,
             allow_crossing=allow_crossing,
+            region=region,
         )
     placement = artwork_placement_circle(interior)
 

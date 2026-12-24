@@ -63,7 +63,7 @@ semantics merely to support planar SVG features.
 | Closed | 11.3e — Automatic processing profiles and comparative evaluation | Bounded, reviewable profile selection or a documented decision to retain the baseline |
 | Closed development | 11.4 — OXS, sharing preview and acceptance | Independent exports and operator-reported HC Align import; remaining checks retained |
 | 5 | 11.5 — Printable palette PDF | Grid-derived RGB/thread key, quantities and independent publication |
-| 6 | 12.1 — Name tag and preferred-name region | Shared contact fields, protected large name and independently fitted lower text |
+| Closed | 12.1 — Name tag and preferred-name region | Shared contact fields, protected large name and independently fitted lower text |
 | 7 | 12.2 — Rectangular lower-region layout | Registered logo/ARTWORK, optional QR, contact content and bounded layout presets |
 | 8 | 12.3 — Manufacturing acceptance | SVG/XS round-trip, physical readability and QR scans; business-card compatibility |
 
@@ -370,19 +370,20 @@ NEEDLEPOINT verification. Use the business-card blank and existing contact
 and Artwork ownership. Do not introduce a new Model, new dependencies,
 proprietary processing parameters, or physical extrusion.
 
-- **12.1:** Add `shape.name_tag` and reusable preferred-name resolution
-  including vCard NICKNAME, actual-glyph-height fitting of a protected
-  configurable upper band, independent lower contact layout, registered
-  sidecars and source-less canonical SVG. Existing business-card behavior
-  remains unchanged. QR defaults off; reject occupied foreground crossing
-  the upper band. Verify sparse Variant and contact resolution, physical
-  glyph bounds, name lengths, and no CUT/background or live text.
+- **12.1 closed:** Operator reported 3,266 non-slow tests, Pyright and Ruff
+  GREEN and manual tests passing; accepted HEAD `6cc1c87`. Preferred-name
+  resolution, protected glyph layout and corrected QR partition fills are
+  implemented. Preserve these results and the ordinary business-card contract.
 - **12.2:** Reuse the registered region boundary to fit an ordinary ARTWORK
   logo and optional QR automatically in the lower band; support bounded
   contact/logo/QR combinations with unused space reclaimed. Check physical
   fit, quiet zones and non-overlap; no change to the upper name based on
-  lower content. Consider an optional divider and reusable region alignment
-  without inventing a general component-instance engine.
+  lower content. Allocate fixed registered regions with unused width released,
+  report the QR minimum geometric footprint and reject insufficient space.
+  Omit redundant QR exclusion masks when allocated Artwork is disjoint.
+  Automatic layout uses normal ARTWORK and QR participation, with explicit
+  bounded presets and manual fallback. No divider or generalized component
+  engine is required.
 - **12.3:** Verify business-card regressions, source-less tags, imported and
   authored contacts, logo and QR variants, portrait/landscape, XS edit/save/
   reload on actual xTool Studio, and name readability at conversation distance.
@@ -436,12 +437,12 @@ prior outstanding 11.2 and 11.4 detailed interoperability checks separately.
 No automatic color-count selection or catalog optimization in this slice.
 
 
-## Next Action — Verify Slice 12.1
+## Next Action — Verify Slice 12.2
 
-Install the coordinated source and behavioral tests. Run the focused name-tag
-and existing contact/shape suites, Pyright, Ruff and applicable slow tests.
-Build one source-less name tag and one ordinary business card from common
-contact fields. Verify measured name height and protected upper band, including
-a short and a long preferred name. Confirm SVG dimensions and outline-only
-elements in XTS. No observed RED or GREEN is asserted by this delivery.
-Then proceed with lower-region logo and QR placement in Slice 12.2.
+Install the coordinated source and tests. Run name-tag, QR, contact and
+existing Shape suites, Pyright and Ruff; run the vector and raster logo
+acceptance fixtures and compare registered regions and canonical SVG/XS
+objects. In xTool Studio load logo-contact-QR, logo-QR, contact-QR and
+source-less name tags, verify the large name is unchanged, and edit/save/
+reload. Confirm QR scan contrast and physical size during manufacturing
+acceptance in 12.3. No test execution is claimed by this delivery.

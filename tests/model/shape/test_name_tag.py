@@ -33,6 +33,7 @@ def test_name_tag_variant_is_a_decoration_only_rectangle(tmp_path: Path) -> None
     assert resolver("shape_svg_cut_contour") is False
     assert resolver("shape_svg_background_fills") is False
     assert resolver("shape_field_layout") == "name_tag"
+    assert resolver("shape_name_tag_layout") == "auto"
     assert resolver("shape_name_tag_name_fraction") == pytest.approx(1 / 3)
     assert resolver("shape_qr_mode") == "custom"
 
@@ -73,6 +74,7 @@ def test_preferred_name_only_is_not_a_generated_vcard_identity() -> None:
         {"shape_field": {"preferred_name": 1}},
         {"shape_field": {}},
         {"shape_field": {"preferred_name": "Two\nLines"}},
+        {"shape_name_tag_layout": "invalid"},
         {"shape_name_tag_name_fraction": 0},
         {"shape_name_tag_name_fraction": 1},
         {"shape_name_tag_name_fraction": True},

@@ -65,7 +65,7 @@ class RegisteredQR:
 
 def encode_qr(payload: str) -> list[list[bool]]:
     """
-    Encode a payload with error correction M and a four-module quiet zone.
+    Encode a payload with error correction M and the configured quiet zone.
 
     The returned matrix includes the quiet zone.
     """
@@ -83,6 +83,11 @@ def encode_qr(payload: str) -> list[list[bool]]:
         raise ValueError("QR payload exceeds QR encoding capacity.") from exc
 
     return [[bool(module) for module in row] for row in encoder.get_matrix()]
+
+
+def minimum_qr_footprint(matrix: list[list[bool]]) -> float:
+    """Minimum physical size for the established rounded quiet-zone geometry."""
+    return QR_CORNER_RADIUS_MM * len(matrix) / QUIET_ZONE_MODULES
 
 
 def _rounded_qr_corner_points(
@@ -186,8 +191,10 @@ def _write_component(
     pitch = footprint.width / count
     radius = 0.0 if dark else corner_radius
 
-    if radius > QUIET_ZONE_MODULES * pitch:
-        raise ValueError("QR corner radius exceeds the four-module quiet zone.")
+    if radius > QUIET_ZONE_MODULES * pitch and not math.isclose(
+        radius, QUIET_ZONE_MODULES * pitch, rel_tol=1e-12
+    ):
+        raise ValueError("QR corner radius exceeds the quiet zone.")
 
     root = ET.Element(
         f"{{{SVG_NS}}}svg",
@@ -598,11 +605,12 @@ def compose_qr(
     alignment: str,
     position: float,
     interior: QRInterior | None = None,
+    center: tuple[float, float] | None = None,
 ) -> RegisteredQR:
     """
     Generate registered QR dark/light geometry.
 
-    The complete footprint includes the four-module quiet zone.
+    The complete footprint includes the configured quiet zone.
     The light background has a fixed 1 mm outer corner radius.
 
     The corner radius must fit entirely within the quiet zone,
@@ -637,22 +645,30 @@ def compose_qr(
 
     registered_size = qr_size / shape_size
 
-    footprint = _qr_footprint(
-        registered_size=registered_size,
-        alignment=alignment,
-        position=position,
-        interior=interior,
-    )
+    if center is None:
+        footprint = _qr_footprint(
+            registered_size=registered_size,
+            alignment=alignment,
+            position=position,
+            interior=interior,
+        )
+    else:
+        half_size = registered_size / 2
+        if not all(math.isfinite(value) for value in center) or not _qr_contains(
+            interior, center_x=center[0], center_y=center[1], half_size=half_size
+        ):
+            raise ValueError("QR footprint exceeds the Shape interior.")
+        footprint = QRFootprint(
+            center[0] - half_size, center[1] - half_size, registered_size, registered_size
+        )
 
     matrix = encode_qr(payload)
-
+    minimum = minimum_qr_footprint(matrix)
     registered_corner_radius = QR_CORNER_RADIUS_MM / shape_size
-
-    module_pitch = footprint.width / len(matrix)
-
-    if registered_corner_radius > QUIET_ZONE_MODULES * module_pitch:
+    if qr_size < minimum:
         raise ValueError(
-            "QR size is too small to preserve the quiet zone with a 1 mm corner radius."
+            "QR size is too small to preserve the quiet zone with a 1 mm corner radius. "
+            f"Required footprint: at least {minimum:g} mm."
         )
 
     output_directory.mkdir(

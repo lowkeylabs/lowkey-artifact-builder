@@ -670,6 +670,9 @@ shape_field_color = "black"
 shape_name_tag_name_fraction = 0.3333333333333333
 shape_name_tag_max_glyph_height = 14.0
 shape_name_tag_min_glyph_height = 8.0
+# auto | manual | none | contact | logo | qr | logo-contact | contact-qr |
+# logo-qr | logo-contact-qr. Auto allocates only participating contents.
+shape_name_tag_layout = "auto"
 
 # =========================================================
 # Reusable SVG decorations

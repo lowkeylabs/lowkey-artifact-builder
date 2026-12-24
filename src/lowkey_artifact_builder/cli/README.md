@@ -1282,10 +1282,46 @@ artifact xs --device x1 --output name-tag.xs Front=shape_name_tag
 The upper band fits one centered bold name by actual glyph height. The
 lower contact text fits independently. A vCard may be imported into the
 selected Realization as for business cards; NICKNAME supplies the preferred
-name unless overridden. QR is disabled by the name-tag Variant. In this
-slice automatic logo and QR placement in the lower region is not available;
-existing explicit placements must stay outside the protected name band.
-Measure the actual blank and confirm readability at conversation distance.
+name unless overridden. QR is disabled by the name-tag Variant. To add an
+ordinary logo and QR, create an Artifact from a logo SVG using
+`artifact create --artifact-id name-tag-logo --source logo.svg`, then
+configure the normal ARTWORK Realization and name-tag Realization:
+
+```toml
+source = "artifact.svg"
+
+[parameters.shape_field]
+preferred_name = "Bob"
+formatted_name = "Robert Example"
+organization = ["Example Studio"]
+website = ["https://example.test"]
+
+[realizations.artwork_default]
+variant = "artwork.default"
+
+[realizations.shape_name_tag]
+variant = "shape.name_tag"
+
+[realizations.shape_name_tag.parameters]
+shape_name_tag_layout = "logo-contact-qr"
+shape_qr_mode = "website"
+shape_qr_size = 22.0
+```
+
+Preserve any other generated source metadata in artifact.toml. Use the same
+BUILD and XS commands. Default `auto` selects the participating logo,
+contact and QR regions; explicit presets are `none`, `contact`, `logo`,
+`qr`, `logo-contact`, `contact-qr`, `logo-qr`, `logo-contact-qr`.
+Presets must agree with selected Artwork and QR participation. A preset
+without contact omits lower text without changing the contact itself.
+`manual` selects the previous explicit placement contract. Automatic
+logo scale and offsets are relative to its allocated slot. QR uses its
+exact configured footprint; the error reports its minimum geometric size
+if the encoded payload needs more space. To fit a dense vCard, adjust
+`shape_qr_size`, field margin, name fraction or physical blank dimensions,
+or use a shorter website QR. Never assume an undersized QR will scan.
+Measure the actual blank and confirm both name readability at conversation
+distance and actual QR scanning on the finished stock.
 
 ## Reuse a decorative SVG motif
 

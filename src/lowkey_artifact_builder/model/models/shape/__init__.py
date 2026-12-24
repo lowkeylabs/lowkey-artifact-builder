@@ -224,6 +224,7 @@ MODEL = ModelSpec(
                 "shape_name_tag_name_fraction",
                 "shape_name_tag_max_glyph_height",
                 "shape_name_tag_min_glyph_height",
+                "shape_name_tag_layout",
                 "shape_field_font_family",
                 "shape_field_font_size",
                 "shape_field_min_font_size",

@@ -19,6 +19,7 @@ from lowkey_artifact_builder.model.models.shape.contact_fields import (
     qr_payload,
 )
 from lowkey_artifact_builder.model.models.shape.decorations import decoration_configuration
+from lowkey_artifact_builder.model.models.shape.field_layout import NAME_TAG_LAYOUTS
 from lowkey_artifact_builder.model.models.shape.planar import CLIP_REGIONS
 from lowkey_artifact_builder.model.validation import (
     ConfigurationResolver,
@@ -820,6 +821,9 @@ def _validate_contact_configuration(resolver: ConfigurationResolver) -> None:
     if minimum > size:
         raise ConfigError("shape_field_min_font_size must not exceed shape_field_font_size.")
     if layout == "name_tag":
+        preset = resolver("shape_name_tag_layout")
+        if preset not in NAME_TAG_LAYOUTS:
+            raise ConfigError("shape_name_tag_layout must be a supported name tag layout preset.")
         fraction = resolver("shape_name_tag_name_fraction")
         maximum = resolver("shape_name_tag_max_glyph_height")
         minimum = resolver("shape_name_tag_min_glyph_height")
@@ -1110,6 +1114,7 @@ VALIDATORS = (
             "shape_name_tag_name_fraction",
             "shape_name_tag_max_glyph_height",
             "shape_name_tag_min_glyph_height",
+            "shape_name_tag_layout",
             "shape_field_font_family",
             "shape_field_font_size",
             "shape_field_min_font_size",

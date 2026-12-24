@@ -372,12 +372,53 @@ its text cannot cause the upper name to shrink. An empty lower column is
 allowed. Each upper/lower block retains an independent registered SVG
 sidecar and canonical group; the manifest's existing font_scale refers to
 the lower contact column (1 when absent). No live SVG text is introduced.
-In this first slice QR is disabled by default. Existing explicit Artwork,
-QR and decoration placements are permitted only when their occupied boxes
-do not overlap the protected upper band, and their clearance constrains
-lower contact fitting. Automatic lower-region logo/QR placement, layout
-presets and divider are subsequent work; no arbitrary media retrieval or
-new Model is introduced.
+QR remains disabled by default. The `shape_name_tag_layout` parameter defaults
+to `auto` and allocates the lower band using registered regions:
+
+- `auto`: use selected ordinary Artwork as the logo, nonempty contact
+  blocks as visible text, and a nonempty resolved QR payload as QR.
+- Explicit presets: `none`, `contact`, `logo`, `qr`, `logo-contact`,
+  `contact-qr`, `logo-qr`, and `logo-contact-qr`. A preset must match
+  selected Artwork and QR participation; it may suppress visible lower
+  contact text without changing the shared data or generated vCard. A preset
+  requesting contact requires nonempty contact blocks.
+- `manual`: retain the prior ordinary explicit Artwork and QR placement,
+  requiring occupied foreground to remain outside the protected name band.
+
+Inset the lower band by the existing physical field margin. With other
+content present, place the unchanged square QR footprint at the right,
+vertically centered. With only QR, center it in the lower band. Reserve a
+physical field gap between participating columns. When logo and contact
+both participate, the logo receives one third of the remaining width after
+the gap, and contact receives the other two thirds. A sole remaining
+component receives all remaining space. Logo uses the existing common
+Artwork transform (vector envelope, raster/hybrid page or occupied support
+under the existing fit mode), centered in its slot and preserving aspect
+ratio. Existing scale/offset adjustments must remain within that slot;
+automatic placement requires reject boundary policy. Manual mode retains
+ordinary Artwork clipping and QR position semantics. Automatic QR placement
+uses the allocated center rather than the legacy angle/alignment. Lower
+contact uses its own available region without a second margin inset.
+Existing explicit decorations remain subject to normal collision and upper
+band exclusion rules. No extra media source, Model or network retrieval is
+introduced.
+
+Use the encoded matrix and established rounded-quiet-zone contract to
+calculate the minimum geometric QR footprint. Reject undersized configured
+QR sizes with the required minimum in mm, and reject a configured QR that
+cannot fit the lower band. Never silently shrink it or invade the name band.
+The minimum is a geometric constraint, not a guarantee of physical scan
+readability. The existing QR quiet-zone/module encoding is unchanged; the
+operator must test on material.
+
+Automatic logo and QR allocations are disjoint, so no SVG Artwork exclusion
+mask or corresponding manifest exclusion is emitted. Ordinary SHAPE and
+manual placements retain their previous exclusion behavior. Persist the
+registered upper, lower, and participating logo/contact/QR slot bounds in
+the Compose manifest as `name_tag_regions`, without manufacturing region
+outlines or duplicating existing Artwork and QR components. Independent
+logo and photograph media instances, arbitrary multi-column templates and
+an optional divider are outside this slice.
 
 ### Coin blank Variant
 

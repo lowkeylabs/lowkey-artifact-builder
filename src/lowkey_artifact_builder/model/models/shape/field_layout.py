@@ -50,6 +50,118 @@ class FieldBox:
         )
 
 
+NAME_TAG_LAYOUTS = (
+    "auto",
+    "manual",
+    "none",
+    "contact",
+    "logo",
+    "logo-contact",
+    "contact-qr",
+    "logo-qr",
+    "logo-contact-qr",
+    "qr",
+)
+
+
+@dataclass(frozen=True)
+class NameTagRegions:
+    """Independent registered allocation; no geometry is manufactured here."""
+
+    upper: FieldBox
+    lower: FieldBox
+    logo: FieldBox | None = None
+    contact: FieldBox | None = None
+    qr: FieldBox | None = None
+
+
+def name_tag_bands(interior: FieldBox, fraction: float) -> tuple[FieldBox, FieldBox]:
+    height = interior.height * fraction
+    upper = FieldBox(interior.x, interior.y, interior.width, height)
+    lower = FieldBox(interior.x, upper.bottom, interior.width, interior.height - height)
+    return upper, lower
+
+
+def plan_name_tag_regions(
+    interior: FieldBox,
+    *,
+    fraction: float,
+    margin: float,
+    gap: float,
+    layout: str,
+    has_logo: bool,
+    has_contact: bool,
+    qr_size: float | None,
+) -> NameTagRegions:
+    """Allocate lower-band contents in registered units, without shrinking QR.
+
+    Presets may omit visible contact text, but must agree with selected
+    Artwork and nonempty QR payload. Auto uses exactly the active content.
+    The QR footprint is centered vertically, at right when other content
+    participates. Logo receives one third of the remaining width when
+    contact is also present, otherwise all the remaining width.
+    """
+    if layout not in NAME_TAG_LAYOUTS or layout == "manual":
+        raise ValueError("Automatic name tag region planning requires a supported layout.")
+    if (
+        not all(math.isfinite(value) for value in (fraction, margin, gap))
+        or not 0 < fraction < 1
+        or margin < 0
+        or gap < 0
+    ):
+        raise ValueError("Name tag region dimensions are invalid.")
+    if qr_size is not None and (not math.isfinite(qr_size) or qr_size <= 0):
+        raise ValueError("Name tag QR footprint must be positive and finite.")
+    if layout != "auto":
+        requested = set(layout.split("-")) if layout != "none" else set()
+        if ("logo" in requested) != has_logo or ("qr" in requested) != (qr_size is not None):
+            raise ValueError(
+                "Name tag layout preset requires matching Artwork and QR participation."
+            )
+        if "contact" in requested and not has_contact:
+            raise ValueError("Name tag layout preset requires visible contact fields.")
+        has_contact = "contact" in requested
+
+    upper, lower = name_tag_bands(interior, fraction)
+    if not has_logo and not has_contact and qr_size is None:
+        return NameTagRegions(upper, lower)
+
+    usable = lower.inset(margin)
+    if min(usable.width, usable.height) <= 0:
+        raise ValueError("No usable lower name tag region remains after margins.")
+    qr = None
+    remaining = usable
+    if qr_size is not None:
+        if qr_size > min(usable.width, usable.height) + 1e-10:
+            raise ValueError("Configured QR footprint cannot fit in the lower name tag region.")
+        other = has_logo or has_contact
+        qr = FieldBox(
+            usable.right - qr_size if other else usable.x + (usable.width - qr_size) / 2,
+            usable.y + (usable.height - qr_size) / 2,
+            qr_size,
+            qr_size,
+        )
+        if other:
+            remaining = FieldBox(usable.x, usable.y, usable.width - qr_size - gap, usable.height)
+
+    logo = contact = None
+    if has_logo or has_contact:
+        if remaining.width <= 0:
+            raise ValueError("No lower name tag width remains beside the QR footprint.")
+        if has_logo and has_contact:
+            width = remaining.width - gap
+            if width <= 0:
+                raise ValueError("No lower name tag width remains for logo and contact.")
+            logo_width = width / 3
+            logo = FieldBox(remaining.x, remaining.y, logo_width, remaining.height)
+            contact = FieldBox(logo.right + gap, remaining.y, width - logo_width, remaining.height)
+        elif has_logo:
+            logo = remaining
+        else:
+            contact = remaining
+    return NameTagRegions(upper, lower, logo, contact, qr)
+
+
 @dataclass(frozen=True)
 class RegisteredFieldLayout:
     """Independent registered SVG block sidecars and the occupied text box."""
@@ -275,11 +387,10 @@ def compose_name_tag_fields(
     gap: float,
     name_fraction: float,
     glyph_heights: tuple[float, float],
+    contact_region: FieldBox | None = None,
 ) -> RegisteredFieldLayout:
     """Reserve a protected full-width name band; fit lower text independently."""
-    height = interior.height * name_fraction
-    upper = FieldBox(interior.x, interior.y, interior.width, height)
-    lower = FieldBox(interior.x, upper.bottom, interior.width, interior.height - height)
+    upper, lower = name_tag_bands(interior, name_fraction)
     if any(upper.overlaps(box) for box in obstacles):
         raise ValueError("Name tag foreground overlaps the protected preferred-name region.")
     prominent = compose_fields(
@@ -300,13 +411,13 @@ def compose_name_tag_fields(
     contact = compose_fields(
         output_directory,
         blocks=blocks,
-        interior=lower,
+        interior=contact_region if contact_region is not None else lower,
         obstacles=obstacles,
         shape_size=shape_size,
         font_family=font_family,
         font_size=font_size,
         min_font_size=min_font_size,
-        margin=margin,
+        margin=0.0 if contact_region is not None else margin,
         gap=gap,
     )
     return RegisteredFieldLayout(
