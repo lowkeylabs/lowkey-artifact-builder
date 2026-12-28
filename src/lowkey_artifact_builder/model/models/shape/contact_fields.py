@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
@@ -399,4 +401,108 @@ def contact_blocks(fields: ContactFields) -> dict[str, list[str]]:
         key: lines
         for key, items in blocks.items()
         if (lines := [line.strip() for item in items for line in item.splitlines() if line.strip()])
+    }
+
+
+# Display vocabulary is intentionally distinct from vCard storage.
+DISPLAY_FIELDS = (
+    "identity",
+    "organization",
+    "title",
+    "role",
+    "address",
+    "telephone",
+    "mobile",
+    "fax",
+    "email",
+    "website",
+    "social",
+    "custom",
+)
+
+
+@dataclass(frozen=True)
+class FieldStyle:
+    """Relative em size and weight for a visible semantic field."""
+
+    size_scale: float
+    weight: str
+
+
+def default_field_style(field: str) -> FieldStyle:
+    return FieldStyle(1.3, "bold") if field == "identity" else FieldStyle(1.0, "normal")
+
+
+def presentation_settings(
+    resolver: ConfigurationResolver,
+) -> tuple[list[str], dict[str, FieldStyle]]:
+    """Validate display policy without altering or reserializing contact data."""
+    raw_order = resolver("shape_field_order")
+    if not isinstance(raw_order, list):
+        raise ValueError("shape_field_order must be an array of display-field identifiers.")
+    order: list[str] = []
+    for value in cast(list[object], raw_order):
+        if not isinstance(value, str) or value not in DISPLAY_FIELDS or value in order:
+            raise ValueError(
+                f"shape_field_order contains an invalid or duplicate field: {value!r}."
+            )
+        order.append(value)
+
+    raw_styles = resolver("shape_field_styles")
+    if not isinstance(raw_styles, Mapping):
+        raise ValueError("shape_field_styles must be a table of display-field styles.")
+    styles: dict[str, FieldStyle] = {}
+    for field, value in cast(Mapping[object, object], raw_styles).items():
+        if not isinstance(field, str) or field not in DISPLAY_FIELDS:
+            raise ValueError(f"shape_field_styles contains an unknown display field: {field!r}.")
+        if not isinstance(value, Mapping):
+            raise ValueError(f"shape_field_styles.{field} must be a table.")
+        style = cast(Mapping[object, object], value)
+        if any(key not in ("size_scale", "weight") for key in style):
+            raise ValueError(f"shape_field_styles.{field} contains an unsupported property.")
+        default = default_field_style(field)
+        size = style.get("size_scale", default.size_scale)
+        weight = style.get("weight", default.weight)
+        if (
+            isinstance(size, bool)
+            or not isinstance(size, int | float)
+            or not math.isfinite(size)
+            or size <= 0
+        ):
+            raise ValueError(f"shape_field_styles.{field}.size_scale must be positive and finite.")
+        if not isinstance(weight, str) or weight not in ("normal", "bold"):
+            raise ValueError(f"shape_field_styles.{field}.weight must be normal or bold.")
+        styles[field] = FieldStyle(float(size), weight)
+    return order, styles
+
+
+def presentation_blocks(
+    fields: ContactFields, order: list[str], styles: dict[str, FieldStyle]
+) -> dict[str, list[str]]:
+    """Emit the legacy grouped blocks or explicitly selected granular blocks."""
+    if not order and not styles:
+        return contact_blocks(fields)
+
+    blocks = {
+        "identity": [display_name(fields)],
+        "organization": values(fields, "organization"),
+        "title": [scalar(fields, "title")],
+        "role": [scalar(fields, "role")],
+        "address": [part for row in addresses(fields) for part in row],
+        "telephone": values(fields, "telephone"),
+        "mobile": [f"Mobile: {value}" for value in values(fields, "mobile") if value.strip()],
+        "fax": [f"Fax: {value}" for value in values(fields, "fax") if value.strip()],
+        "email": values(fields, "email"),
+        "website": values(fields, "website"),
+        "social": values(fields, "social"),
+        "custom": values(fields, "custom"),
+    }
+    return {
+        field: lines
+        for field in (order or DISPLAY_FIELDS)
+        if (
+            lines := [
+                line.strip() for item in blocks[field] for line in item.splitlines() if line.strip()
+            ]
+        )
     }

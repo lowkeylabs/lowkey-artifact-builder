@@ -1337,6 +1337,104 @@ reopen before manufacturing. Scan any QR on the finished blank, checking the
 expected URL or formal contact information. No machine settings are implied
 by the Variant.
 
+## Configure contact presentation and matched height (Phase 13.1)
+
+These options extend both rectangular identity Variants; the empty/default
+parameters preserve the Phase 12 layout. Use ordinary shared or
+Realization-scoped contact data and configure presentation independently.
+These are Compose-only SHAPE presentation parameters; omitted settings retain
+legacy contact placement and grouping.
+
+```toml
+[realizations.shape_name_tag]
+variant = "shape.name_tag"
+
+[realizations.shape_name_tag.parameters]
+shape_name_tag_layout = "logo-contact"
+shape_field_artwork_fit = "matched-height"
+shape_field_order = ["identity", "title", "mobile", "email", "website", "organization"]
+shape_field_font_family = "Arial"
+shape_field_font_size = 3.2
+shape_field_min_font_size = 2.0
+shape_field_margin = 2.0
+shape_field_gap = 1.5
+shape_qr_mode = "custom"
+shape_qr_payload = ""
+shape_svg_cut_contour = true
+shape_svg_background_fills = false
+
+[realizations.shape_name_tag.parameters.shape_field_styles]
+identity = { size_scale = 1.3, weight = "bold" }
+organization = { size_scale = 1.3, weight = "bold" }
+```
+
+A nonempty order is the visible allowlist and sequence, not a replacement
+contact table. Missing values are skipped; omitted fields remain available
+to the vCard. Empty order retains the default sequence. Styles use positive
+relative em multipliers and normal/bold weight. Existing identity styling
+is inherited unless overridden; the prominent preferred name is unaffected.
+A nonempty order or styles exposes granular SVG contact-field groups.
+To retain all legacy grouped elements and typography, omit both options.
+
+Matched height uses actual occupied glyph and Artwork bounds, aligns both
+top and bottom edges without distortion, reserves the configured gap and
+keeps the pair centered by default in the available region. It does not enlarge text
+above the configured nominal base em or reduce it below the minimum.
+Use default Artwork scale and offsets, reject boundary policy, and both
+Artwork and visible fields. Automatic name-tag QR can participate unchanged
+if space permits. Ordinary rectangular contact/business-card matching
+requires QR disabled; set `shape_qr_mode = "custom"` and an empty explicit
+payload. Independent mode retains the existing independent layout and
+manual placement. If fitting fails, change dimensions, margin, gap or
+eligible typography rather than accepting a silently distorted result.
+
+Build and assemble as before:
+
+```sh
+artifact build --realization=shape_name_tag --product=svg
+artifact xs --device x1 --output name-tag.xs Name=shape_name_tag
+```
+
+When CUT is enabled as an alignment reference for pre-cut stock, delete it
+or disable its processing before engraving; no machine operation is
+assigned by the Model. Verify the measured blank, independent grouping,
+legibility and any QR scanning in actual xTool Studio and on stock.
+
+## Set exact Artwork dimensions and alignment (Phase 13.2)
+
+Example: a 20 mm tall maker's mark near the upper left of a business card.
+
+```toml
+[realizations.shape_business_card.parameters]
+shape_artwork_height = 20.0
+shape_artwork_scale = 1.0
+shape_artwork_horizontal_align = "left"
+shape_artwork_vertical_align = "top"
+shape_artwork_offset_x = 2.0
+shape_artwork_offset_y = -2.0
+shape_artwork_fit_mode = "occupied"
+shape_qr_mode = "custom"
+shape_qr_payload = ""
+```
+
+Either `shape_artwork_width` or `shape_artwork_height` specifies one exact
+physical dimension in mm. Leave the other at zero, and keep scale at 1.0.
+Both zero retain the relative scale and automatic fitting behavior.
+Proportions are preserved. With `registered`, size refers to the vector
+envelope or complete raster/hybrid page; with `occupied`, transparent
+padding is not counted in size. Exact dimensions apply to all existing
+SHAPE geometries. Nondefault anchors require rectangle geometry. The
+available alignment region accounts for corner radius and automatic
+name-tag reservations; offsets follow alignment (positive Y is upward).
+
+With `shape_field_artwork_fit = "matched-height"`, the exact dimension
+determines the common height of the Artwork and contact column, and
+alignment governs the combined pair. Keep both offsets zero, the boundary
+policy `reject`, and the previous matched-mode participation constraints.
+An infeasible exact dimension fails explicitly instead of changing the
+artwork size or violating nominal/minimum text sizing. In independent
+mode explicit clipping, if enabled, retains the requested pre-clip size.
+
 ## Reuse a decorative SVG motif
 
 Put a self-contained SVG motif (vector outlines or supported solid

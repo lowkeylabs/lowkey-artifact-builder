@@ -11,6 +11,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from lowkey_artifact_builder.model.models.shape.border_labels import _validate_font_glyphs
+from lowkey_artifact_builder.model.models.shape.contact_fields import (
+    FieldStyle,
+    default_field_style,
+)
 from lowkey_artifact_builder.tools.inkscape import export_text_to_path, query_all
 
 SVG = "http://www.w3.org/2000/svg"
@@ -227,41 +231,26 @@ def _bounds_union(boxes: list[FieldBox]) -> FieldBox:
     return FieldBox(x, y, max(box.right for box in boxes) - x, max(box.bottom for box in boxes) - y)
 
 
-def compose_fields(
-    output_directory: Path,
-    *,
+@dataclass(frozen=True)
+class MeasuredFields:
+    """One nominal-size contact column with actual measured glyph bounds."""
+
+    bounds_mm: FieldBox
+    outlines: ET.Element
+    block_names: tuple[str, ...]
+
+
+def measure_fields(
     blocks: dict[str, list[str]],
-    interior: FieldBox,
-    obstacles: tuple[FieldBox, ...],
-    shape_size: float,
+    *,
     font_family: str,
     font_size: float,
-    min_font_size: float,
-    margin: float,
-    gap: float,
-    glyph_heights: tuple[float, float] | None = None,
-) -> RegisteredFieldLayout:
-    """Measure real glyphs, fit one contact column, and persist outline blocks.
-
-    Font sizes, margin and gap are physical millimeters. The same uniform
-    transform is applied to every block. A single preferred-name block may
-    instead specify measured glyph-height limits and center the scaled outlines.
-    No live SVG text is manufactured.
-    """
-    if not blocks:
-        raise ValueError("Contact field composition requires participating text.")
-    if glyph_heights is not None and (
-        len(blocks) != 1
-        or len(next(iter(blocks.values()))) != 1
-        or not all(math.isfinite(value) for value in glyph_heights)
-        or not 0 < glyph_heights[0] <= glyph_heights[1]
-    ):
-        raise ValueError("Measured glyph fitting requires one line and valid height limits.")
-    if not all(math.isfinite(v) for v in (font_size, min_font_size, margin, gap, shape_size)):
-        raise ValueError("Contact field dimensions must be finite.")
-    if not 0 < min_font_size <= font_size or margin < 0 or gap < 0 or shape_size <= 0:
-        raise ValueError("Invalid contact field size, margin or gap.")
-    output_directory.mkdir(parents=True, exist_ok=True)
+    styles: dict[str, FieldStyle] | None = None,
+    prominent: bool = False,
+) -> MeasuredFields:
+    """Measure and outline once, before choosing the registered placement."""
+    if not blocks or not math.isfinite(font_size) or font_size <= 0:
+        raise ValueError("Contact field measurement requires text and a positive font size.")
     # Use a physical measurement document whose user units are millimeters.
     # All output blocks reuse this exact document coordinate system.
     page_size = 1000.0
@@ -278,8 +267,11 @@ def compose_fields(
     for block, lines in blocks.items():
         group = ET.SubElement(root, f"{{{SVG}}}g", {"id": f"field-block-{block}"})
         for line in lines:
-            size = font_size * (1.3 if block == "identity" else 1.0)
-            weight = "bold" if block == "identity" or glyph_heights is not None else "normal"
+            style = (styles or {}).get(block, default_field_style(block))
+            size = font_size * style.size_scale
+            if not math.isfinite(size) or size <= 0:
+                raise ValueError("Contact field font size must be positive and finite.")
+            weight = "bold" if prominent else style.weight
             _validate_font_glyphs(text=line, font_family=font_family, font_weight=weight)
             y += size
             line_id = f"field-line-{len(line_ids)}"
@@ -316,30 +308,167 @@ def compose_fields(
         if any(first.overlaps(second) for first, second in zip(boxes, boxes[1:], strict=False)):
             raise ValueError("Contact field font has overlapping lines; choose another font.")
         measured = _bounds_union(boxes)
-        desired_scale = glyph_heights[1] / measured.height if glyph_heights else 1.0
-        free, fit = fit_field_box(
-            interior.inset(margin / shape_size),
-            tuple(box.inset(-gap / shape_size) for box in obstacles),
-            width_mm=measured.width * desired_scale,
-            height_mm=measured.height * desired_scale,
-            shape_size=shape_size,
-        )
-        scale = fit * desired_scale
-        if glyph_heights is not None and measured.height * scale < glyph_heights[0] - 1e-9:
-            raise ValueError("Preferred name cannot fit at shape_name_tag_min_glyph_height.")
-        if glyph_heights is None and font_size * scale < min_font_size - 1e-9:
-            raise ValueError(
-                "Contact fields cannot fit at shape_field_min_font_size; reduce data or adjust layout."
-            )
         export_text_to_path(source, outlines)
         outlined = ET.parse(outlines).getroot()
         viewbox = outlined.get("viewBox", "").replace(",", " ").split()
         if [float(value) for value in viewbox] != [0.0, 0.0, page_size, page_size]:
             raise ValueError("Inkscape changed the contact field measurement coordinate system.")
 
+    return MeasuredFields(measured, outlined, tuple(blocks))
+
+
+def alignment_offset(slack: float, alignment: str) -> float:
+    """Return the displacement of an occupied extent within an allocation."""
+    if alignment in ("left", "top"):
+        return 0.0
+    if alignment in ("center", "middle"):
+        return slack / 2
+    if alignment in ("right", "bottom"):
+        return slack
+    raise ValueError(f"Unsupported Artwork alignment: {alignment!r}.")
+
+
+def matched_field_regions(
+    available: FieldBox,
+    *,
+    artwork_ratio: float,
+    measurement: MeasuredFields,
+    shape_size: float,
+    font_size: float,
+    min_font_size: float,
+    gap: float,
+    target_height_mm: float = 0.0,
+    horizontal_align: str = "center",
+    vertical_align: str = "middle",
+) -> tuple[FieldBox, FieldBox]:
+    """Fit an exact or maximal common occupied height within the remaining area."""
+    text = measurement.bounds_mm
+    if (
+        not all(
+            math.isfinite(value) and value > 0
+            for value in (
+                artwork_ratio,
+                text.width,
+                text.height,
+                shape_size,
+                font_size,
+                min_font_size,
+            )
+        )
+        or not math.isfinite(gap)
+        or gap < 0
+    ):
+        raise ValueError(
+            "matched-height requires positive measured Artwork and contact dimensions."
+        )
+    text_ratio = text.width / text.height
+    separation = gap / shape_size
+    maximum_height = min(
+        available.height,
+        (available.width - separation) / (artwork_ratio + text_ratio),
+        text.height / shape_size,
+    )
+    if not math.isfinite(target_height_mm) or target_height_mm < 0:
+        raise ValueError("matched-height requires a finite nonnegative target height.")
+    height = target_height_mm / shape_size if target_height_mm else maximum_height
+    if target_height_mm and height > maximum_height + 1e-9:
+        raise ValueError(
+            "matched-height exact Artwork size exceeds available space or nominal font size."
+        )
+    if height <= 0 or font_size * height * shape_size / text.height < min_font_size - 1e-9:
+        raise ValueError(
+            "matched-height contact fields cannot fit at shape_field_min_font_size; "
+            "increase available space or adjust typography."
+        )
+    artwork_width = height * artwork_ratio
+    text_width = height * text_ratio
+    x = available.x + alignment_offset(
+        available.width - artwork_width - separation - text_width, horizontal_align
+    )
+    y = available.y + alignment_offset(available.height - height, vertical_align)
+    return (
+        FieldBox(x, y, artwork_width, height),
+        FieldBox(x + artwork_width + separation, y, text_width, height),
+    )
+
+
+def compose_fields(
+    output_directory: Path,
+    *,
+    blocks: dict[str, list[str]],
+    interior: FieldBox,
+    obstacles: tuple[FieldBox, ...],
+    shape_size: float,
+    font_family: str,
+    font_size: float,
+    min_font_size: float,
+    margin: float,
+    gap: float,
+    glyph_heights: tuple[float, float] | None = None,
+    styles: dict[str, FieldStyle] | None = None,
+    measurement: MeasuredFields | None = None,
+) -> RegisteredFieldLayout:
+    """Measure real glyphs, fit one contact column, and persist outline blocks.
+
+    Font sizes, margin and gap are physical millimeters. The same uniform
+    transform is applied to every block. A single preferred-name block may
+    instead specify measured glyph-height limits and center the scaled outlines.
+    No live SVG text is manufactured.
+    """
+    if not blocks:
+        raise ValueError("Contact field composition requires participating text.")
+    if glyph_heights is not None and (
+        len(blocks) != 1
+        or len(next(iter(blocks.values()))) != 1
+        or not all(math.isfinite(value) for value in glyph_heights)
+        or not 0 < glyph_heights[0] <= glyph_heights[1]
+    ):
+        raise ValueError("Measured glyph fitting requires one line and valid height limits.")
+    if not all(math.isfinite(v) for v in (font_size, min_font_size, margin, gap, shape_size)):
+        raise ValueError("Contact field dimensions must be finite.")
+    if not 0 < min_font_size <= font_size or margin < 0 or gap < 0 or shape_size <= 0:
+        raise ValueError("Invalid contact field size, margin or gap.")
+    output_directory.mkdir(parents=True, exist_ok=True)
+    measured_fields = measurement or measure_fields(
+        blocks,
+        font_family=font_family,
+        font_size=font_size,
+        styles=styles,
+        prominent=glyph_heights is not None,
+    )
+    if tuple(blocks) != measured_fields.block_names:
+        raise ValueError("Measured contact fields do not match the requested block order.")
+    measured = measured_fields.bounds_mm
+    outlined = measured_fields.outlines
+    desired_scale = glyph_heights[1] / measured.height if glyph_heights else 1.0
+    free, fit = fit_field_box(
+        interior.inset(margin / shape_size),
+        tuple(box.inset(-gap / shape_size) for box in obstacles),
+        width_mm=measured.width * desired_scale,
+        height_mm=measured.height * desired_scale,
+        shape_size=shape_size,
+    )
+    scale = fit * desired_scale
+    if glyph_heights is not None and measured.height * scale < glyph_heights[0] - 1e-9:
+        raise ValueError("Preferred name cannot fit at shape_name_tag_min_glyph_height.")
+    if glyph_heights is None and font_size * scale < min_font_size - 1e-9:
+        raise ValueError(
+            "Contact fields cannot fit at shape_field_min_font_size; reduce data or adjust layout."
+        )
+
     occupied = FieldBox(
         free.x, free.y, measured.width * scale / shape_size, measured.height * scale / shape_size
     )
+    if measurement is not None and any(
+        abs(actual - expected) > 1e-9
+        for actual, expected in (
+            (occupied.x, interior.x),
+            (occupied.y, interior.y),
+            (occupied.width, interior.width),
+            (occupied.height, interior.height),
+        )
+    ):
+        raise ValueError("matched-height contact allocation conflicts with other foreground.")
     if glyph_heights is not None:
         occupied = FieldBox(
             free.x + (free.width - occupied.width) / 2,
@@ -388,6 +517,8 @@ def compose_name_tag_fields(
     name_fraction: float,
     glyph_heights: tuple[float, float],
     contact_region: FieldBox | None = None,
+    styles: dict[str, FieldStyle] | None = None,
+    measurement: MeasuredFields | None = None,
 ) -> RegisteredFieldLayout:
     """Reserve a protected full-width name band; fit lower text independently."""
     upper, lower = name_tag_bands(interior, name_fraction)
@@ -419,6 +550,8 @@ def compose_name_tag_fields(
         min_font_size=min_font_size,
         margin=0.0 if contact_region is not None else margin,
         gap=gap,
+        styles=styles,
+        measurement=measurement,
     )
     return RegisteredFieldLayout(
         {**prominent.components, **contact.components},

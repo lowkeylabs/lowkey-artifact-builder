@@ -634,6 +634,15 @@ shape_artwork_offset_y = 0.0
 
 shape_artwork_scale = 1.0
 
+# Optional exact physical dimensions in mm; zero uses automatic fit.
+# Specify at most one dimension, with scale=1.0; preserve aspect ratio.
+shape_artwork_width = 0.0
+shape_artwork_height = 0.0
+
+# Rectangular placement anchors, before physical offsets.
+shape_artwork_horizontal_align = "center"
+shape_artwork_vertical_align = "middle"
+
 # "registered" retains established vector-envelope and raster/hybrid-page fitting.
 # "occupied" additionally fits raster/hybrid nonzero-alpha and vector support.
 # Transparent margins may overhang the fitting region; occupied geometry may not.
@@ -653,6 +662,12 @@ shape_artwork_clip_region = "artwork"
 # Individual authored keys override the corresponding imported keys.
 shape_field_imported = {}
 shape_field = {}
+# Empty order and styles retain the established grouped layout.
+# Nonempty order is the complete visible sequence; styles are per display field.
+shape_field_order = []
+shape_field_styles = {}
+# independent | matched-height. Match occupied Artwork and contact heights.
+shape_field_artwork_fit = "independent"
 
 # none | contact | name_tag. Contact uses an outline-only column in the safe interior.
 shape_field_layout = "none"

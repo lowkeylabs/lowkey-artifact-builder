@@ -322,9 +322,11 @@ Sizes are CSS em sizes in millimeters; identity is bold at 1.3× the common
 size. The column shrinks uniformly only to the configured minimum, otherwise
 Compose fails explicitly. No automatic line wrapping, truncation or independent
 block positioning is introduced. Existing Artwork offsets and scale can
-reserve space for the text column. Independent Logo and Photograph instances,
-per-block style/position overrides and multi-column templates remain future
-work; they are not silently substituted by external image retrieval.
+reserve space for the text column in independent mode. Phase 13.1 adds
+optional ordered, styled presentation and coordinated Artwork/contact
+height fitting below. Independent Logo and Photograph instances, arbitrary
+block positioning and multi-column templates remain future work; they are
+not silently substituted by external image retrieval.
 
 `shape_qr_mode` is `custom`, `website` or `vcard`. A nonempty explicit
 `shape_qr_payload` always wins. With an empty explicit payload, custom disables
@@ -367,9 +369,9 @@ outline is horizontally and vertically centered in the usable upper band.
 No truncation, horizontal distortion or multiple lines. A small band or long
 name may need different dimensions, margin or eligible minimum height.
 
-The lower region uses the existing independently fitted contact column;
-its text cannot cause the upper name to shrink. An empty lower column is
-allowed. Each upper/lower block retains an independent registered SVG
+The lower region uses the independently fitted contact column by default;
+its text cannot cause the upper name to shrink, including in matched mode.
+An empty lower column is allowed. Each upper/lower block retains an independent registered SVG
 sidecar and canonical group; the manifest's existing font_scale refers to
 the lower contact column (1 when absent). No live SVG text is introduced.
 QR remains disabled by default. The `shape_name_tag_layout` parameter defaults
@@ -389,9 +391,10 @@ Inset the lower band by the existing physical field margin. With other
 content present, place the unchanged square QR footprint at the right,
 vertically centered. With only QR, center it in the lower band. Reserve a
 physical field gap between participating columns. When logo and contact
-both participate, the logo receives one third of the remaining width after
-the gap, and contact receives the other two thirds. A sole remaining
-component receives all remaining space. Logo uses the existing common
+both participate in independent mode, the logo receives one third of the
+remaining width after the gap, and contact receives the other two thirds.
+Matched-height mode instead uses the measured pair contract below. A sole
+remaining component receives all remaining space. Logo uses the existing common
 Artwork transform (vector envelope, raster/hybrid page or occupied support
 under the existing fit mode), centered in its slot and preserving aspect
 ratio. Existing scale/offset adjustments must remain within that slot;
@@ -419,6 +422,125 @@ the Compose manifest as `name_tag_regions`, without manufacturing region
 outlines or duplicating existing Artwork and QR components. Independent
 logo and photograph media instances, arbitrary multi-column templates and
 an optional divider are outside this slice.
+
+### Configurable contact presentation and matched Artwork fit (Phase 13.1)
+
+Ordering, per-field typography and matched height are SHAPE Compose policy
+for rectangular SVG Products. They do not change contact data, source
+interpretation, ARTWORK Product selection, registered structure, physical
+blank dimensions or the XS application boundary. No new Variant, Model,
+3MF contract or additional source is introduced.
+
+**Display fields.** `shape_field_order` is an array of unique display-field
+identifiers. Its default empty array preserves the established display
+selection and ordering. The vocabulary, in default order, is
+`identity`, `organization`, `title`, `role`, `address`, `telephone`,
+`mobile`, `fax`, `email`, `website`, `social`, `custom`.
+`identity` is the existing resolved formal name, including its structured
+name fallback, not the protected preferred name. Each identifier denotes
+only that semantic field; e.g. organization no longer also denotes title
+when granular presentation is selected. Preserve repeated values and
+address-part ordering within a field, the existing Mobile/Fax prefixes,
+and the established omission of empty/whitespace-only lines. A nonempty
+order is an exact allowlist and sequence: omit unlisted fields from
+drawing, skip listed empty fields, and reject unknown, repeated or
+non-string identifiers (including preferred-name and media metadata).
+Value-validation diagnostics identify the invalid presentation parameter.
+No automatic wrapping or truncation is introduced.
+
+**Typography.** `shape_field_styles` defaults to an empty table. Keys are
+the same display-field identifiers; each value is a table optionally
+containing `size_scale` (positive finite number, not Boolean) and
+`weight` (`normal` or `bold`). Unspecified entries/properties inherit the
+established per-field defaults: identity 1.3 and bold, all other fields
+1.0 and normal. Reject unsupported keys, types and values. Shared family,
+base CSS em size, minimum base em size, color and spacing parameters keep
+their meanings. All styled lower/contact fields undergo a common uniform
+scale; the effective base em may not fall below its configured minimum.
+A larger relative size is not an absolute physical glyph height. The
+protected name continues to use its own bold measured glyph-height limits
+and is not affected by field ordering or styles. Normal configurations
+without order or style overrides retain the legacy grouped sidecars
+(identity, organization, address, telephone, electronic, social, custom)
+and layout. If either order or styles is nonempty, use granular
+field sidecars and canonical `field-<identifier>` groups in display order,
+using the default granular sequence when only styles are specified.
+Never emit an empty group. Existing field color and outlined geometry
+contracts remain unchanged.
+
+Resolve presentation parameters through ordinary configuration precedence
+(whole-parameter replacement across scopes, not an implicit table merge).
+Presentation never mutates `shape_field`, `shape_field_imported`, structured
+identity, vCard serialization or the resolved website/custom QR payload.
+An omitted display field may still be present in a vCard. Layout `none`
+continues to hide visible contact text; styles and order are not a new
+contact data source.
+
+**Matched-height Artwork/contact fit.** `shape_field_artwork_fit` defaults
+to `independent`, preserving the respective existing placement policies,
+including the one-third/two-thirds automatic name-tag allocation. Its
+opt-in `matched-height` value coordinates one participating ordinary
+Artwork and nonempty visible contact column. It is supported for
+automatic name-tag layouts containing both, with or without QR, and
+rectangular contact/business-card layouts with both and no resolved QR.
+For an automatic name tag, use the existing protected band and lower
+interior inset. Reserve the existing unchanged right-side QR footprint
+and gap when QR participates. For ordinary contact layout use the
+corner-safe interior inset by the contact margin. A physical field gap
+separates Artwork on the left from the contact column on the right.
+
+Measure actual styled glyph bounds and the registered occupied Artwork
+support (vector envelope, or existing nonzero-alpha/hybrid occupied
+support, rather than the padded image page). Preserve the original Artwork Product
+bytes and common vector/bitmap transform. In the canonical SHAPE SVG, retain
+bitmap bytes when the full page fits; the existing transparent-only viewport
+crop may derive a registered bitmap without removing occupied pixels. In matched
+mode occupied fitting governs the pair without changing the separate
+`shape_artwork_fit_mode` behavior in independent mode. With remaining
+pair width W, height H, physical gap g and measured width/height ratios
+r_a and r_c, the shared occupied height cannot exceed
+min(H, (W - g)/(r_a + r_c)). Also bound it by the contact block's
+occupied height at the configured base em; it may shrink uniformly,
+never enlarge beyond the configured nominal em, and must satisfy its
+minimum base em. Choose the largest feasible common height unless an exact Artwork
+dimension is supplied (Phase 13.2). An exact height is the common height;
+an exact width determines the common height by the occupied Artwork aspect
+ratio. The target must satisfy the same width, height, nominal em and
+minimum em constraints; reject rather than silently reduce or enlarge it.
+Independently scale each component uniformly to that height, preserve all
+relative text metrics, align occupied top and bottom edges, and position
+the combined pair within its usable region using the Artwork horizontal
+and vertical alignment parameters (center/middle by default). The text column is
+left-aligned internally. Width allocation follows the actual aspect
+ratios, not the legacy fixed fraction. Explicit decorations retain
+ordinary containment/collision rules and cannot invade the upper band.
+
+The paired mode requires participating Artwork, nonempty visible contact
+fields, rectangle geometry, reject boundary policy, automatic name-tag
+placement (not manual) if applicable, and default Artwork scale (1) and
+offsets (0). Reject incompatible or infeasible requests explicitly,
+including nonempty business-card QR, missing pair participants, and
+insufficient width or minimum readable font size. Do not silently
+disable matching, shrink QR, clip the pair, distort glyphs or repurpose
+the protected name region. Ordinary independent mode preserves the
+existing QR modes, manual offsets, clipping and other layout contracts.
+
+Registered SVG sidecars and canonical groups remain independently
+selectable, with unique IDs and outlined text. Honor optional CUT
+unchanged. Persist actual occupied Artwork and text geometry (existing
+manifest conventions); for automatic name tags retain the registered
+upper/lower and participating logo/contact/QR region records, now using
+the matched allocations when selected. A padded transparent image page
+may extend outside its occupied allocation but may not erase other
+foreground; retain source bytes and registration. Matching is measured
+on occupied geometry, not raster page bounds or nominal font size.
+
+The three presentation parameters participate in Compose fingerprints;
+changes must not invalidate Structure or the unrelated upstream ARTWORK
+Products. No live text, extra published Product, manufacturing operation,
+automatic line wrapping, arbitrary multi-column template, independent
+media retrieval, per-field font family/color/rotation or manual paired
+QR placement is introduced.
 
 ### Coin blank Variant
 
@@ -965,8 +1087,8 @@ rectangle accounting for rounded corners. Do not fit the rectangular
 page or recenter individual components. Reject empty/nonfinite support
 and inconsistent raster metadata.
 
-Apply the existing uniform scale multiplier and physical X/Y offsets
-about the fitted occupied center, then validate the resulting support
+Apply the uniform relative or exact physical scale and applicable
+alignment, followed by physical X/Y offsets, then validate the resulting support
 against the permitted interior. Transparent margins may overhang it;
 occupied geometry may not cross it under the default boundary policy.
 Persist the common transform and full page placement, with occupied fit
@@ -982,12 +1104,16 @@ the SVG viewport, crop those margins in whole pixel cells at composition
 as specified below. Fitting alone neither clips occupied geometry nor
 changes planar precedence.
 
-The Artwork Placement Feature provides three optional adjustments:
+The Artwork Placement Feature provides relative, exact physical, and alignment adjustments:
 
 ```text
 shape_artwork_offset_x = 0.0
 shape_artwork_offset_y = 0.0
 shape_artwork_scale = 1.0
+shape_artwork_width = 0.0
+shape_artwork_height = 0.0
+shape_artwork_horizontal_align = "center"
+shape_artwork_vertical_align = "middle"
 ```
 
 Offsets are physical millimeters in the finished Shape coordinate
@@ -997,9 +1123,31 @@ the top of the finished Shape.
 Scale is a positive, dimensionless multiplier of the automatically
 fitted Artwork size.
 
-Shape first computes the existing automatic-fit transformation, then
-applies uniform scaling about the fitted Artwork center, followed by
-the configured translations.
+Exact dimensions are physical millimeters in the finished Shape. Each
+must be finite and nonnegative; zero is the automatic-fit sentinel. Set
+at most one positive dimension and leave `shape_artwork_scale = 1.0`.
+Derive the other dimension proportionally from the same authoritative
+fitting bounds; do not stretch or infer a different envelope. Exact
+sizing supports every existing SHAPE geometry and Artwork representation.
+`registered` dimensions refer to the authoritative vector envelope or
+raster/hybrid page; `occupied` dimensions refer to occupied support.
+Matched-height always uses occupied Artwork bounds.
+
+For measured rectangles, horizontal alignment is `left`, `center` or
+`right`; vertical alignment is `top`, `middle` or `bottom`. Align the
+final scaled extent to the conservative available rectangle, or its
+allocated automatic name-tag logo slot. In matched-height mode align
+the combined Artwork/contact occupied rectangle instead; reserve the
+protected name band and QR allocation as before. The existing matched
+mode restriction to zero offsets remains. Nondefault anchors on legacy
+circle, square or polygon geometry are rejected; their existing centered
+placement and containment rules remain unchanged.
+
+Shape first computes the uniform scale from automatic fit multiplied by
+the relative scale, or from the exact requested physical dimension.
+Then select the aligned location and apply the physical X/Y translations.
+When explicit clipping is selected, size is the pre-clipping extent;
+clipping may reduce the visible geometry but must not rescale it.
 
 Physical offsets are converted to registered Shape coordinates using
 the effective `shape_size` for legacy geometry, or the maximum of the
@@ -1948,6 +2096,10 @@ Its parameters are:
 shape_artwork_offset_x
 shape_artwork_offset_y
 shape_artwork_scale
+shape_artwork_width
+shape_artwork_height
+shape_artwork_horizontal_align
+shape_artwork_vertical_align
 shape_artwork_fit_mode
 shape_artwork_boundary_policy
 shape_artwork_clip_region
@@ -1957,6 +2109,8 @@ The default offsets are zero millimeters, the default scale is
 `1.0`, and the default fit mode is `registered`.
 
 Offsets must be finite. Scale must be finite and greater than zero.
+Exact dimensions default to zero; default anchors are center and middle.
+The four new parameters participate in Compose fingerprints only.
 
 The Feature participates only when Artwork is incorporated. Its
 placement rules, transformation order, containment requirements, and

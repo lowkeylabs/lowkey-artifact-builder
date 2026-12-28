@@ -16,6 +16,7 @@ from lowkey_artifact_builder.config import ConfigError
 from lowkey_artifact_builder.model.models.shape.contact_fields import (
     effective_fields,
     preferred_name,
+    presentation_settings,
     qr_payload,
 )
 from lowkey_artifact_builder.model.models.shape.decorations import decoration_configuration
@@ -790,8 +791,31 @@ def _validate_contact_configuration(resolver: ConfigurationResolver) -> None:
         )
     try:
         fields = effective_fields(resolver)
+        presentation_settings(resolver)
         if layout == "name_tag":
             preferred_name(fields)
+        fit = resolver("shape_field_artwork_fit")
+        if fit not in ("independent", "matched-height"):
+            raise ValueError("shape_field_artwork_fit must be independent or matched-height.")
+        if fit == "matched-height":
+            if resolver("shape_geometry") != "rectangle" or layout not in ("contact", "name_tag"):
+                raise ValueError("matched-height requires rectangular visible contact layout.")
+            if resolver("shape_artwork_boundary_policy") != "reject":
+                raise ValueError("matched-height requires reject Artwork boundary policy.")
+            if (
+                resolver("shape_artwork_scale") != 1.0
+                or resolver("shape_artwork_offset_x") != 0.0
+                or resolver("shape_artwork_offset_y") != 0.0
+            ):
+                raise ValueError("matched-height requires default Artwork scale and offsets.")
+            if layout == "name_tag" and resolver("shape_name_tag_layout") not in (
+                "auto",
+                "logo-contact",
+                "logo-contact-qr",
+            ):
+                raise ValueError("matched-height requires an automatic Artwork/contact name tag.")
+            if layout == "contact" and qr_payload(resolver, fields):
+                raise ValueError("matched-height contact layout requires QR disabled.")
     except ValueError as exc:
         raise ConfigError(str(exc)) from exc
     if layout == "none":
@@ -897,6 +921,32 @@ def _validate_artwork_adjustments(
         or scale <= 0.0
     ):
         raise ConfigError("shape_artwork_scale must be a positive finite number.")
+
+    dimensions: dict[str, float] = {}
+    for parameter in ("shape_artwork_width", "shape_artwork_height"):
+        value = resolver(parameter)
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int | float)
+            or not math.isfinite(value)
+            or value < 0.0
+        ):
+            raise ConfigError(f"{parameter} must be a nonnegative finite number in mm.")
+        dimensions[parameter] = float(value)
+    if all(dimensions.values()):
+        raise ConfigError("Specify only one of shape_artwork_width and shape_artwork_height.")
+    if any(dimensions.values()) and scale != 1.0:
+        raise ConfigError("Exact shape_artwork_width or shape_artwork_height requires scale=1.0.")
+
+    for parameter, choices, default in (
+        ("shape_artwork_horizontal_align", ("left", "center", "right"), "center"),
+        ("shape_artwork_vertical_align", ("top", "middle", "bottom"), "middle"),
+    ):
+        value = resolver(parameter)
+        if not isinstance(value, str) or value not in choices:
+            raise ConfigError(f"{parameter} must be one of {', '.join(choices)}.")
+        if value != default and resolver("shape_geometry") != "rectangle":
+            raise ConfigError(f"{parameter} requires rectangle geometry for nondefault alignment.")
 
 
 def _validate_perimeter_configuration(resolver: ConfigurationResolver) -> None:
@@ -1087,6 +1137,11 @@ VALIDATORS = (
             "shape_artwork_offset_x",
             "shape_artwork_offset_y",
             "shape_artwork_scale",
+            "shape_artwork_width",
+            "shape_artwork_height",
+            "shape_artwork_horizontal_align",
+            "shape_artwork_vertical_align",
+            "shape_geometry",
             "shape_artwork_fit_mode",
             "shape_artwork_boundary_policy",
             "shape_artwork_clip_region",
@@ -1111,6 +1166,9 @@ VALIDATORS = (
             "shape_field",
             "shape_field_imported",
             "shape_field_layout",
+            "shape_field_order",
+            "shape_field_styles",
+            "shape_field_artwork_fit",
             "shape_name_tag_name_fraction",
             "shape_name_tag_max_glyph_height",
             "shape_name_tag_min_glyph_height",
@@ -1122,6 +1180,12 @@ VALIDATORS = (
             "shape_field_gap",
             "shape_field_color",
             "shape_qr_mode",
+            "shape_qr_payload",
+            "shape_geometry",
+            "shape_artwork_boundary_policy",
+            "shape_artwork_scale",
+            "shape_artwork_offset_x",
+            "shape_artwork_offset_y",
         ),
         validate=_validate_contact_configuration,
     ),

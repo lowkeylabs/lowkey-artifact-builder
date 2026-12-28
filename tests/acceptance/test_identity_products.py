@@ -127,9 +127,11 @@ shape_qr_size = 30.0
         assert archive.testzip() is None
         project = json.loads(archive.read("project.json"))
         canvases = project["modules"]["canvases"]
-        assert [
-            json.loads(archive.read(f"canvases/{cid}.json"))["title"] for cid in canvases
-        ] == ["Landscape", "Portrait", "Business"]
+        assert [json.loads(archive.read(f"canvases/{cid}.json"))["title"] for cid in canvases] == [
+            "Landscape",
+            "Portrait",
+            "Business",
+        ]
         assert all(
             json.loads(archive.read(f"canvases/{cid}/displays-0.json"))["displays"]
             for cid in canvases

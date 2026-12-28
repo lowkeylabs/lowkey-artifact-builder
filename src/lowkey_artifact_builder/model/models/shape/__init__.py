@@ -54,6 +54,30 @@ MODEL = ModelSpec(
             "Media metadata: logo, photograph (URI strings; no automatic retrieval).",
             'Example: shape_field = { formatted_name = "Jane Example", telephone = [] }',
         ),
+        "shape_artwork_width": (
+            "Exact fitted Artwork width in mm; zero means automatic. Excludes height.",
+        ),
+        "shape_artwork_height": (
+            "Exact fitted Artwork height in mm; zero means automatic. Excludes width.",
+        ),
+        "shape_artwork_horizontal_align": (
+            "Rectangular placement: left, center, right; default center.",
+        ),
+        "shape_artwork_vertical_align": (
+            "Rectangular placement: top, middle, bottom; default middle.",
+        ),
+        "shape_field_order": (
+            "Empty retains the default sequence; nonempty selects and orders visible fields.",
+            'Example: shape_field_order = ["identity", "title", "organization"]',
+        ),
+        "shape_field_styles": (
+            "Per display field: positive size_scale multiplier; normal or bold weight.",
+            "Example: shape_field_styles = { organization = { size_scale = 1.3, "
+            'weight = "bold" } }',
+        ),
+        "shape_field_artwork_fit": (
+            "independent or matched-height; matched height requires Artwork and visible contact.",
+        ),
         "shape_field_imported": (
             "Populated by artifact config --vcard; authored shape_field keys take precedence.",
         ),
@@ -221,6 +245,9 @@ MODEL = ModelSpec(
                 "shape_field",
                 "shape_field_imported",
                 "shape_field_layout",
+                "shape_field_order",
+                "shape_field_styles",
+                "shape_field_artwork_fit",
                 "shape_name_tag_name_fraction",
                 "shape_name_tag_max_glyph_height",
                 "shape_name_tag_min_glyph_height",
@@ -239,6 +266,10 @@ MODEL = ModelSpec(
                 "shape_artwork_offset_x",
                 "shape_artwork_offset_y",
                 "shape_artwork_scale",
+                "shape_artwork_width",
+                "shape_artwork_height",
+                "shape_artwork_horizontal_align",
+                "shape_artwork_vertical_align",
                 "shape_artwork_fit_mode",
                 "shape_artwork_boundary_policy",
                 "shape_artwork_clip_region",

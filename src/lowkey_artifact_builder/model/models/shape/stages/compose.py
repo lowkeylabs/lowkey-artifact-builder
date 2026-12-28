@@ -20,7 +20,7 @@ import math
 import shutil
 import xml.etree.ElementTree as ET
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -42,9 +42,10 @@ from lowkey_artifact_builder.model.models.shape.border_labels import (
     write_registered_circular_label_svg,
 )
 from lowkey_artifact_builder.model.models.shape.contact_fields import (
-    contact_blocks,
     effective_fields,
     preferred_name,
+    presentation_blocks,
+    presentation_settings,
 )
 from lowkey_artifact_builder.model.models.shape.contact_fields import (
     qr_payload as resolve_contact_qr_payload,
@@ -56,10 +57,14 @@ from lowkey_artifact_builder.model.models.shape.decorations import (
 )
 from lowkey_artifact_builder.model.models.shape.field_layout import (
     FieldBox,
+    MeasuredFields,
     NameTagRegions,
     RegisteredFieldLayout,
+    alignment_offset,
     compose_fields,
     compose_name_tag_fields,
+    matched_field_regions,
+    measure_fields,
     plan_name_tag_regions,
 )
 from lowkey_artifact_builder.model.models.shape.planar import (
@@ -618,6 +623,11 @@ def execute(
 
     layout = context.resolver("shape_field_layout") if is_rectangle else "none"
     fields = effective_fields(context.resolver) if is_rectangle else {}
+    order, styles = presentation_settings(context.resolver) if is_rectangle else ([], {})
+    blocks = presentation_blocks(fields, order, styles) if layout in ("contact", "name_tag") else {}
+    matched = is_rectangle and context.resolver("shape_field_artwork_fit") == "matched-height"
+    matched_contact_region: FieldBox | None = None
+    measured_contact: MeasuredFields | None = None
     qr_payload = (
         resolve_contact_qr_payload(context.resolver, fields) if layout == "name_tag" else ""
     )
@@ -646,10 +656,27 @@ def execute(
     if has_raster != has_raster_metadata:
         raise ValueError("Shape Compose requires both raster_artwork and raster_metadata inputs.")
 
+    has_artwork = has_vector or has_raster or has_hybrid
+    if matched:
+        if not has_artwork:
+            raise ValueError("matched-height requires participating Artwork.")
+        if not blocks:
+            raise ValueError("matched-height requires nonempty visible contact fields.")
+
+    # Placement parameters participate only when Artwork is incorporated.
+    # Preserve the established resolver contract for source-less Shapes.
+    physical_width = 0.0
+    physical_height = 0.0
+    horizontal_align = "center"
+    vertical_align = "middle"
+    if has_artwork:
+        physical_width = float(context.resolver("shape_artwork_width"))
+        physical_height = float(context.resolver("shape_artwork_height"))
+        horizontal_align = str(context.resolver("shape_artwork_horizontal_align"))
+        vertical_align = str(context.resolver("shape_artwork_vertical_align"))
+
     artwork_clip_region: str | None = None
-    if (has_vector or has_raster or has_hybrid) and context.resolver(
-        "shape_artwork_boundary_policy"
-    ) == "clip":
+    if has_artwork and context.resolver("shape_artwork_boundary_policy") == "clip":
         artwork_clip_region = str(context.resolver("shape_artwork_clip_region"))
 
     if layout == "name_tag":
@@ -684,41 +711,17 @@ def execute(
                 gap=float(context.resolver("shape_field_gap")) / shape_size,
                 layout=preset,
                 has_logo=has_vector or has_raster or has_hybrid,
-                has_contact=bool(contact_blocks(fields)),
+                has_contact=bool(blocks),
                 qr_size=qr_mm / shape_size if qr_mm is not None else None,
             )
-    logo_region = name_tag_regions.logo if name_tag_regions is not None else None
-
     if has_vector:
-        artwork_manifest = context.input("artwork.vector.manifest")
-
-        artwork = load_registered_artwork(artwork_manifest)
-
-        artwork_transform = fit_registered_artwork_to_shape(
-            artwork,
-            composition=composition_output,
-            shape_size=shape_size,
-            offset_x=float(context.resolver("shape_artwork_offset_x")),
-            offset_y=float(context.resolver("shape_artwork_offset_y")),
-            scale=float(context.resolver("shape_artwork_scale")),
-            allow_crossing=artwork_clip_region is not None,
-            region=logo_region,
-        )
-
-        if artwork_clip_region is None:
-            artwork_fill = registered_artwork_fill_region(
-                registered_interior_region(composition_output),
-                artwork,
-                transform=artwork_transform,
-            )
-
+        artwork = load_registered_artwork(context.input("artwork.vector.manifest"))
     elif has_raster:
         raster_artwork = load_registered_raster_artwork(
             context.input("raster_artwork"),
             context.input("raster_metadata"),
         )
-
-        if context.resolver("shape_artwork_fit_mode") == "occupied":
+        if matched or context.resolver("shape_artwork_fit_mode") == "occupied":
             raster_support = read_png_support(raster_artwork.path)
             if (raster_support.width, raster_support.height) != (
                 raster_artwork.width,
@@ -726,31 +729,103 @@ def execute(
             ):
                 raise ValueError("Registered raster metadata and PNG dimensions differ.")
             occupied_support = OccupiedSupport(raster_support.points)
+    elif has_hybrid:
+        hybrid_artwork = RegisteredHybridArtwork.load(context.input("hybrid_svg"))
+        if matched or context.resolver("shape_artwork_fit_mode") == "occupied":
+            occupied_support = hybrid_occupied_support(hybrid_artwork)
 
-        artwork_transform = fit_registered_raster_to_shape(
-            raster_artwork,
-            occupied=occupied_support,
+    logo_region = name_tag_regions.logo if name_tag_regions is not None else None
+    if matched:
+        match_margin = float(context.resolver("shape_field_margin")) / shape_size
+        match_gap = float(context.resolver("shape_field_gap"))
+        if name_tag_regions is not None:
+            available = name_tag_regions.lower.inset(match_margin)
+            if name_tag_regions.qr is not None:
+                available = FieldBox(
+                    available.x,
+                    available.y,
+                    name_tag_regions.qr.x - match_gap / shape_size - available.x,
+                    available.height,
+                )
+        else:
+            safe = _safe_rectangle_bounds(artwork_region_fill)
+            available = FieldBox(safe.x, safe.y, safe.width, safe.height).inset(match_margin)
+
+        if artwork is not None:
+            envelope = registered_artwork_envelope_bounds(artwork)
+            art_width, art_height = envelope.width, envelope.height
+        elif occupied_support is not None:
+            left, top, right, bottom = occupied_support.bounds()
+            art_width, art_height = right - left, bottom - top
+        else:
+            raise ValueError("matched-height requires nonempty occupied Artwork.")
+        if min(art_width, art_height) <= 0:
+            raise ValueError("matched-height requires nonempty occupied Artwork.")
+
+        font_size = float(context.resolver("shape_field_font_size"))
+        measured_contact = measure_fields(
+            blocks,
+            font_family=str(context.resolver("shape_field_font_family")),
+            font_size=font_size,
+            styles=styles,
+        )
+        logo_region, matched_contact_region = matched_field_regions(
+            available,
+            artwork_ratio=art_width / art_height,
+            measurement=measured_contact,
+            shape_size=shape_size,
+            font_size=font_size,
+            min_font_size=float(context.resolver("shape_field_min_font_size")),
+            gap=match_gap,
+            target_height_mm=physical_height or physical_width * art_height / art_width,
+            horizontal_align=horizontal_align,
+            vertical_align=vertical_align,
+        )
+        if name_tag_regions is not None:
+            name_tag_regions = replace(
+                name_tag_regions, logo=logo_region, contact=matched_contact_region
+            )
+
+    if artwork is not None:
+        artwork_transform = fit_registered_artwork_to_shape(
+            artwork,
             composition=composition_output,
             shape_size=shape_size,
             offset_x=float(context.resolver("shape_artwork_offset_x")),
             offset_y=float(context.resolver("shape_artwork_offset_y")),
             scale=float(context.resolver("shape_artwork_scale")),
+            physical_width=physical_width,
+            physical_height=physical_height,
+            horizontal_align=horizontal_align,
+            vertical_align=vertical_align,
             allow_crossing=artwork_clip_region is not None,
             region=logo_region,
         )
-
-    elif has_hybrid:
-        hybrid_artwork = RegisteredHybridArtwork.load(context.input("hybrid_svg"))
-        if context.resolver("shape_artwork_fit_mode") == "occupied":
-            occupied_support = hybrid_occupied_support(hybrid_artwork)
+        if artwork_clip_region is None:
+            artwork_fill = registered_artwork_fill_region(
+                registered_interior_region(composition_output),
+                artwork,
+                transform=artwork_transform,
+            )
+        if matched and logo_region is not None:
+            placed_occupied_bounds = RegisteredBounds(
+                logo_region.x, logo_region.y, logo_region.width, logo_region.height
+            )
+    elif raster_artwork is not None or hybrid_artwork is not None:
+        bitmap_artwork = raster_artwork if raster_artwork is not None else hybrid_artwork
+        assert bitmap_artwork is not None
         artwork_transform = fit_registered_raster_to_shape(
-            hybrid_artwork,
+            bitmap_artwork,
             occupied=occupied_support,
             composition=composition_output,
             shape_size=shape_size,
             offset_x=float(context.resolver("shape_artwork_offset_x")),
             offset_y=float(context.resolver("shape_artwork_offset_y")),
             scale=float(context.resolver("shape_artwork_scale")),
+            physical_width=physical_width,
+            physical_height=physical_height,
+            horizontal_align=horizontal_align,
+            vertical_align=vertical_align,
             allow_crossing=artwork_clip_region is not None,
             region=logo_region,
         )
@@ -833,7 +908,16 @@ def execute(
             instances,
             shape_size=shape_size,
             contains=lambda box: _decoration_inside(artwork_region_fill, box),
-            obstacles=tuple(obstacles),
+            obstacles=tuple(obstacles)
+            + (
+                (
+                    matched_contact_region.inset(
+                        -float(context.resolver("shape_field_gap")) / shape_size
+                    ),
+                )
+                if matched_contact_region is not None
+                else ()
+            ),
             resolve_color=logical_rgb,
             clip=lambda group, name: clip_group(group, clip_region(name)),
         )
@@ -846,7 +930,6 @@ def execute(
 
     field_layout: RegisteredFieldLayout | None = None
     if has_contact:
-        blocks = contact_blocks(fields)
         if layout == "name_tag":
             if name_tag_regions is not None and name_tag_regions.contact is None:
                 blocks = {}
@@ -869,20 +952,29 @@ def execute(
                     float(context.resolver("shape_name_tag_max_glyph_height")),
                 ),
                 contact_region=name_tag_regions.contact if name_tag_regions is not None else None,
+                styles=styles,
+                measurement=measured_contact,
             )
         elif blocks:
             safe = _safe_rectangle_bounds(registered_interior_region(composition_output))
             field_layout = compose_fields(
                 manifest_output.parent,
                 blocks=blocks,
-                interior=FieldBox(safe.x, safe.y, safe.width, safe.height),
+                interior=matched_contact_region
+                or FieldBox(safe.x, safe.y, safe.width, safe.height),
                 obstacles=tuple(obstacles),
                 shape_size=shape_size,
                 font_family=str(context.resolver("shape_field_font_family")),
                 font_size=float(context.resolver("shape_field_font_size")),
                 min_font_size=float(context.resolver("shape_field_min_font_size")),
-                margin=float(context.resolver("shape_field_margin")),
+                margin=(
+                    0.0
+                    if matched_contact_region is not None
+                    else float(context.resolver("shape_field_margin"))
+                ),
                 gap=float(context.resolver("shape_field_gap")),
+                styles=styles,
+                measurement=measured_contact,
             )
 
     if artwork_clip_region is not None:
@@ -3670,6 +3762,31 @@ def load_registered_raster_artwork(
     )
 
 
+def _physical_artwork_scale(
+    bounds: RegisteredBounds,
+    *,
+    shape_size: float,
+    automatic_scale: float,
+    scale: float,
+    physical_width: float,
+    physical_height: float,
+) -> float:
+    """Select one exact physical extent or the existing relative scale."""
+    if not all(math.isfinite(v) and v > 0 for v in (bounds.width, bounds.height, shape_size)):
+        raise ValueError("Artwork fitting requires positive finite bounds and Shape size.")
+    if any(not math.isfinite(v) or v < 0 for v in (physical_width, physical_height)):
+        raise ValueError("Artwork physical dimensions must be finite and nonnegative.")
+    if physical_width and physical_height:
+        raise ValueError("Specify only one Artwork physical dimension.")
+    if (physical_width or physical_height) and scale != 1.0:
+        raise ValueError("Exact Artwork dimensions require scale=1.0.")
+    if physical_width:
+        return physical_width / (shape_size * bounds.width)
+    if physical_height:
+        return physical_height / (shape_size * bounds.height)
+    return automatic_scale * scale
+
+
 def fit_registered_raster_to_shape(
     artwork: RegisteredRasterArtwork | RegisteredHybridArtwork,
     *,
@@ -3679,6 +3796,10 @@ def fit_registered_raster_to_shape(
     offset_x: float = 0.0,
     offset_y: float = 0.0,
     scale: float = 1.0,
+    physical_width: float = 0.0,
+    physical_height: float = 0.0,
+    horizontal_align: str = "center",
+    vertical_align: str = "middle",
     allow_crossing: bool = False,
     region: FieldBox | None = None,
 ) -> RegisteredArtworkTransform:
@@ -3711,6 +3832,10 @@ def fit_registered_raster_to_shape(
             offset_x=offset_x,
             offset_y=offset_y,
             scale=scale,
+            physical_width=physical_width,
+            physical_height=physical_height,
+            horizontal_align=horizontal_align,
+            vertical_align=vertical_align,
             allow_crossing=allow_crossing,
             region=region,
         )
@@ -3734,7 +3859,16 @@ def fit_registered_raster_to_shape(
     if not math.isfinite(radius) or radius <= 0:
         raise ValueError("Occupied Artwork fitting requires a positive finite support radius.")
     fitted_scale = placement.radius / radius
-    adjusted_scale = fitted_scale * scale
+    if horizontal_align != "center" or vertical_align != "middle":
+        raise ValueError("Nondefault Artwork alignment requires rectangle geometry.")
+    adjusted_scale = _physical_artwork_scale(
+        bounds,
+        shape_size=shape_size,
+        automatic_scale=fitted_scale,
+        scale=scale,
+        physical_width=physical_width,
+        physical_height=physical_height,
+    )
 
     center_x = placement.center_x + offset_x / shape_size
     center_y = placement.center_y - offset_y / shape_size
@@ -3799,6 +3933,10 @@ def _fit_artwork_rectangle(
     offset_x: float,
     offset_y: float,
     scale: float,
+    physical_width: float = 0.0,
+    physical_height: float = 0.0,
+    horizontal_align: str = "center",
+    vertical_align: str = "middle",
     allow_crossing: bool = False,
     region: FieldBox | None = None,
 ) -> RegisteredArtworkTransform:
@@ -3806,10 +3944,19 @@ def _fit_artwork_rectangle(
     available = region if region is not None else _safe_rectangle_bounds(interior)
     if min(bounds.width, bounds.height, available.width, available.height) <= 0:
         raise ValueError("Artwork placement requires positive rectangle dimensions.")
-    adjusted_scale = min(available.width / bounds.width, available.height / bounds.height) * scale
+    adjusted_scale = _physical_artwork_scale(
+        bounds,
+        shape_size=shape_size,
+        automatic_scale=min(available.width / bounds.width, available.height / bounds.height),
+        scale=scale,
+        physical_width=physical_width,
+        physical_height=physical_height,
+    )
     width, height = bounds.width * adjusted_scale, bounds.height * adjusted_scale
-    x = available.x + (available.width - width) / 2 + offset_x / shape_size
-    y = available.y + (available.height - height) / 2 - offset_y / shape_size
+    x = available.x + alignment_offset(available.width - width, horizontal_align)
+    y = available.y + alignment_offset(available.height - height, vertical_align)
+    x += offset_x / shape_size
+    y -= offset_y / shape_size
     tolerance = 1.0e-9
     if not all(math.isfinite(v) for v in (adjusted_scale, width, height, x, y)):
         raise ValueError("Artwork placement must be finite.")
@@ -4037,6 +4184,10 @@ def fit_registered_artwork_to_shape(
     offset_x: float = 0.0,
     offset_y: float = 0.0,
     scale: float = 1.0,
+    physical_width: float = 0.0,
+    physical_height: float = 0.0,
+    horizontal_align: str = "center",
+    vertical_align: str = "middle",
     allow_crossing: bool = False,
     region: FieldBox | None = None,
 ) -> RegisteredArtworkTransform:
@@ -4070,6 +4221,10 @@ def fit_registered_artwork_to_shape(
             offset_x=offset_x,
             offset_y=offset_y,
             scale=scale,
+            physical_width=physical_width,
+            physical_height=physical_height,
+            horizontal_align=horizontal_align,
+            vertical_align=vertical_align,
             allow_crossing=allow_crossing,
             region=region,
         )
@@ -4100,7 +4255,16 @@ def fit_registered_artwork_to_shape(
     fitted_center_x = source_center_x * fitted.scale + fitted.translate_x
     fitted_center_y = source_center_y * fitted.scale + fitted.translate_y
 
-    adjusted_scale = fitted.scale * scale
+    if horizontal_align != "center" or vertical_align != "middle":
+        raise ValueError("Nondefault Artwork alignment requires rectangle geometry.")
+    adjusted_scale = _physical_artwork_scale(
+        bounds,
+        shape_size=shape_size,
+        automatic_scale=fitted.scale,
+        scale=scale,
+        physical_width=physical_width,
+        physical_height=physical_height,
+    )
 
     adjusted_center_x = fitted_center_x + offset_x / shape_size
     adjusted_center_y = fitted_center_y - offset_y / shape_size

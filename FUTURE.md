@@ -230,13 +230,17 @@ Bounded name-tag upper/lower registered layout and automatic lower-logo/QR
 placement are implemented and Phase 12 development is closed. Automated
 identity and multi-canvas XS acceptance passed; outstanding physical stock,
 xTool Studio round-trip, readability and engraved QR checks are tracked in
-CHANGEPLAN. Do not duplicate that scoped development here. Optional dividers
-and additional layout capabilities remain future work only when a concrete
-use case requires them.
+CHANGEPLAN. Do not duplicate that scoped development here. Phase 13.1
+in CHANGEPLAN now covers ordered contact fields, relative per-field
+typography and matched-height Artwork/contact composition. Phase 13.2
+in CHANGEPLAN covers exact physical Artwork sizing and rectangular anchors
+for ordinary and matched placement. Optional dividers and broader layout
+capabilities remain future work.
 
-Independent logo/photo media instances, richer contact templates, per-block
-style and placement controls, and additional motif sources or finer
-placement controls remain possible extensions. Existing vCard intake,
+Independent logo/photo media instances, arbitrary multi-column templates,
+independent field fonts/colors/positions, manually positioned matched QR
+and additional motif sources or finer placement controls remain possible
+extensions beyond Phase 13.2. Existing vCard intake,
 contact fields, QR modes, ordinary single Artwork placement and one local
 SVG source reused through named decoration instances are implemented.
 Introduce extensions only for demonstrated use cases; preserve authored
