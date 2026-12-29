@@ -254,10 +254,10 @@ uv run artifact --help
 ```
 
 Run manufacturing commands only in a private manufacturing directory rather
-than the software checkout. The implemented commands include `create`, `show`,
-`config`, `colors`, `build`, and `clean`. Refer to the CLI README for command
-contracts and CHANGEPLAN for pending Phase 7.0 initialization and context
-changes.
+than the software checkout. The implemented commands include `init`, `create`, `show`,
+`config`, `colors`, `build`, `xs`, `clean` and `migrate`. Refer to the
+[CLI README](src/lowkey_artifact_builder/cli/README.md) for command
+contracts and context-aware workflows.
 
 
 ## Updating Dependencies
@@ -278,17 +278,35 @@ Keep private manufacturing data outside the LAB source-code repository and
 any public Studio publication repository. Installation and development do not
 initialize a manufacturing Library.
 
-At current HEAD, use a dedicated manufacturing working directory with
-`originals/` and `artifacts/<artifact_id>/`; generated SVG and 3MF Products are
-published at the Artifact root. Stage Products occupy
-`<model>/<realization>/<stage-id>-<stage-name>/` within the Artifact directory.
+The current layout is a flat Library with an explicit
+`.artifact-library.toml` marker, or a standalone Artifact. Each Artifact owns
+its `originals/`, working source, `artifact.toml`, published Products and
+Stage state. Published Products occupy the Artifact root; Stage Products
+occupy `<model>/<realization>/<stage-id>-<stage-name>/`.
 
-The Phase 7.0 target is a flat Library, explicitly initialized with
-`artifact init`, or a standalone Artifact. Each Artifact owns its local
-`originals/`, working source, configuration, published Products and Stage state.
-Do not apply this target layout manually before the migration contract and
-implementation are verified. Refer to ARCHITECTURE and the CLI README for the
-normative target and CHANGEPLAN for implementation status.
+With the development environment manually activated, leave the software
+checkout and initialize a private Library:
+
+```sh
+mkdir -p ~/manufacturing/lab-library
+cd ~/manufacturing/lab-library
+artifact init
+# Place design.svg in this directory before running CREATE.
+artifact create --artifact-id design --source design.svg
+artifact build design --realization shape_coaster --product svg
+```
+
+If direnv deactivates the environment when leaving the checkout, activate
+the checkout's virtual environment explicitly by its absolute path from the
+private manufacturing directory.
+
+For standalone intake, enter the intended Artifact directory and explicitly
+confirm CREATE. Existing recognized legacy Libraries remain supported.
+Migration is explicit and copy-first; inspect the plan with
+`artifact migrate --destination=../my-flat-library` from the legacy root,
+then add `--apply` when satisfied. Retain the legacy recovery copy and do
+not rearrange ownership by hand. See [ARCHITECTURE.md](ARCHITECTURE.md)
+and the CLI README for the filesystem and migration contracts.
 
 Do not commit private customer artwork, configuration or generated
 manufacturing Products to the software or public notebook repository.

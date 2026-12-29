@@ -689,7 +689,8 @@ From the operator's perspective, the important BUILD result is a current
 manufacturing Product in the requested applicable format. ARTWORK and SHAPE
 
 support independent SVG and 3MF Product contracts; COIN retains its 3MF contract.
-NEEDLEPOINT supports explicitly requested pixel-exact PNG Products.
+NEEDLEPOINT supports explicitly requested exact PNG, OXS, sharing preview,
+printable palette PDF and diagnostic quality Products.
 
 Select an applicable Product explicitly, for example:
 
@@ -1859,6 +1860,48 @@ are still planned.
 No change to conversion defaults is implied by the diagnostic. Do not use the
 PNG viewer's assumed DPI for physical canvas calibration.
 
+## Needlepoint chart interchange and sharing (11.4)
+
+```sh
+artifact build --realization needlepoint_default --product oxs
+artifact build --realization needlepoint_default --product preview
+artifact build --realization needlepoint_default --product png
+```
+
+The OXS and preview exporters each consume the canonical Grid independently;
+no sibling exporter or quality report is a prerequisite. The Artifact-root
+`needlepoint_default.oxs` is a basic full-stitch XML chart (cloth index zero,
+occupied indices one and higher; zero-based top-left cells). Thread identity
+is retained when an authorized palette is configured. Unrestricted RGB uses
+RGB identifiers. Empty cells are omitted, including when display cloth
+is white. An HC Align import was reported successful; confirm orientation, mesh,
+palette and counts in the intended editor before relying on the chart.
+Detailed independent parity verification remains tracked in CHANGEPLAN.
+
+`needlepoint_default-preview.png` is exactly eight times the Grid width and
+height in pixels, preserving each cell's RGBA value in an 8 × 8 block.
+Use it for sharing, never as the exact manufacturing PNG. The canonical files
+are `40-oxs/artifact.oxs` and `50-preview/preview.png` in the NEEDLEPOINT
+Realization, separate from `30-png/artifact.png`. CLEAN removes owned
+convenience files and canonical Stages, not source files. A publication
+collision with another applicable Realization's PNG/preview is rejected.
+
+
+## Printable Needlepoint palette key (11.5)
+
+```sh
+artifact build --realization needlepoint_default --product palette
+```
+
+From a Library root add the Artifact ID in the ordinary way. The output
+`needlepoint_default-palette.pdf` is a printable US Letter palette key,
+with RGB swatches, canonical indices, counts and share of occupied
+stitches. Catalog mode includes thread brand/version, code and name.
+The canonical Product is `70-palette/palette.pdf` below the NEEDLEPOINT
+Realization. It depends only on Grid, not on PNG, OXS, preview or quality.
+It is a color/count key, not a symbol chart, calibrated color proof,
+or thread length estimate. CLEAN removes this owned convenience file.
+
 ## XS — native xTool Studio project assembly
 
 Explicitly assemble selected current canonical SVG Products, one named canvas
@@ -1914,45 +1957,3 @@ artifact xs --device m2 --output coasters.xs \
   compatibility for every possible SVG or Studio version. XTS may normalize
   layer colors or path bounds during import; verify actual geometry and
   processing assignments before manufacturing.
-
-
-### Needlepoint chart interchange and sharing (11.4)
-
-```sh
-artifact build --realization needlepoint_default --product oxs
-artifact build --realization needlepoint_default --product preview
-artifact build --realization needlepoint_default --product png
-```
-
-The OXS and preview exporters each consume the canonical Grid independently;
-no sibling exporter or quality report is a prerequisite. The Artifact-root
-`needlepoint_default.oxs` is a basic full-stitch XML chart (cloth index zero,
-occupied indices one and higher; zero-based top-left cells). Thread identity
-is retained when an authorized palette is configured. Unrestricted RGB uses
-RGB identifiers. Empty cells are omitted, including when display cloth
-is white. Open in a compatible editor and verify orientation, mesh and
-counts; independent editor verification is required before relying on it.
-
-`needlepoint_default-preview.png` is exactly eight times the Grid width and
-height in pixels, preserving each cell's RGBA value in an 8 × 8 block.
-Use it for sharing, never as the exact manufacturing PNG. The canonical files
-are `40-oxs/artifact.oxs` and `50-preview/preview.png` in the NEEDLEPOINT
-Realization, separate from `30-png/artifact.png`. CLEAN removes owned
-convenience files and canonical Stages, not source files. A publication
-collision with another applicable Realization's PNG/preview is rejected.
-
-
-### Printable Needlepoint palette key (11.5)
-
-```sh
-artifact build --realization needlepoint_default --product palette
-```
-
-From a Library root add the Artifact ID in the ordinary way. The output
-`needlepoint_default-palette.pdf` is a printable US Letter palette key,
-with RGB swatches, canonical indices, counts and share of occupied
-stitches. Catalog mode includes thread brand/version, code and name.
-The canonical Product is `70-palette/palette.pdf` below the NEEDLEPOINT
-Realization. It depends only on Grid, not on PNG, OXS, preview or quality.
-It is a color/count key, not a symbol chart, calibrated color proof,
-or thread length estimate. CLEAN removes this owned convenience file.

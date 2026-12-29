@@ -9,7 +9,7 @@ lowkeylabs and distributed under the Apache License, Version 2.0.
 
 The project is under active development. Development setup,
 testing, formatting, and other project conventions are documented
-in the repository README and `pyproject.toml`.
+in [README.md](README.md), [SETUP.md](SETUP.md), and `pyproject.toml`.
 
 `ARCHITECTURE.md` defines the system architecture, and each model's
 `DEFINITION.md` defines the behavior owned by that model. Changes should

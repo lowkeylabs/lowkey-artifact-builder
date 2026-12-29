@@ -15,7 +15,7 @@ When implementation details conflict with this document, do not assume the imple
 Each:
 
 ```text
-model/models/<model>/DEFINITION.md
+src/lowkey_artifact_builder/model/models/<model>/DEFINITION.md
 ```
 
 defines the normative semantics, requirements, and invariants specific to that model.
@@ -1930,7 +1930,7 @@ Implementation work should begin by comparing the current repository against:
 
 ```text
 ARCHITECTURE.md
-model/models/<model>/DEFINITION.md
+src/lowkey_artifact_builder/model/models/<model>/DEFINITION.md
 ```
 
 Differences between permanent specifications and implementation should be captured in a temporary `CHANGEPLAN.md` as small, independently testable changes.

@@ -30,7 +30,7 @@ Phases 1–6 established independently buildable ARTWORK and SHAPE SVG and appli
 
 Realizations are independently configured applications of Model-scoped Variants. Reuse current registered Products through logical dependency references; the planner owns producer selection and minimal execution. Illustrative Realization names are not declarations of catalog Variants.
 
-Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native multi-canvas XS assembly is implemented and operator-accepted for representative vector, raster and decorated/perimeter SHAPE Products. `artifact xs` consumes selected current canonical SVG Products at the application boundary, not within Model execution. External applications and operators own equipment, materials, operation assignment and calibration. Phase 10.5 adds explicitly selected hybrid ARTWORK (one embedded PNG with native filled paths) and registered shared placement into SHAPE SVG/XS. The operator authorized its closeout after inspecting the sunset coaster. Consolidated Phase 10.6 is implemented and operator-accepted: occupied-envelope fitting, explicit clipping boundaries and planar precedence for vector, raster and hybrid content preserve the nominal blank and supported XS editability. Phase 12 — SHAPE rectangular name-tag composition is implemented and development is closed: preferred-name resolution, protected upper-name geometry, bounded automatic and explicit lower-band logo/contact/QR layouts, and shared contact data across independent rectangular SVG/XS Products. Preserve the business-card contract and the existing ARTWORK, SHAPE and application-level XS ownership boundaries. Phase 11 — NEEDLEPOINT retains outstanding detailed Product and interoperability verification; Phase 13.1 — configurable SHAPE contact composition is the newly scheduled development slice.
+Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native multi-canvas XS assembly is implemented and operator-accepted for representative vector, raster and decorated/perimeter SHAPE Products. `artifact xs` consumes selected current canonical SVG Products at the application boundary, not within Model execution. External applications and operators own equipment, materials, operation assignment and calibration. Phase 10.5 adds explicitly selected hybrid ARTWORK (one embedded PNG with native filled paths) and registered shared placement into SHAPE SVG/XS. The operator authorized its closeout after inspecting the sunset coaster. Consolidated Phase 10.6 is implemented and operator-accepted: occupied-envelope fitting, explicit clipping boundaries and planar precedence for vector, raster and hybrid content preserve the nominal blank and supported XS editability. Phase 12 — SHAPE rectangular name-tag composition is implemented and development is closed: preferred-name resolution, protected upper-name geometry, bounded automatic and explicit lower-band logo/contact/QR layouts, and shared contact data across independent rectangular SVG/XS Products. Preserve the business-card contract and the existing ARTWORK, SHAPE and application-level XS ownership boundaries. Phase 11 — NEEDLEPOINT retains outstanding detailed Product and interoperability verification; Phase 13 — configurable SHAPE contact presentation, exact physical Artwork sizing, and independent contact alignment is implemented and development is closed; remaining physical acceptance checks are recorded below.
 
 Keep broader SHAPE Z-raise, optional Base and physical component partitioning work in FUTURE. Preserve existing residual Base behavior and omission of empty residual Base components. Do not introduce physical extrusion merely to support planar SVG features.
 
@@ -54,7 +54,9 @@ semantics merely to support planar SVG features.
 
 | Order | Slice | Primary result |
 | --- | --- | --- |
-| Active (RED) | 13.1 — Configurable SHAPE Contact Composition | Ordered styled contact fields and matched occupied Artwork/contact height |
+| Closed development | 13.1 — Configurable SHAPE contact composition | Ordered styled contact fields and matched occupied Artwork/contact height |
+| Closed development | 13.2 — Physical Artwork sizing and alignment | Exact dimensions and rectangular anchors |
+| Closed development | 13.3 — Independent contact block alignment | Independent occupied contact-column anchors |
 | Closed | 11.1 — Technical study and normative definition | Source and license review; baseline contracts |
 | Closed development | 11.2 — Registered stitch grid and exact PNG | Independently buildable NEEDLEPOINT Realization; remaining acceptance checks retained |
 | Closed | 11.3a — Quality metrics and benchmark fixtures | Reproducible baseline and diagnostic comparison |
@@ -65,8 +67,9 @@ semantics merely to support planar SVG features.
 | Closed development | 11.4 — OXS, sharing preview and acceptance | Independent exports and operator-reported HC Align import; remaining checks retained |
 | Closed development | 11.5 — Printable palette PDF | Grid-derived RGB/thread key and stitch counts; detailed print verification retained |
 
-**Dependency policy:** Phase 11 development is implemented; only its
-outstanding acceptance remains active. The earlier fitting and precedence
+**Dependency policy:** Phase 11 and Phase 13 development are implemented;
+outstanding acceptance and prior verification checks remain active. No new
+implementation slice is scheduled. The earlier fitting and precedence
 phases (formerly numbered 12 and 13) were consolidated into completed
 Phase 10.6, distinct from the now-closed rectangular name-tag Phase 12.
 Phase 11 is an independent consumer of registered ARTWORK and does not depend on SHAPE or XS. The former
@@ -80,166 +83,60 @@ contracts.
 
 ## Phase 13 — Configurable SHAPE Contact Composition
 
-**Status:** Phase 13.1 RED observed against HEAD
-`3f3898c540a4ba4702dfd8e870c6a77b35f3d020`: 43 collected, 42 failed on the
-unimplemented presentation contract, one legacy grouping test passed.
-The SHAPE-only GREEN implementation is prepared for operator verification;
-no complete local GREEN or manufacturing acceptance is claimed.
-The operator reported a Pyright invariant-dictionary error in the
-Phase 13.1 fingerprint test; the Phase 13.2 delivery fixes the test
-by explicitly typing its heterogeneous cases.
+**Status:** Development closed. All three slices are present at HEAD.
+The operator reported GREEN tests following the final contact alignment
+slice and committed the implementation. The normative behavior is in
+SHAPE DEFINITION.md; examples are in the CLI README. This closeout records
+reported evidence, not new test executions.
 
-### Slice 13.1 — Ordered styled contact and matched Artwork height
+| Slice | Implemented capability |
+| --- | --- |
+| 13.1 | `shape_field_order`, `shape_field_styles` and `shape_field_artwork_fit`: visible ordering, relative per-field typography and matched occupied height |
+| 13.2 | `shape_artwork_width`, `shape_artwork_height`, `shape_artwork_horizontal_align`, `shape_artwork_vertical_align`: one exact physical dimension, preserved proportions and rectangular anchors |
+| 13.3 | `shape_field_horizontal_align`, `shape_field_vertical_align`: independent occupied contact-column alignment in its available rectangle |
 
-The formal contact/vCard remains authoritative. The motivating name tag
-requires a prominent preferred name above the maker's mark and six ordered
-contact lines, with the full name and organization equally bold and the
-Artwork/contact occupied top and bottom edges aligned. Reuse the same
-presentation policy for rectangular business cards.
+All are Compose-only presentation controls. Preserve formal contact/vCard
+data, existing default presentation, stock geometry, registration, QR
+clearance, and independent SVG selectability. Matched-height mode uses
+Artwork anchors for the pair, default contact anchors and zero Artwork
+offsets. Independent mode permits different Artwork and contact heights.
+The preferred-name band remains protected. Consult the normative
+constraints rather than silently scaling an infeasible exact dimension.
 
-The normative contract is in SHAPE DEFINITION.md. Introduce Compose
-parameters `shape_field_order`, `shape_field_styles`, and
-`shape_field_artwork_fit`; default settings retain existing behavior.
-Implement granular ordered groups only when presentation is explicitly
-configured. Joint fitting uses actual measured glyph and occupied Artwork
-bounds rather than nominal SVG dimensions or fixed horizontal allocations.
-Preserve QR quiet zone and size, optional CUT, source bytes and independent
-selectability. Both contact layouts get ordering and typography. Matched
-fit is supported for automatic name-tag pairs with optional QR and
-ordinary rectangular contact pairs without QR. Explicitly reject infeasible
-or conflicting placement and minimum-em requirements; keep manual paired
-QR, arbitrary templates and extra media out of scope.
+### Reported verification and implementation record
 
-RED files:
+- 13.1 RED: 43 collected, 42 failed on the unimplemented presentation
+  contract and one legacy grouping test passed, against
+  `3f3898c540a4ba4702dfd8e870c6a77b35f3d020`.
+- The 13.2 delivery corrected the 13.1 Pyright test typing error and a
+  source-less configuration resolver failure. After the resolver
+  correction, the operator reported **3,320 non-slow tests, Pyright and
+  Ruff GREEN**; exact physical sizing and alignment are present at
+  `0629463e6c400abed51ece6c7a37bf167b30d113`.
+- Operator-provided name-tag and business-card SVG previews demonstrated
+  the contact ordering and Artwork placement and motivated independent
+  vertical centering. These previews predate final 13.3 verification.
+- 13.3: the operator reported **all tests pass GREEN**. Independent contact
+  block alignment is committed at
+  `4f2f7d4cd851c2ea8516e07fc1d049bee8fc9943`.
+  The final test count, separate slow-test breakdown and fresh Ruff/Pyright
+  results were not separately reported. No separate RED observation is
+  recorded for 13.2 or 13.3 beyond the reported resolver failure.
 
-- `tests/model/shape/test_contact_presentation.py`: parameter discovery,
-  validation, vCard independence and fingerprint behavior.
-- `tests/acceptance/test_contact_presentation.py`: actual SVG order,
-  typography, legacy compatibility, matched registered bounds and
-  supported vector/raster/hybrid and independent XS evidence.
+### Outstanding physical and interoperability acceptance
 
-Expected RED: public configuration or Compose rejects/ignores the three
-unimplemented parameters, or fails the specified geometry/presentation
-assertions. Existing baseline behavior must remain GREEN. A missing
-dependency, fixture/typing defect or collection error is not meaningful RED.
-After the operator reports the actual failures, implement the smallest
-coordinated SHAPE-only GREEN change. No engine, source interpretation,
-native XS writer or physical extrusion changes are anticipated.
+These checks do not imply a further implementation slice. Record the
+actual tested revision and correct only demonstrated defects.
 
-Local verification:
-
-```sh
-uv run pytest tests/model/shape/test_contact_presentation.py tests/acceptance/test_contact_presentation.py
-uv run pytest -m "not slow"
-uv run pytest
-uv run ruff check
-uv run pyright
-```
-
-- [x] Reload HEAD and establish the normative specification.
-- [x] Construct RED behavioral tests; no production source edits.
-- [x] Observe RED locally and classify failures (42 failed, one passed).
-- [x] Prepare whole-file GREEN delivery; update the existing Compose inventory
-  and isolate the padded-page byte-preservation acceptance fixture from the
-  established transparent-only viewport crop.
-- [ ] Verify focused tests, regression suites, Ruff and Pyright.
-- [ ] Open the nominal 86.36 × 53.34 mm maker's-mark name tag and matched
-  business-card front in xTool Studio; check full name/company typography,
-  fit, independent field/Artwork/CUT selection and save/reopen. Test QR on
-  stock where applicable; verify actual dimensions, legibility and no
-  unintentional cutting on pre-cut aluminum.
-- [ ] Record operator acceptance and close Phase 13.1.
-
-### Slice 13.2 — Physical Artwork sizing and alignment
-
-Operator-approved follow-on to 13.1. Introduce four Compose-only SHAPE
-parameters: `shape_artwork_width`, `shape_artwork_height`,
-`shape_artwork_horizontal_align` and `shape_artwork_vertical_align`.
-See SHAPE DEFINITION.md for normative rules. One exact physical dimension
-may be specified in millimeters with unit relative scale. Reuse the
-selected registered or occupied fitting bounds, preserve proportions,
-and retain existing boundary policies. Rectangular anchors position the
-Artwork (or matched-height Artwork/contact pair), followed by existing
-physical offsets in independent mode. Exact sizing applies to all
-geometry; edge alignment is rectangular only. An exact matched target
-must fit both the geometry and the text em constraints. Do not change
-Shape Structure, upstream Artwork Products, XS writer or physical blank.
-
-RED behavioral tests (apply before the production replacement files if
-observing RED separately):
-
-- `tests/model/shape/test_artwork_placement.py`: discovery, validation,
-  exact dimension/scale conflicts, geometry constraints, Compose fingerprints.
-- `tests/acceptance/test_artwork_placement.py`: physical dimensions for
-  vector/raster/hybrid and circle/rectangle, offsets, occupied padding,
-  matched-height and lower-band anchors, containment and explicit clipping.
-
-The combined RED/GREEN whole-file delivery also includes the Phase 13.1
-Pyright test correction and updated exact Compose parameter inventory.
-
-- [x] Agree scope and normative documentation.
-- [x] Construct behavioral RED tests and coordinated GREEN source.
-- [ ] Observe RED locally against the pre-13.2 source.
-- [ ] Verify focused and full pytest, Pyright and Ruff locally.
-- [ ] Verify actual SVG/xTool dimensions, placement and independent selection.
-- [ ] Record acceptance and close 13.2.
-
-```sh
-uv run pytest tests/model/shape/test_artwork_placement.py tests/acceptance/test_artwork_placement.py
-uv run pytest tests/model/shape/test_contact_presentation.py tests/acceptance/test_contact_presentation.py
-uv run pytest -m "not slow"
-uv run pytest
-uv run ruff check
-uv run pyright
-```
-
-### Slice 13.3 — Independent contact block alignment
-
-The operator reported 3,320 non-slow tests, Pyright and Ruff GREEN after
-the 13.2 resolver fix. Subsequent SVG previews confirmed the intended
-name-tag matched layout and motivated independent vertical centering on
-the card front. This does not close unreported slow or manufacturing checks.
-
-Introduce Compose-only `shape_field_horizontal_align` (left/center/right)
-and `shape_field_vertical_align` (top/middle/bottom). Defaults left/top
-retain the prior occupied contact placement. Reuse the existing maximal
-free rectangle, glyph measurement and common scale; align the occupied
-contact column within it after margins and obstacle gaps. Internal line
-alignment remains left. Lower name-tag contact uses its existing slot;
-the preferred-name band remains centered and protected. Matched-height
-uses Artwork anchors for the pair and rejects nondefault contact anchors.
-No change to formal contact/vCard, QR construction, ARTWORK, Structure, XS
-or stock geometry. See SHAPE DEFINITION.md.
-
-RED behavioral files (apply these two before production replacements to
-observe RED separately):
-
-- `tests/model/shape/test_contact_alignment.py`: enum discovery, validation,
-  matched conflict, QR/data invariance, Compose fingerprints and all nine
-  combinations of horizontal/vertical occupied anchors with synthetic
-  measured glyphs and obstacle clearance.
-- `tests/acceptance/test_contact_alignment.py`: physical SVG vertical
-  centering of independently sized Artwork/contact and lower name-tag
-  alignment without changes to name, Artwork, typography or CUT.
-
-GREEN whole-file delivery includes updated documentation and exact Compose
-parameter inventory. Built against the delivered Phase 13.2 source plus
-the resolver correction.
-
-- [x] Agree scope and define contact-anchor behavior.
-- [x] Construct RED tests and coordinated GREEN source.
-- [ ] Observe RED locally against the pre-13.3 source.
-- [ ] Verify focused tests, regression suites, Pyright and Ruff.
-- [ ] Inspect card front and independent name-tag SVG/XS on actual stock.
-- [ ] Record operator acceptance and close 13.3.
-
-```sh
-uv run pytest tests/model/shape/test_contact_alignment.py tests/acceptance/test_contact_alignment.py
-uv run pytest -m "not slow"
-uv run pytest
-uv run pyright
-uv run ruff check
-```
+- [ ] Inspect the final independently centered card front and matched-height
+  name tag in xTool Studio; confirm ordered fields, full-name and organization
+  typography, occupied alignment, logo dimensions and actual margins/gap.
+- [ ] Confirm the nominal 86.36 × 53.34 mm stock geometry, independent
+  Artwork/contact/CUT selection and SVG/XS open/save/reopen behavior.
+- [ ] Verify legibility and any enabled QR on the actual stock; disable or
+  delete the optional CUT contour before engraving pre-cut blanks.
+- [ ] Record stock-specific manufacturing acceptance and any final
+  verification results not previously reported.
 
 ---
 
@@ -580,7 +477,7 @@ These are not additional active phases. Revisit them only when a real manufactur
 - Advanced XS processing-profile assignment, machine automation, additional native payloads, and unsupported SVG representations (including arbitrary masks/clips, gradients, text and arbitrary effects) remain deferred. The implemented bounded canonical planar clipping and placement support does not authorize arbitrary SVG effects; preserve explicit rejection of other unsupported representations.
 - Hierarchical neutral single-workspace SVG project assembly (former conditional Phase 14) remains in FUTURE; revisit only for a distinct demonstrated need.
 - Physical needlepoint canvas scanning, mesh registration, image warping and calibrated direct printing (see FUTURE.md); fractional stitches and additional chart formats beyond the initial Phase 11 contract.
-- Additional commercial blank Variants, reusable closed custom outlines and attachment exclusions, richer contact layouts beyond Phase 13.1, independent logo/photo instances and expanded decoration catalogs (see FUTURE.md).
+- Additional commercial blank Variants, reusable closed custom outlines and attachment exclusions, richer contact layouts beyond Phase 13.3, independent logo/photo instances and expanded decoration catalogs (see FUTURE.md).
 - Ring and curved-surface manufacturing; additional 3D formats or crystal-specific geometry unless a demonstrated requirement justifies them.
 - A generalized component-instance framework or new BANNER Model.
 - Multiple embedded raster images, external image links, or arbitrary mixed SVG rendering beyond the bounded hybrid ARTWORK source interpretation contract.
@@ -607,6 +504,9 @@ For each coherent capability, including consolidated related slices:
 - [ ] Commit only the verified, scoped change.
 
 ## Remaining Independent Action — Complete Phase 11 outstanding verification
+
+Phase 13 development is also closed; its separate physical acceptance items
+are recorded in the Phase 13 closeout above.
 
 Development of the initial NEEDLEPOINT scope is accepted. No additional
 production change is proposed without a demonstrated defect or a new

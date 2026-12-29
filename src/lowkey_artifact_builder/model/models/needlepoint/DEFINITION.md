@@ -2,19 +2,19 @@
 
 ## Status and scope
 
-Normative contract for CHANGEPLAN Phase 11. Initial specification from 11.1;
-11.2 implemented at `064e46d02e2faa1bcbddd3568ed7742025c978e8`. This
-revision defines the expanded 11.3 quality boundaries and preserves the
-implemented baseline. Quality diagnostics and optional edge-preserving sampling were operator-verified in 11.3a/b. Local thread mapping was operator-verified in 11.3c. Optional spatial refinement is delivered in 11.3d for verification.
-Local thread matching, spatial refinement and profiles are implemented;
-11.3e accepted by the operator. OXS and preview are delivered in 11.4
-for local verification, not yet independent editor acceptance. Resolve
-candidate policy and Product contracts before corresponding RED.
+Normative contract for Phase 11. The initial registered grid and exact PNG
+were implemented in 11.2; diagnostics, edge-preserving sampling, optional
+thread mapping, spatial refinement and processing profiles followed in
+11.3. The OXS and sharing preview exporters (11.4) and printable palette
+PDF (11.5) are implemented. Development is accepted; the operator reported
+successful HC Align import and correct palette PDF generation. Detailed
+interoperability, quality and print verification remain in CHANGEPLAN.
+Preserve the implemented baseline and optional processing boundaries.
 
 NEEDLEPOINT converts one registered ARTWORK page into a physically
 dimensioned, color-limited rectangular lattice of full-stitch locations.
-The lattice is authoritative; exact PNG, OXS and sharing preview are
-independent Products of the same grid. An unstitched cell is not a white
+The lattice is authoritative; exact PNG, OXS, sharing preview and printable
+palette PDF are independent Products of the same grid. An unstitched cell is not a white
 stitch. Stitchability and recognizable feature retention are quality
 attributes alongside perceptual color fidelity. This is a design for
 counted-stitch work, not a simulation of thread or a registered print
@@ -571,11 +571,9 @@ component counts, and color error before preferring any profile.
 
 ## Stages and Products
 
-Stage names and dependencies below are the implemented baseline and
-planned export boundaries, not an instruction that the engine must execute
-all of them for every request. 11.3 may add or refine declared dependencies
-at demonstrated reuse boundaries; preserve canonical Grid identity and
-export dependency semantics.
+Stage names and dependencies below are the implemented boundaries,
+not an instruction that the engine must execute all of them for every
+request. Preserve canonical Grid identity and export dependency semantics.
 
 | ID | Stage | Dependencies / direct configuration | Products |
 | --- | --- | --- | --- |
@@ -595,7 +593,7 @@ artifact build --realization needlepoint_default --product oxs
 artifact build --realization needlepoint_default --product preview
 artifact build --realization needlepoint_default --product palette
 ```
-PNG is available after 11.2, quality diagnostics after 11.3a; 11.4 adds OXS and preview. Maintain
+All five explicit selections are implemented. Maintain
 the existing SVG default and existing SVG/3MF semantics; requesting an
 unavailable format gives a concise selection error. Do not make OXS or
 preview mandatory for a PNG request. Generalize supported explicit
@@ -715,8 +713,9 @@ and exact PNG, recording application/version and limitations.
 Physical fidelity to a scanned canvas, camera/scanner registration,
 actual mesh intersection detection, compensation/warping, direct inkjet
 calibration, thread consumption, half/tent-specific pattern metadata,
-symbol charts/PDF, CSV schedules and additional chart formats are outside
-Phase 11. Optional evidence-led confetti reduction is active 11.3d scope;
+symbol charts (distinct from the implemented palette PDF), CSV schedules
+and additional chart formats are outside Phase 11. Optional evidence-led
+confetti reduction is implemented within 11.3d scope;
 mandatory or unconditional cleanup is not. An
 interchange full stitch denotes a logical cell, not a required physical
 cross-stitch technique. Preserve the grid as an input to future
