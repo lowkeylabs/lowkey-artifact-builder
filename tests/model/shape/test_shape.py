@@ -343,6 +343,8 @@ def test_shape_compose_consumes_structural_partition_parameters() -> None:
         "shape_field_order",
         "shape_field_styles",
         "shape_field_artwork_fit",
+        "shape_field_horizontal_align",
+        "shape_field_vertical_align",
         "shape_name_tag_name_fraction",
         "shape_name_tag_max_glyph_height",
         "shape_name_tag_min_glyph_height",

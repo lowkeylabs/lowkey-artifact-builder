@@ -75,6 +75,12 @@ MODEL = ModelSpec(
             "Example: shape_field_styles = { organization = { size_scale = 1.3, "
             'weight = "bold" } }',
         ),
+        "shape_field_horizontal_align": (
+            "Independent contact block: left, center, right; default left.",
+        ),
+        "shape_field_vertical_align": (
+            "Independent contact block: top, middle, bottom; default top.",
+        ),
         "shape_field_artwork_fit": (
             "independent or matched-height; matched height requires Artwork and visible contact.",
         ),
@@ -248,6 +254,8 @@ MODEL = ModelSpec(
                 "shape_field_order",
                 "shape_field_styles",
                 "shape_field_artwork_fit",
+                "shape_field_horizontal_align",
+                "shape_field_vertical_align",
                 "shape_name_tag_name_fraction",
                 "shape_name_tag_max_glyph_height",
                 "shape_name_tag_min_glyph_height",

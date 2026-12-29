@@ -234,13 +234,14 @@ CHANGEPLAN. Do not duplicate that scoped development here. Phase 13.1
 in CHANGEPLAN now covers ordered contact fields, relative per-field
 typography and matched-height Artwork/contact composition. Phase 13.2
 in CHANGEPLAN covers exact physical Artwork sizing and rectangular anchors
-for ordinary and matched placement. Optional dividers and broader layout
+for ordinary and matched placement. Phase 13.3 covers independent contact
+block horizontal and vertical anchors. Optional dividers and broader layout
 capabilities remain future work.
 
 Independent logo/photo media instances, arbitrary multi-column templates,
 independent field fonts/colors/positions, manually positioned matched QR
 and additional motif sources or finer placement controls remain possible
-extensions beyond Phase 13.2. Existing vCard intake,
+extensions beyond Phase 13.3. Existing vCard intake,
 contact fields, QR modes, ordinary single Artwork placement and one local
 SVG source reused through named decoration instances are implemented.
 Introduce extensions only for demonstrated use cases; preserve authored

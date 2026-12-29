@@ -669,6 +669,12 @@ shape_field_styles = {}
 # independent | matched-height. Match occupied Artwork and contact heights.
 shape_field_artwork_fit = "independent"
 
+# Independent contact column anchors within its selected free rectangle.
+# Horizontal: left | center | right. Vertical: top | middle | bottom.
+# Matched-height uses the Artwork anchors for the entire pair instead.
+shape_field_horizontal_align = "left"
+shape_field_vertical_align = "top"
+
 # none | contact | name_tag. Contact uses an outline-only column in the safe interior.
 shape_field_layout = "none"
 shape_field_font_family = "DejaVu Sans"

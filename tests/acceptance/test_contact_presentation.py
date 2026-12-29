@@ -499,9 +499,7 @@ def test_matched_square_logo_uses_largest_feasible_common_height(tmp_path: Path)
         "shape_height": 150.0,
         "shape_field_artwork_fit": "independent",
     }
-    write_artifact_config(
-        ARTIFACT, {"realizations": {"card": text_config}}, project_root=nominal
-    )
+    write_artifact_config(ARTIFACT, {"realizations": {"card": text_config}}, project_root=nominal)
     nominal_path, nominal_root = _root_product(nominal, "card")
     nominal_boxes = query_all(nominal_path)
     nominal_text = _bounds_union([nominal_boxes[key] for key in _contact_ids(nominal_root)])
@@ -522,9 +520,7 @@ def test_matched_square_logo_uses_largest_feasible_common_height(tmp_path: Path)
     usable_width = 86.36 - 2 * inset
     usable_height = 53.34 - 2 * inset
     text_ratio = nominal_text["width"] / nominal_text["height"]
-    expected = min(
-        nominal_text["height"], usable_height, (usable_width - 1.5) / (1 + text_ratio)
-    )
+    expected = min(nominal_text["height"], usable_height, (usable_width - 1.5) / (1 + text_ratio))
     assert logo["width"] == pytest.approx(logo["height"], abs=TOL)
     assert logo["height"] == pytest.approx(expected, abs=TOL)
     pair_right = text["x"] + text["width"]

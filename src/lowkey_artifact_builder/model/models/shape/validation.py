@@ -794,10 +794,21 @@ def _validate_contact_configuration(resolver: ConfigurationResolver) -> None:
         presentation_settings(resolver)
         if layout == "name_tag":
             preferred_name(fields)
+        horizontal = resolver("shape_field_horizontal_align")
+        vertical = resolver("shape_field_vertical_align")
+        if not isinstance(horizontal, str) or horizontal not in ("left", "center", "right"):
+            raise ValueError("shape_field_horizontal_align must be left, center, or right.")
+        if not isinstance(vertical, str) or vertical not in ("top", "middle", "bottom"):
+            raise ValueError("shape_field_vertical_align must be top, middle, or bottom.")
         fit = resolver("shape_field_artwork_fit")
         if fit not in ("independent", "matched-height"):
             raise ValueError("shape_field_artwork_fit must be independent or matched-height.")
         if fit == "matched-height":
+            if horizontal != "left" or vertical != "top":
+                raise ValueError(
+                    "matched-height requires default shape_field_horizontal_align and "
+                    "shape_field_vertical_align; use Artwork anchors for the pair."
+                )
             if resolver("shape_geometry") != "rectangle" or layout not in ("contact", "name_tag"):
                 raise ValueError("matched-height requires rectangular visible contact layout.")
             if resolver("shape_artwork_boundary_policy") != "reject":
@@ -1169,6 +1180,8 @@ VALIDATORS = (
             "shape_field_order",
             "shape_field_styles",
             "shape_field_artwork_fit",
+            "shape_field_horizontal_align",
+            "shape_field_vertical_align",
             "shape_name_tag_name_fraction",
             "shape_name_tag_max_glyph_height",
             "shape_name_tag_min_glyph_height",

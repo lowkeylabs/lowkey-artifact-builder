@@ -930,9 +930,18 @@ def execute(
 
     field_layout: RegisteredFieldLayout | None = None
     if has_contact:
+        if (
+            layout == "name_tag"
+            and name_tag_regions is not None
+            and name_tag_regions.contact is None
+        ):
+            blocks = {}
+        field_horizontal_align = "left"
+        field_vertical_align = "top"
+        if blocks and not matched:
+            field_horizontal_align = str(context.resolver("shape_field_horizontal_align"))
+            field_vertical_align = str(context.resolver("shape_field_vertical_align"))
         if layout == "name_tag":
-            if name_tag_regions is not None and name_tag_regions.contact is None:
-                blocks = {}
             safe = _safe_rectangle_bounds(registered_interior_region(composition_output))
             field_layout = compose_name_tag_fields(
                 manifest_output.parent,
@@ -954,6 +963,8 @@ def execute(
                 contact_region=name_tag_regions.contact if name_tag_regions is not None else None,
                 styles=styles,
                 measurement=measured_contact,
+                horizontal_align=field_horizontal_align,
+                vertical_align=field_vertical_align,
             )
         elif blocks:
             safe = _safe_rectangle_bounds(registered_interior_region(composition_output))
@@ -975,6 +986,8 @@ def execute(
                 gap=float(context.resolver("shape_field_gap")),
                 styles=styles,
                 measurement=measured_contact,
+                horizontal_align=field_horizontal_align,
+                vertical_align=field_vertical_align,
             )
 
     if artwork_clip_region is not None:

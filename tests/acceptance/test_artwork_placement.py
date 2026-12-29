@@ -58,8 +58,12 @@ def _configuration(
     ],
 )
 def test_exact_dimensions_and_anchor(
-    tmp_path: Path, representation: str, horizontal: str, vertical: str,
-    dimension: str, value: float,
+    tmp_path: Path,
+    representation: str,
+    horizontal: str,
+    vertical: str,
+    dimension: str,
+    value: float,
 ) -> None:
     source, png = _logo_source(tmp_path, representation)
     config = _configuration(
@@ -79,10 +83,14 @@ def test_exact_dimensions_and_anchor(
     assert logo["width"] == pytest.approx(20.0, abs=TOL)
     assert logo["height"] == pytest.approx(10.0, abs=TOL)
     expected_x = {
-        "left": INSET, "center": (WIDTH - 20) / 2, "right": WIDTH - INSET - 20,
+        "left": INSET,
+        "center": (WIDTH - 20) / 2,
+        "right": WIDTH - INSET - 20,
     }
     expected_y = {
-        "top": INSET, "middle": (HEIGHT - 10) / 2, "bottom": HEIGHT - INSET - 10,
+        "top": INSET,
+        "middle": (HEIGHT - 10) / 2,
+        "bottom": HEIGHT - INSET - 10,
     }
     assert logo["x"] == pytest.approx(expected_x[horizontal], abs=TOL)
     assert logo["y"] == pytest.approx(expected_y[vertical], abs=TOL)
@@ -138,9 +146,7 @@ def test_exact_occupied_size_excludes_padding(tmp_path: Path, representation: st
 @pytest.mark.parametrize("representation", ["vector", "raster", "hybrid"])
 def test_exact_dimensions_on_circular_stock(tmp_path: Path, representation: str) -> None:
     source, _ = _logo_source(tmp_path, representation)
-    config = _configuration(
-        representation, {"variant": "shape.coin", "shape_artwork_width": 20.0}
-    )
+    config = _configuration(representation, {"variant": "shape.coin", "shape_artwork_width": 20.0})
     configure(tmp_path, source, dict(config))
     product, root = _root_product(tmp_path, "card")
     logo = query_all(product)["artwork"]
@@ -190,8 +196,7 @@ def test_infeasible_exact_dimension_is_rejected(
 ) -> None:
     source, _ = _logo_source(tmp_path, "vector")
     config = (
-        _pair_config("vector", "shape.business_card")
-        if matched else _configuration("vector", {})
+        _pair_config("vector", "shape.business_card") if matched else _configuration("vector", {})
     )
     config["card"]["shape_artwork_height"] = 100.0
     configure(tmp_path, source, dict(config))

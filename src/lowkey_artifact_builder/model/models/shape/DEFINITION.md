@@ -476,6 +476,24 @@ An omitted display field may still be present in a vCard. Layout `none`
 continues to hide visible contact text; styles and order are not a new
 contact data source.
 
+**Independent contact alignment (Phase 13.3).**
+`shape_field_horizontal_align` accepts `left` (default), `center`, and
+`right`; `shape_field_vertical_align` accepts `top` (default), `middle`,
+and `bottom`. These anchors position the measured occupied contact
+column as a whole within the free rectangle selected by the established
+obstacle-aware fitter, after margin/gap clearance and uniform glyph fitting.
+They neither change the selected free rectangle or uniform scale nor
+center/right-align individual lines: each line remains internally
+left-aligned. For a name tag they affect only the lower contact allocation,
+not the protected, centered preferred name. Where no visible contact
+participates, valid anchors have no geometric effect. They participate
+in Compose fingerprints only and do not modify formal contact data or QR.
+Invalid enum values are rejected. Matched-height mode requires the default
+contact anchors (left/top); set the existing Artwork anchors to position
+the combined matched pair instead. Nondefault independent contact anchors
+in matched-height mode are rejected explicitly to avoid conflicting
+placement instructions.
+
 **Matched-height Artwork/contact fit.** `shape_field_artwork_fit` defaults
 to `independent`, preserving the respective existing placement policies,
 including the one-third/two-thirds automatic name-tag allocation. Its

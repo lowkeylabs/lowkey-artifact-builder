@@ -193,6 +193,54 @@ uv run ruff check
 uv run pyright
 ```
 
+### Slice 13.3 — Independent contact block alignment
+
+The operator reported 3,320 non-slow tests, Pyright and Ruff GREEN after
+the 13.2 resolver fix. Subsequent SVG previews confirmed the intended
+name-tag matched layout and motivated independent vertical centering on
+the card front. This does not close unreported slow or manufacturing checks.
+
+Introduce Compose-only `shape_field_horizontal_align` (left/center/right)
+and `shape_field_vertical_align` (top/middle/bottom). Defaults left/top
+retain the prior occupied contact placement. Reuse the existing maximal
+free rectangle, glyph measurement and common scale; align the occupied
+contact column within it after margins and obstacle gaps. Internal line
+alignment remains left. Lower name-tag contact uses its existing slot;
+the preferred-name band remains centered and protected. Matched-height
+uses Artwork anchors for the pair and rejects nondefault contact anchors.
+No change to formal contact/vCard, QR construction, ARTWORK, Structure, XS
+or stock geometry. See SHAPE DEFINITION.md.
+
+RED behavioral files (apply these two before production replacements to
+observe RED separately):
+
+- `tests/model/shape/test_contact_alignment.py`: enum discovery, validation,
+  matched conflict, QR/data invariance, Compose fingerprints and all nine
+  combinations of horizontal/vertical occupied anchors with synthetic
+  measured glyphs and obstacle clearance.
+- `tests/acceptance/test_contact_alignment.py`: physical SVG vertical
+  centering of independently sized Artwork/contact and lower name-tag
+  alignment without changes to name, Artwork, typography or CUT.
+
+GREEN whole-file delivery includes updated documentation and exact Compose
+parameter inventory. Built against the delivered Phase 13.2 source plus
+the resolver correction.
+
+- [x] Agree scope and define contact-anchor behavior.
+- [x] Construct RED tests and coordinated GREEN source.
+- [ ] Observe RED locally against the pre-13.3 source.
+- [ ] Verify focused tests, regression suites, Pyright and Ruff.
+- [ ] Inspect card front and independent name-tag SVG/XS on actual stock.
+- [ ] Record operator acceptance and close 13.3.
+
+```sh
+uv run pytest tests/model/shape/test_contact_alignment.py tests/acceptance/test_contact_alignment.py
+uv run pytest -m "not slow"
+uv run pytest
+uv run pyright
+uv run ruff check
+```
+
 ---
 
 ## Prior Development Closeout — Outstanding Verification

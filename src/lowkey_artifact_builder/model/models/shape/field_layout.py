@@ -407,14 +407,25 @@ def compose_fields(
     glyph_heights: tuple[float, float] | None = None,
     styles: dict[str, FieldStyle] | None = None,
     measurement: MeasuredFields | None = None,
+    horizontal_align: str = "left",
+    vertical_align: str = "top",
 ) -> RegisteredFieldLayout:
     """Measure real glyphs, fit one contact column, and persist outline blocks.
 
     Font sizes, margin and gap are physical millimeters. The same uniform
     transform is applied to every block. A single preferred-name block may
     instead specify measured glyph-height limits and center the scaled outlines.
+    Anchor the independent block within the selected free rectangle without
+    changing glyph sizes, internal left alignment or the free-rectangle search.
+    Matched allocations and the preferred-name band retain their own anchors.
     No live SVG text is manufactured.
     """
+    if horizontal_align not in ("left", "center", "right"):
+        raise ValueError("Contact horizontal alignment must be left, center, or right.")
+    if vertical_align not in ("top", "middle", "bottom"):
+        raise ValueError("Contact vertical alignment must be top, middle, or bottom.")
+    if measurement is not None and (horizontal_align != "left" or vertical_align != "top"):
+        raise ValueError("matched-height contact alignment is controlled by Artwork anchors.")
     if not blocks:
         raise ValueError("Contact field composition requires participating text.")
     if glyph_heights is not None and (
@@ -469,10 +480,14 @@ def compose_fields(
         )
     ):
         raise ValueError("matched-height contact allocation conflicts with other foreground.")
+    # Preferred-name glyphs always center in their protected band. Matched
+    # contact occupies its exact region; only independent contact is anchored.
     if glyph_heights is not None:
+        horizontal_align, vertical_align = "center", "middle"
+    if measurement is None:
         occupied = FieldBox(
-            free.x + (free.width - occupied.width) / 2,
-            free.y + (free.height - occupied.height) / 2,
+            free.x + alignment_offset(free.width - occupied.width, horizontal_align),
+            free.y + alignment_offset(free.height - occupied.height, vertical_align),
             occupied.width,
             occupied.height,
         )
@@ -519,6 +534,8 @@ def compose_name_tag_fields(
     contact_region: FieldBox | None = None,
     styles: dict[str, FieldStyle] | None = None,
     measurement: MeasuredFields | None = None,
+    horizontal_align: str = "left",
+    vertical_align: str = "top",
 ) -> RegisteredFieldLayout:
     """Reserve a protected full-width name band; fit lower text independently."""
     upper, lower = name_tag_bands(interior, name_fraction)
@@ -552,6 +569,8 @@ def compose_name_tag_fields(
         gap=gap,
         styles=styles,
         measurement=measurement,
+        horizontal_align=horizontal_align,
+        vertical_align=vertical_align,
     )
     return RegisteredFieldLayout(
         {**prominent.components, **contact.components},

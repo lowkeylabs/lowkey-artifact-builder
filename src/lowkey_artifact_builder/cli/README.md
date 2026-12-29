@@ -1435,6 +1435,31 @@ An infeasible exact dimension fails explicitly instead of changing the
 artwork size or violating nominal/minimum text sizing. In independent
 mode explicit clipping, if enabled, retains the requested pre-clip size.
 
+## Align the independent contact block (Phase 13.3)
+
+To center the maker's mark and the contact column vertically on a
+business card without imposing equal heights:
+
+```toml
+[realizations.card_front.parameters]
+shape_field_artwork_fit = "independent"
+shape_artwork_vertical_align = "middle"
+shape_artwork_offset_y = 0.0
+shape_field_vertical_align = "middle"
+shape_field_horizontal_align = "left"
+```
+
+Keep any existing dimensions, horizontal Artwork placement, contact
+data, field ordering, typography and margin/gap. Contact anchors position
+the whole occupied column in its selected free rectangle. Horizontal
+values are `left`, `center`, and `right`; vertical values are `top`,
+`middle`, and `bottom`. The defaults left/top preserve prior placement.
+Neither alignment changes the internal left alignment of the lines or
+their measured sizes. On a name tag, they apply only to the lower
+contact column. The prominent preferred name remains centered in its
+protected band. For matched-height use the Artwork anchors for the
+entire pair and leave contact anchors at their defaults.
+
 ## Reuse a decorative SVG motif
 
 Put a self-contained SVG motif (vector outlines or supported solid
