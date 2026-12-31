@@ -1,132 +1,504 @@
 # CHANGEPLAN
 
-## Purpose
+## Purpose and baseline
 
-Continue refining `lowkey-artifact-builder` around the manufacturing value chain established by current repository HEAD. The operator's ordinary goal is:
+Move customer artwork to correct, manufacturing-ready Products with the
+fewest necessary decisions, actions and computations. The ordinary value
+chain remains CREATE → Artifact → BUILD → independent Products →
+manufacturing application → manufactured object.
 
-> Move customer artwork to correct, manufacturing-ready Products with the fewest necessary decisions, actions, and computations.
+This plan begins a new development sequence for depth-map manufacturing.
+Numbering resets to **Phase 1** for this sequence. References to phases in
+earlier commits, the README, Model definitions and the appendix below are
+historical; the reset does not reopen or invalidate prior development.
 
-```text
-customer artwork
-      ↓
-artifact create
-      ↓
-managed Artifact
-      ↓
-artifact build (requested Realization Products and dependencies)
-      ↓
-independent manufacturing-ready Products
-      ↓
-manufacturing applications / share / manufacture
-```
+Baseline: `276d18435a8e350f57e819bbdec653785c08fd89`
+(`docs: Restore and freshen README and other documentation`).
+The earlier implementation baseline is `4f2f7d4cd851c2ea8516e07fc1d049bee8fc9943`.
+The operator reported 3,320 non-slow tests, Pyright and Ruff GREEN after
+the earlier physical Artwork sizing slice, and all tests GREEN after
+independent contact block alignment. No new test execution is claimed.
 
-`create` and `build` define the ordinary value chain. `show`, `config`, `colors`, and `clean` support discovery, inspection, customization, correction, and maintenance; they must not become mandatory ceremony. A single customer Artwork can support multiple independently configured ARTWORK Realizations and multiple SHAPE Realizations. The operator should not have to manually duplicate Artwork or transfer intermediate files between Realizations.
-
-This CHANGEPLAN contains actionable remaining work, not completed implementation history or speculative capabilities. Credit existing HEAD behavior and remove completed phases. Longer-term ideas belong in `FUTURE.md`, which is not normative. Phase numbers are local to this plan and may change as work is completed.
-
-## Current Implementation Scope
-
-Phases 1–6 established independently buildable ARTWORK and SHAPE SVG and applicable 3MF Products, explicit upstream ARTWORK selection, registered source interpretation and residual Base participation. COIN retains its two-face 3MF contract. Preserve these capabilities and existing physical manufacturing behavior. SVG-only requests must not execute unrelated Extrude or Package Stages.
-
-Realizations are independently configured applications of Model-scoped Variants. Reuse current registered Products through logical dependency references; the planner owns producer selection and minimal execution. Illustrative Realization names are not declarations of catalog Variants.
-
-Flat Library and standalone Artifact ownership, context-aware commands, copy-first legacy migration, interactive source intake and default inactive CREATE annotation are implemented. Preserve the operator-accepted workflow and its regression coverage. Planar Perimeter registration and independent SVG fill, reusable rectangular geometry, decoration-only blank SVG controls, business-card contact fields and vCard intake, bounded reusable SVG decorations, and the 89 mm circular `shape.coin` Variant are implemented. These development activities are closed; outstanding acceptance checks are recorded separately below. Additional commercial blank Variants and custom outlines are deferred to FUTURE. Native multi-canvas XS assembly is implemented and operator-accepted for representative vector, raster and decorated/perimeter SHAPE Products. `artifact xs` consumes selected current canonical SVG Products at the application boundary, not within Model execution. External applications and operators own equipment, materials, operation assignment and calibration. Phase 10.5 adds explicitly selected hybrid ARTWORK (one embedded PNG with native filled paths) and registered shared placement into SHAPE SVG/XS. The operator authorized its closeout after inspecting the sunset coaster. Consolidated Phase 10.6 is implemented and operator-accepted: occupied-envelope fitting, explicit clipping boundaries and planar precedence for vector, raster and hybrid content preserve the nominal blank and supported XS editability. Phase 12 — SHAPE rectangular name-tag composition is implemented and development is closed: preferred-name resolution, protected upper-name geometry, bounded automatic and explicit lower-band logo/contact/QR layouts, and shared contact data across independent rectangular SVG/XS Products. Preserve the business-card contract and the existing ARTWORK, SHAPE and application-level XS ownership boundaries. Phase 11 — NEEDLEPOINT retains outstanding detailed Product and interoperability verification; Phase 13 — configurable SHAPE contact presentation, exact physical Artwork sizing, and independent contact alignment is implemented and development is closed; remaining physical acceptance checks are recorded below.
-
-Keep broader SHAPE Z-raise, optional Base and physical component partitioning work in FUTURE. Preserve existing residual Base behavior and omission of empty residual Base components. Do not introduce physical extrusion merely to support planar SVG features.
-
-A future depth-map Realization may supply grayscale raster Artwork for existing SHAPE SVG composition. Existing logical fill colors can encode grayscale; depth generation, compatibility validation and calibrated material removal remain deferred.
-
-## Planning and Development Rules
+Existing ARTWORK, SHAPE, COIN and NEEDLEPOINT Model contracts, flat Library
+and standalone Artifact ownership, independent SVG/applicable 3MF Products,
+native multi-canvas XS assembly, bounded hybrid SVG, registered composition,
+clipping, physical Artwork sizing and contact layout remain implemented.
+Outstanding prior acceptance is carried forward separately below and does not
+constitute new implementation work.
 
 Follow `prompts/NEW_THREAD.md` and `prompts/TEST_DRIVEN_DEVELOPMENT.md`.
-Permanent specifications govern behavior; HEAD establishes implemented behavior.
-The assistant inspects HEAD and delivers repository-relative changes. The operator
-installs changes, runs tests and quality checks locally, performs manufacturing
-acceptance, and commits accepted work. Resolve specification conflicts before
-implementation. Preserve Model ownership, registration, logical Product identity,
-minimal dependency-driven execution, and existing manufacturing compatibility.
+Permanent specifications govern behavior; current HEAD and tests establish
+implemented behavior. The assistant inspects HEAD and supplies repository-
+relative changes; the operator owns the working tree, execution, manufacturing
+acceptance, commits and pushes. Resolve specification conflicts before RED.
+Keep this plan actionable and remove completed work as it is accepted. Defer
+unselected alternatives to FUTURE; do not promote speculative architecture.
 
-Prioritize correctness and reduced operator time to manufacture. Do not introduce
-speculative Models, frameworks, XS-specific Model logic, or physical extrusion
-semantics merely to support planar SVG features.
+## Phase 1 — Depth-map Artwork and Deep Engraving
 
-## Roadmap and Dependencies
+**Status: 1.1 feasibility study authorized; no production changes or
+implementation RED tests authorized yet.** Slices 1.2 onward are proposed
+and contingent on study evidence and operator selection.
 
-| Order | Slice | Primary result |
+### Motivation and scope
+
+Enable deliberate two-dimensional representations of variable material
+removal for:
+
+- Relief printmaking plates: retain the intended ink-bearing surface while
+  recessing nonprinting regions; verify the result in an actual proof print.
+- Intaglio printmaking plates: investigate recessed ink-bearing lines and
+  regions and the resulting proof print.
+- Deep-engraved challenge coins: produce controlled recessed lettering,
+  layered reliefs and, where demonstrated, continuous sculpted surfaces on
+  measured coin stock.
+
+The intended deliverable is a reusable registered depth-map Artwork
+Product, composable within SHAPE where supported, with a demonstrated
+manufacturing handoff. An ordinary photograph, grayscale image, dithering
+pattern, height map and material-removal map are distinct representations.
+A visually pleasing grayscale image is not by itself a validated depth map.
+
+Do not presume that a single engraving process, material, image convention,
+surface finish or depth range is appropriate for both printmaking and coins.
+Prioritize deliberately authored maps and deterministic binary and layered
+depth representations; photographic depth estimation is a later candidate.
+
+### Architectural boundaries (proposed for study)
+
+- **ARTWORK** owns input interpretation, depth-map generation or symbolic
+  depth assignment, representation, registration, provenance and reusable
+  canonical Products. Evaluate extension of its existing representation
+  and processing contract; do not assume a Realization name is a Variant,
+  create a new Model, or add a second build pipeline merely for depth maps.
+- **SHAPE** owns stock envelope, physical dimensions, placement, clipping
+  and composition of registered inputs. The existing circular
+  `shape.coin` Variant is a planar blank, not a material or calibration
+  definition. The separate two-face COIN Model remains unchanged. Use
+  existing geometry for printing plates when sufficient; new outline
+  geometry is not part of initial depth-map scope.
+- **Application/export boundary** owns selected neutral Product handoff
+  and any demonstrated native XS packaging. No machine settings inferred
+  from arbitrary SVG fills, component names or a depth-map pixel value.
+- **Studio manufacturing studies** own measurement, process suitability,
+  stock-specific calibration, print proofing and verification of the selected
+  xTool Studio and equipment workflow. A calibration profile, if useful,
+  remains evidence outside LAB until its contract and ownership are justified.
+
+Preserve source material, canonical registration, transparency semantics,
+physical dimensions, Model-owned stages, explicit Product dependencies,
+determinism, freshness and minimal execution. No physical extrusion or
+3MF packaging is required merely to build a planar depth map.
+
+### Proposed depth semantics to confirm in 1.1
+
+A candidate neutral convention is normalized removal depth: 0 means the
+original surface (white in a grayscale visualization), 1 means the maximum
+intended removal within the selected design range (black). Intermediate
+values express relative intended removal, **not measured depth in mm** or
+laser power, frequency, speed, passes or any other machine parameter.
+A height map is complementary only after its reference and range are
+defined. Any device-specific polarity or transfer function belongs in a
+verified export/calibration boundary rather than changing canonical meaning.
+
+Decide explicitly whether and how to represent a physical target depth
+range, the original stock-surface datum, occupancy/no-process regions
+versus occupied zero-removal pixels, alpha handling, bit depth, quantization,
+physical sample pitch, axis orientation, coordinate registration and
+permitted resampling. In particular, absence of coverage must not be
+conflated with black, white, zero depth or no engraving. Preserve authored
+data and refuse ambiguous transforms instead of silently interpreting
+ordinary luminance as geometry. A preview need not be an engraving input.
+
+Do not settle these decisions until the feasibility study identifies
+usable formats and semantics. No parameter names, Product selection names,
+specific Stage inventory or dependency additions are specified yet.
+
+## Roadmap and dependencies
+
+| Slice | Status | Deliverable / dependency |
 | --- | --- | --- |
-| Closed development | 13.1 — Configurable SHAPE contact composition | Ordered styled contact fields and matched occupied Artwork/contact height |
-| Closed development | 13.2 — Physical Artwork sizing and alignment | Exact dimensions and rectangular anchors |
-| Closed development | 13.3 — Independent contact block alignment | Independent occupied contact-column anchors |
-| Closed | 11.1 — Technical study and normative definition | Source and license review; baseline contracts |
-| Closed development | 11.2 — Registered stitch grid and exact PNG | Independently buildable NEEDLEPOINT Realization; remaining acceptance checks retained |
-| Closed | 11.3a — Quality metrics and benchmark fixtures | Reproducible baseline and diagnostic comparison |
-| Closed | 11.3b — Edge-preserving preprocessing and spatial sampling | Evidence-led detail retention without registration or occupancy changes |
-| Closed | 11.3c — Thread palettes and perceptual color matching | Local, provenance-recorded palettes and deterministic matching |
-| Closed | 11.3d — Confetti reduction and spatial color optimization | Optional coherence improvements with protected detail |
-| Closed | 11.3e — Automatic processing profiles and comparative evaluation | Bounded, reviewable profile selection or a documented decision to retain the baseline |
-| Closed development | 11.4 — OXS, sharing preview and acceptance | Independent exports and operator-reported HC Align import; remaining checks retained |
-| Closed development | 11.5 — Printable palette PDF | Grid-derived RGB/thread key and stitch counts; detailed print verification retained |
+| 1.1 — Feasibility study and normative specification | **Active: study** | Studio study, source/tool review, reusable evidence library, proposed contracts and go/no-go decision |
+| 1.2 — Authored depth maps and registered Products | Proposed | Approved 1.1 contract; explicit authored input, independent depth-map export |
+| 1.3 — Binary and layered depth-map generation | Proposed | 1.2; deterministic controlled removal regions derived from masks or vector design |
+| 1.4 — Depth-aware SHAPE composition | Proposed | 1.2–1.3; registered plate/coin placement and component compatibility |
+| 1.5 — Photographic depth estimation | Conditional | 1.1 evidence and established ARTWORK Product contract; evaluate only if representative needs justify it |
+| 1.6 — Manufacturing export and end-to-end acceptance | Proposed | 1.2–1.4; verify actual neutral/native handoff and physical plate/coin results; 1.5 only if selected |
 
-**Dependency policy:** Phase 11 and Phase 13 development are implemented;
-outstanding acceptance and prior verification checks remain active. No new
-implementation slice is scheduled. The earlier fitting and precedence
-phases (formerly numbered 12 and 13) were consolidated into completed
-Phase 10.6, distinct from the now-closed rectangular name-tag Phase 12.
-Phase 11 is an independent consumer of registered ARTWORK and does not depend on SHAPE or XS. The former
-conditional Phase 14 (hierarchical neutral SVG assembly) remains in FUTURE
-until a separate jig, single-workspace or interchange requirement justifies
-it. Do not duplicate native XS capabilities.
-Independent defects may be corrected earlier without changing Product or dependency
-contracts.
+Only 1.1 is active. After the study, revise, reorder, split, combine or
+remove the later slices as appropriate. In particular the selected practical
+handoff must be exercised early in 1.1; 1.6 does not postpone all
+manufacturing validation until the end. Photographic estimation is not a
+prerequisite for the first useful manufactured Products. If no practical
+path is verified, pause implementation rather than force a depth-map model.
 
----
+## Slice 1.1 — Feasibility study and normative specification
 
-## Phase 13 — Configurable SHAPE Contact Composition
+### Purpose
 
-**Status:** Development closed. All three slices are present at HEAD.
-The operator reported GREEN tests following the final contact alignment
-slice and committed the implementation. The normative behavior is in
-SHAPE DEFINITION.md; examples are in the CLI README. This closeout records
-reported evidence, not new test executions.
+Establish what depth-map manufacturing actually requires before modifying
+LAB. Produce reusable local test assets, experimental measurements,
+format evidence, a source/library survey and a decision record that
+can be used for subsequent RED tests and manufacturing regression cases.
 
-| Slice | Implemented capability |
+Work primarily in the lowkeylabs Studio notebook/studies workflow
+(`lowkeylabs/lowkeylabs-studio`) and a private local study Library.
+Keep the reusable evidence distinct from customer work and from the LAB
+software checkout. No source changes to either repository are prescribed in
+this planning delivery. Use the Studio study and its reference fixtures as
+the technical evidence for the later LAB specification.
+
+### 1.1a — Source, format and tool/library survey
+
+- Identify the exact machine(s), laser modules, approved stock materials,
+  xTool Studio version, supported engraving modes and documented input
+  representations applicable to the two target manufacturing workflows.
+  Start with the available X1/MOPA and examine alternative equipment only
+  when the documented process and material support justify it.
+- Consult current manufacturer documentation and relevant technical sources
+  on relief and intaglio plate preparation, sculpted coin engraving, raster
+  depth/height maps and surface measurement. Record source URL, edition,
+  date, relevant findings and uncertainty; separate vendor claims from
+  observations.
+- Investigate whether the available workflow expects grayscale raster,
+  embedded raster SVG, native XS, mesh geometry or another representation.
+  Check input polarity, grayscale handling, sample precision and physical
+  dimensions in documentation and through controlled probes. Do not assume
+  that ordinary bitmap engraving has a variable-depth transfer function.
+- Evaluate existing LAB image/geometry dependencies, standalone local
+  utilities, and suitable maintained open-source libraries before writing
+  a new depth processing facility. Evaluate capabilities separately:
+  lossless read/write and bit depth, mask generation, vector sampling,
+  registration, interpolation, depth/height conversion, optional image
+  estimation and compatibility with the project's Python version.
+- If studying photographic depth estimation, compare candidates such as
+  Depth Anything V2 Small with a deterministic authored baseline. Assess
+  code and model-weight licenses separately for intended commercial use,
+  provenance, offline operation, runtime, resource needs, repeatability,
+  precision, integration cost and usefulness for our subject matter.
+  Do not download models or add production dependencies just because they
+  appear in the survey.
+- Decide whether (a) current dependencies suffice, (b) an existing library
+  is worth adopting, (c) a small reusable utility/library should be
+  developed outside LAB and accepted first, or (d) no new tool is yet
+  justified. Prefer the simplest supported option. Identify license and
+  distribution constraints before relying on third-party code or weights.
+
+### 1.1b — Reference fixtures and digital/import feasibility
+
+Create a small, reusable **synthetic** reference set in the study Library.
+Keep lossless originals, generated files, expected values and documented
+physical dimensions. Use licensed or operator-owned illustrative artwork
+only when leaving the synthetic cases. Suggested fixture families:
+
+| Fixture | Purpose |
 | --- | --- |
-| 13.1 | `shape_field_order`, `shape_field_styles` and `shape_field_artwork_fit`: visible ordering, relative per-field typography and matched occupied height |
-| 13.2 | `shape_artwork_width`, `shape_artwork_height`, `shape_artwork_horizontal_align`, `shape_artwork_vertical_align`: one exact physical dimension, preserved proportions and rectangular anchors |
-| 13.3 | `shape_field_horizontal_align`, `shape_field_vertical_align`: independent occupied contact-column alignment in its available rectangle |
+| Constant depth levels and ordered steps | Establish polarity, number of distinguishable levels, clipping and baseline |
+| Continuous ramp and smooth dome/basin | Observe quantization, banding, interpolation and direction |
+| Binary mask with holes and asymmetric marker | Confirm orientation, transparent/no-process semantics and relief/intaglio inversion |
+| Nested vector regions, lines and lettering | Test deliberate depth levels, boundary registration and fine-feature preservation |
+| Bounded plate and circular coin layouts | Verify dimension, positioning, stock margins and independent reference geometry |
+| Hybrid/native vector plus raster depth representation | Determine whether component values and raster values can be treated consistently |
+| Optional representative authored relief or locally licensed photograph | Establish the need for more complex generation; not a prerequisite for baseline |
 
-All are Compose-only presentation controls. Preserve formal contact/vCard
-data, existing default presentation, stock geometry, registration, QR
-clearance, and independent SVG selectability. Matched-height mode uses
-Artwork anchors for the pair, default contact anchors and zero Artwork
-offsets. Independent mode permits different Artwork and contact heights.
-The preferred-name band remains protected. Consult the normative
-constraints rather than silently scaling an infeasible exact dimension.
+Record expected samples, masks, dimensions, orientation and digest for
+each original. Generate only variants that help answer a concrete question
+(for example grayscale PNG at supported candidate bit depths, grayscale
+plus alpha, self-contained SVG with embedded PNG, or supported native XS).
+Keep an unmodified reference and avoid lossy chat/viewer conversions.
+Do not treat a displayed preview as evidence of preserved image data.
 
-### Reported verification and implementation record
+First perform non-machining import probes in the intended application.
+Record software and device selection, actual supported file types,
+physical size, mirror/rotation, tone handling, independent selection,
+transparency/no-process behavior, saved project inspection and reopen
+behavior. Record rejection or normalization instead of repairing it silently.
+Compare imported/extracted pixels where the format exposes them; state
+when that comparison is unavailable.
 
-- 13.1 RED: 43 collected, 42 failed on the unimplemented presentation
-  contract and one legacy grouping test passed, against
-  `3f3898c540a4ba4702dfd8e870c6a77b35f3d020`.
-- The 13.2 delivery corrected the 13.1 Pyright test typing error and a
-  source-less configuration resolver failure. After the resolver
-  correction, the operator reported **3,320 non-slow tests, Pyright and
-  Ruff GREEN**; exact physical sizing and alignment are present at
-  `0629463e6c400abed51ece6c7a37bf167b30d113`.
-- Operator-provided name-tag and business-card SVG previews demonstrated
-  the contact ordering and Artwork placement and motivated independent
-  vertical centering. These previews predate final 13.3 verification.
-- 13.3: the operator reported **all tests pass GREEN**. Independent contact
-  block alignment is committed at
-  `4f2f7d4cd851c2ea8516e07fc1d049bee8fc9943`.
-  The final test count, separate slow-test breakdown and fresh Ruff/Pyright
-  results were not separately reported. No separate RED observation is
-  recorded for 13.2 or 13.3 beyond the reported resolver failure.
+### 1.1c — Manufacturing feasibility and measurement
 
-### Outstanding physical and interoperability acceptance
+Run physical trials only with operator-selected, manufacturer-supported
+equipment, compatible known materials, appropriate containment/extraction
+and safety controls. Use sacrificial measured stock and validated operator
+procedures; do not derive or prescribe machining values from the synthetic
+depth fixtures. Avoid processing unknown stock, coatings or adhesives.
+Keep cutting or alignment references nonprocessing where cutting is not intended.
 
-These checks do not imply a further implementation slice. Record the
-actual tested revision and correct only demonstrated defects.
+Separate three practical questions:
+
+1. Does the selected import/mode preserve the requested map orientation,
+   position, size, distinguishable levels and intended no-process regions?
+2. For the chosen stock, is there a measurable repeatable relationship
+   between controlled input intensity/level and actual removal, or is
+   a different representation or process needed?
+3. Are the results useful for printing a proof or producing the desired
+   coin relief, not merely visually recognizable on the engraved stock?
+
+Use simple steps first; then ramps, line/mask fixtures and representative
+plate/coin targets. Select safe ranges and repeat counts from documented
+equipment/material limitations and actual pilot measurements; do not
+assume linearity, monotonicity, identical material response or achievable
+resolution. Record any nonmonotonic response, reversal, saturation,
+unprocessed regions, edge behavior, surface finish or material distortion.
+If depth cannot be measured reliably with available instruments, report
+the limitation and obtain suitable measurement evidence before claiming a
+calibrated depth-transfer function. Define acceptance tolerances in
+advance for each chosen manufacturing experiment based on its use and
+measurement uncertainty.
+
+For each physical trial retain at least:
+
+- Study/fixture ID, source asset digest and intended physical dimensions.
+- Stock material/grade, coating or finish, measured dimensions, available
+  removal allowance and initial surface reference.
+- Machine/laser module, relevant accessory, software/firmware version,
+  selected process and actual operator-managed settings (as recorded,
+  not as portable defaults).
+- Observed depth measurements with units, method, uncertainty and
+  repeated observations where feasible; note profiles or surface
+  inspection, definition of zero and any unmeasured intervals.
+- Photos or representative scans with scale; original input and outputs
+  including native project where available.
+- Relief/intaglio proof print (ink, paper or other relevant conditions,
+  print orientation, legibility, background clearing or retained detail).
+  Verify required mirroring at the printing handoff, not by automatically
+  reversing all canonical maps.
+- For coin cases, measured relief/recess, boundary preservation, readable
+  positive and negative features, surface quality and remaining stock.
+  Record accept/reject and the reason rather than inferring success from
+  the XTS preview.
+
+A pilot need not achieve every future capability. A well-documented
+negative or limited result is valid study evidence. Do not generalize a
+transfer curve between materials, lasers, modes or stock batches.
+
+### 1.1d — Reusable study and utility library
+
+Use a stable, versioned **study library** to retain experimental data and
+the fixtures used to obtain it. The study notebook describes results and
+links to originals at an appropriate private/public boundary; sample
+large or proprietary native projects can remain private. An illustrative
+organization (not a new LAB filesystem contract) is:
+
+```text
+depth-map-study/
+  README.md
+  sources/              # citations, tool versions, license/provenance
+  fixtures/             # exact authored PNG/SVG/masks and expected data
+  generated/            # lossless variants and test metadata
+  trials/               # measured stock, settings, observations, native files
+  proofs/               # plate proof prints and coin/surface documentation
+  results/              # comparison tables, limitations and decision record
+  utilities/            # optional small reusable scripts or prototype library
+```
+
+Choose actual storage and notebook paths within the existing Studio
+workflow after examining it. The tree is a proposed organizational pattern,
+not required new software or global storage.
+
+If a reusable processing library is justified by the survey and probes,
+develop/retain a thin deterministic prototype with documented inputs,
+outputs, provenance, supported formats, mask/depth convention, dependency
+versions and license. Keep it independent of LAB Models, CLI and machine
+control. Supply small repeatable tests for polarity, numeric precision,
+alpha, orientation and known fixtures as appropriate. No duplicate
+production engine, generalized processing framework or mandatory
+third-party library is authorized. A transfer to LAB is a separate,
+operator-approved decision after 1.1 acceptance. Where possible, retain
+only minimal redistributable test fixtures in LAB and reference the wider
+study rather than committing the entire trial data set or customer artwork.
+
+### 1.1e — Findings, specification and gate
+
+Deliver a technical study with:
+
+- Research sources, candidate library/tool matrix, license and evidence.
+- A digital format compatibility/limitations matrix and identification of
+  the neutral representation and practical first manufacturing handoff.
+- Recorded physical trials, proof-print and coin acceptance evidence (or
+  explicit limitations preventing acceptance).
+- An index of reusable fixture inputs, expected values, observations,
+  scripts or prototype utilities and their provenance.
+- A recommended canonical depth convention, explicit mask/alpha policy,
+  bit-depth and precision policy, orientation, sample pitch/registration,
+  scaling/physical range and separation from machine-calibration metadata.
+- A proposed minimum ARTWORK Product/processing contract and SHAPE
+  consumption boundary, grounded in current Model definitions, including
+  compatibility failures, no-modification of existing Artifacts,
+  independent Product selection and provenance/freshness.
+- A recommendation of which use case and capabilities to implement first,
+  which dependencies (if any) to adopt, and which slices to revise or
+  defer. If the study cannot validate a practical handoff, identify the
+  next specific investigation or recommend stopping.
+- After operator approval, revise permanent specifications and the active
+  plan before constructing RED tests for the first production slice.
+  Do not treat candidate parameter names or trial files as normative.
+
+**Acceptance gate:** the operator reviews the technical study. Approve
+1.2 only if a concrete first Product contract has a supported import path
+and manufacturing evidence for at least one target application, a clear
+depth/coverage convention, testable limits and a repeatable verification
+fixture. Record separate results for printmaking and coin manufacturing;
+a successful proof of one does not validate the other. A scoped go for one
+application and a hold on the other is acceptable. An inconclusive or
+negative study closes only the investigated hypotheses, not the proposed
+production slices.
+
+- [ ] Complete source/tool/library review and candidate decision matrix.
+- [ ] Create reusable reference fixture set and record expected values.
+- [ ] Perform digital/import probes and capture actual limitations.
+- [ ] Perform stock-appropriate physical trials and proof/coin inspection,
+  or document blockers honestly.
+- [ ] Organize the reusable study library and optional utility evidence.
+- [ ] Summarize findings and normative contract proposal.
+- [ ] Obtain operator decision: go, scoped go, revise study, or no-go.
+- [ ] Update applicable permanent specifications and CHANGEPLAN after
+  acceptance; schedule only the next selected production slice.
+
+## Conditional production slices
+
+The following are outcome-oriented and intentionally not a fixed list of
+parameters or Stages. When selected, reload HEAD, revisit the 1.1 evidence,
+resolve semantics, and write the applicable Model definition before RED.
+
+### 1.2 — Authored depth maps and registered Products
+
+Enable explicit intake of an authored, supported depth representation
+without converting ordinary photographs to depth by default. Preserve
+source and independent composition opportunities, expected sampled values,
+valid coverage, orientation and registration. Define lossless publication
+and supported neutral output(s) according to 1.1. Ensure that a request for
+the depth Product does not trigger unrelated vector conversion, extrusion,
+packaging or image inference.
+
+Behavioral verification: constant/ramp/asymmetric golden fixtures,
+supported precision and dimensions, explicit rejection of unsupported or
+ambiguous inputs, source preservation, deterministic output, logical
+producer/reference identity, incremental reuse, and a known importer path.
+Maintain ordinary raster, vector, hybrid, SVG, applicable 3MF and
+NEEDLEPOINT workflows unchanged.
+
+### 1.3 — Binary and layered depth-map generation
+
+Generate depth information from explicitly designated masks or native
+registered regions. Support controlled discrete levels, retained/recessed
+regions, inversion only by intent and deterministic coverage/edge rules.
+A two-level map and multiple explicitly assigned levels should be
+independently useful without photographic inference. Determine whether
+region assignment requires additional processing options or can reuse
+registered color geometry without treating logical color identity as depth.
+
+Verify reference fixtures, holes/overlaps, intentional boundaries, removal
+ordering, monotonic level encoding, precision and appropriate output
+polarity. Demonstrate a plate proof or engraved layered specimen
+against the 1.1 process.
+
+### 1.4 — Depth-aware SHAPE composition
+
+Select registered depth Artwork explicitly as a dependency. Reuse
+applicable registered placement, physical dimensions, occupied bounds,
+clipping and existing structural geometry. Define composition of intended
+depth and no-process regions across Artwork, structural fills, ridges,
+labels and other supported components. Compare actual depth extrema or
+overlap relationships under a normative policy; reject contradictory
+assignments or unsupported mixtures rather than silently producing a
+visually plausible but semantically ambiguous engraving.
+
+Use existing rectangular/circular geometry and `shape.coin` where
+appropriate; preserve nominal stock geometry and separate cut contours.
+Do not add calibration settings, imply material removal from ordinary
+logical colors, or change existing physical SHAPE/COIN behavior.
+Use known synthetic plate and coin references covering registration,
+precedence, depth compatibility, size and source preservation. Any native
+XS export must remain at the application boundary.
+
+### 1.5 — Optional photographic depth estimation
+
+Proceed only after an approved use case and useful evidence against
+authored/deterministic alternatives. Select an appropriate licensed local
+method and record algorithm/model/version, weights provenance, deterministic
+options and failure behavior. Normalize image-relative inferred depth with
+an explicit polarity, coverage/background policy and defined limitations;
+do not represent monocular estimation as measurement of absolute physical
+geometry or as automatically suitable for printmaking. Compare asymmetric
+known-depth fixtures, representative portraits/architecture, visual relief
+and operator-judged manufacturability. Do not make model weights, network
+access or inference prerequisites for authored maps or ordinary BUILD.
+Keep dependencies optional where justified and consistent with project
+distribution and local execution.
+
+### 1.6 — Manufacturing export and end-to-end acceptance
+
+Select only formats and supported device/application paths validated by
+earlier studies; define independent publication and native XS extension
+only if needed. Preserve neutral depth Product, sample precision,
+registration, geometry and selection semantics. Test import/save/reopen
+and document any importer transformations, export polarity adaptation,
+or limits. No automatic power, pass count, frequency, speed or material
+profile assignment is implied.
+
+Build representative printmaking plates and challenge coin designs, prove
+the selected physical handoff, compare known levels/feature geometry and
+record actual plate prints or coin relief. Accept each application only
+within its observed stock/process envelope; retain outstanding cases
+separately. Close Phase 1 development after accepted scoped contract,
+applicable automated regression and relevant manufacturing results.
+
+## Non-goals and safeguards
+
+- No automatic machine control, universal grayscale-to-depth conversion,
+  material-independent removal calibration or implicit engraving parameters.
+- No new physical extrusion, redesigned 3MF assembly, standalone depth Model,
+  new COIN behavior or crystal-specific formats absent separate requirements.
+- No general-purpose processing pipeline, arbitrary SVG renderer, arbitrary
+  template framework, new blank catalog or expanded stock geometry.
+- No photographic inference required to manufacture intentionally authored
+  plate or coin depth maps.
+- Native height-field/mesh generation, calibrated physical material
+  simulation, arbitrary surface reconstruction and unsupported native
+  payloads remain deferred unless expressly promoted later.
+- Preserve all prior Model and Product contracts and regression coverage.
+  The relevant output remains independently buildable; do not force every
+  Artifact into depth-map processing. Other ideas remain in FUTURE.md.
+  The depth-map study is now selected; production capabilities described
+  as deferred in FUTURE remain deferred until the relevant gate passes.
+
+## Verification and execution discipline
+
+For selected production slices after 1.1:
+
+1. Reload HEAD and inspect normative definitions, implementation and
+   representative existing tests. Credit implemented behavior.
+2. Approve the narrowly scoped behavioral contract and update applicable
+   permanent documentation before RED.
+3. Construct focused tests for positive, negative, boundary and
+   compatibility behavior. Observe RED against unchanged production code
+   when a separate RED checkpoint is requested; classify actual failures.
+4. Deliver the smallest coherent GREEN changes as complete repository-
+   relative files. Reuse existing ownership, graph and persistence
+   mechanisms rather than building an independent engine.
+5. The operator runs applicable focused tests, non-slow and full suites,
+   Ruff and Pyright locally. The assistant does not install dependencies
+   or execute project tests remotely. Log actual reported results and
+   tested revision, not claims of unperformed verification.
+6. Perform actual importer and manufacturing acceptance as required;
+   compare expected and observed evidence. Record unverified cases.
+7. Reconcile documentation, remove completed work, and commit accepted
+   changes. Choose the next slice explicitly.
+
+## Appendix — Outstanding acceptance from the previous development sequence
+
+All prior implementation slices are closed. Historical detailed
+implementation and acceptance evidence is retained in the prior
+CHANGEPLAN at `276d18435a8e350f57e819bbdec653785c08fd89`. The following
+carry-forward items are unchanged in intent and may be resolved during
+normal studio operations. They are not depth-map implementation slices,
+do not reopen prior development and are not prerequisites for 1.1.
+Record actual tested revisions and address demonstrated defects at their
+owning boundary.
+
+### Prior Phase 13 — Contact presentation and alignment
 
 - [ ] Inspect the final independently centered card front and matched-height
   name tag in xTool Studio; confirm ordered fields, full-name and organization
@@ -138,75 +510,7 @@ actual tested revision and correct only demonstrated defects.
 - [ ] Record stock-specific manufacturing acceptance and any final
   verification results not previously reported.
 
----
-
-## Prior Development Closeout — Outstanding Verification
-
-Development scope for Phases 8, 7A, 9.1, 7B.1, all of Phase 10 and
-rectangular name-tag Phase 12 is closed. Earlier operator-reported fast-suite
-results are retained below for context. Phase 10.6c and Phase 12.3 include
-operator-reported complete slow and non-slow suite results.
-No additional blank catalog development is scheduled.
-
-| Capability | Operator-reported verification |
-| --- | --- |
-| Phase 8 — planar Perimeter | 2,960 non-slow tests, Pyright and Ruff at `6017b4d` |
-| Slice 7A.1 — rectangular geometry and SVG presentation | 2,980 non-slow tests, Pyright and Ruff at `96c3534` |
-| Slice 7A.2 — business card, contact fields and vCard | 3,004 non-slow tests, Pyright and Ruff at `b21f1e2` |
-| Slice 9.1 — reusable SVG decorations | 3,029 non-slow tests, Pyright and Ruff at `198bc9d` |
-| Slice 7B.1 — circular coin blank | All non-slow tests, Pyright and Ruff pass; committed at `d00f0f76` (count not reported) |
-| Phase 10 — native XS assembly, including outlined-label metadata correction | 3,048 non-slow tests, Pyright and Ruff at `63e48edf` |
-| Phase 10.5 — hybrid ARTWORK | 3,068 non-slow tests, Pyright and Ruff |
-| Phase 10.6 — occupied fitting, boundary policies and vector/raster/hybrid planar precedence | **3,420 tests including slow and non-slow, Pyright and Ruff GREEN; manual tests accepted** at `ade68b258dd5edd91caef06302990d16bbeab630` |
-| Phase 12.1 — preferred-name region and QR partition fills | 3,266 non-slow tests, Pyright and Ruff GREEN; manual tests passed at `6cc1c87` |
-| Phase 12.2 — bounded lower-band logo/contact/QR composition | 3,279 non-slow tests, Pyright and Ruff GREEN; manual tests passed at `6b2814319052a736784061e6c328a44c96020d03` |
-| Phase 12.3 — rectangular identity and multi-canvas XS acceptance | **Full slow and non-slow test suite, Pyright and Ruff GREEN** at `39c78bba3071fd7f095cad16dc1eb763d12a1031` (total count not reported) |
-
-**Phase 10 acceptance evidence:** The operator confirmed creation, opening, saving
-and reopening of an XS containing the two independent canonical vector coasters
-`leonard-surfer:shape_coaster` and `leonard-surfcity:shape_coaster`, with canvases
-appearing correct and M2/X1/M2 device switching working. The same round-trip
-passed for `cuervo-gold:shape_coaster` containing background-removed raster
-Artwork, and for `xs-decoration-test:decorated`. Inspection of the latter XS
-confirmed an 89 mm cut contour, 4 mm filled Perimeter and independently grouped
-12 × 8 mm and 8 × 12 mm arrow instances, the second rotated 90 degrees.
-The XTS 1.11.9 format feasibility probes had previously established editable
-processing bindings and device-dependent laser selection. Phase 10 acceptance
-covers the supported SVG subset and native XS v2 format; it is not a claim
-of arbitrary SVG compatibility or actual laser manufacturing calibration.
-
-**Phase 10.5/10.6 closeout:** The sunset coaster provided the representative
-hybrid occupied-fit case. The operator confirmed that the sunset fills the
-intended area, border and ridge are unchanged under occupied fit, bitmap and
-vector remain separate, and XS survives edit/save/reload (10.6a). The wing
-fixture demonstrated precedence across the Inner Ridge, including preservation
-of a hole exposing the underlying ridge; XS loaded and round-tripped (10.6b).
-Raster/hybrid clipping, protected labels/QR, source preservation, viewport
-cropping and concise CLI error reporting completed 10.6c. The operator reported
-all manual tests passing and the full 3,420-test suite, Pyright and Ruff GREEN.
-Phase 10 is closed; no further fitting or precedence implementation is
-scheduled. Preserve the current supported SVG/XS contracts.
-
-**Phase 12 closeout:** The operator accepted 12.1 and 12.2 manual tests
-and reported all tests, Pyright and Ruff GREEN for 12.3. The implemented
-lower-band presets retain manual fallback, disjoint Artwork/QR geometry
-without redundant SVG masks and geometric QR size diagnostics. The final
-slice adds
-automated hybrid-logo coverage and verifies source-less landscape and portrait
-name tags and a business card sharing Artifact-level contact fields, with an
-imported nickname in the portrait tag and the formal identity preserved in
-the business card. Selected canonical SVGs assemble into independent native
-XS canvases without unrelated 3MF execution. The fixture respects ordinary
-whole-parameter replacement across configuration scopes. Phase 12.3 required
-no production functionality, new parameters, dependencies or Models.
-Automated SVG/XS verification is not evidence of an external xTool Studio
-round-trip or of actual engraved-stock performance. No further Phase 12
-development is scheduled.
-
-The remaining checklist concerns specific stock and importer acceptance not
-individually evidenced by the reported suite or representative round-trips.
-These are not additional implementation phases or prerequisites for Phase 11.
-Resolve observed defects at the appropriate owning boundary.
+### Prior planar geometry, blank, decoration and identity acceptance
 
 - [ ] **Perimeter:** Import representative SVGs into xTool Studio; confirm
   physical size, distinct Perimeter grouping and fill, correct ridge
@@ -246,273 +550,7 @@ Resolve observed defects at the appropriate owning boundary.
   compatibility and manufacturing acceptance evidence; remove this section
   once all remaining checks are resolved.
 
----
-
-## Phase 11 — NEEDLEPOINT Model and Counted-Stitch Products
-
-**Status:** Slice 11.1 accepted at
-`51d96aeace443309f45c299ae4bfbe4c016bcfb7`. Slice 11.2 implementation
-committed at `064e46d02e2faa1bcbddd3568ed7742025c978e8`; operator-reported
-**3,132 non-slow tests, Pyright and Ruff GREEN**. Development of 11.2 is
-closed. The operator approved expanding 11.3 to investigate stitchability
-and fine-detail retention as well as thread palettes. Slice 11.3a
-quality diagnostics and synthetic fixtures accepted at
-`2476677a95a767ffda008194b44ac7227d269e06`; operator-reported tests,
-Pyright and Ruff GREEN (test count not reported). Slice 11.3b accepted at
-`086f91649c8d2600406758dd79cb9bee5e1a3c63`; operator-reported
-**3,155 non-slow tests, Pyright and Ruff GREEN**. Edge-preserving
-sampling remains opt-in. Slice 11.3c accepted at
-`380f97774982853c51ae97695ecd87b682849d02`; operator-reported
-**3,184 non-slow tests, Pyright and Ruff GREEN**; local threads.json
-and Artifact generation successful. Slice 11.3d accepted at
-`4a68f3f4630ccf4ab427d3a21a758906dd41b4f7`; operator-reported
-**3,203 non-slow tests, Pyright and Ruff GREEN**, Cuervo manual
-comparison accepted. Slice 11.3e accepted at
-`4a906e77cbeac9f46e92c728a278204766aab9a5`; operator-reported
-**3,245 non-slow tests, Pyright and Ruff GREEN**, Cuervo auto-profile
-manual verification accepted.
-Slice 11.4 OXS/preview and 11.5 palette PDF development are also accepted
-(see below). The later Phase 12.3 HEAD has operator-reported full slow and
-non-slow suites, Pyright and Ruff GREEN. Retain detailed manual verification
-and interoperability checks until directly evidenced.
-
-### Purpose
-
-Convert registered Artwork to a physically dimensioned, color-limited
-counted-stitch design for needlepoint canvas preparation and sharing. Optimize
-recognizability and stitchability as well as color fidelity; no single metric
-is a substitute for operator review. A
-5-inch design at 18 mesh has 90 horizontal stitch locations. Exact PNG, OXS
-and enlarged preview derive from one canonical grid.
-
-The normative contract for the initial Model is
-[`model/models/needlepoint/DEFINITION.md`](src/lowkey_artifact_builder/model/models/needlepoint/DEFINITION.md).
-The accompanying
-[`TECHNICAL_STUDY.md`](src/lowkey_artifact_builder/model/models/needlepoint/TECHNICAL_STUDY.md)
-records the source survey, license decisions, algorithm rationale and local
-comparison plan. The source survey is complete; empirical comparison and
-interoperability results must be obtained during implementation. Do not
-represent those checks as already passed.
-
-### Architectural boundaries
-
-- Normal Model/Variant/Realization, parameters, dependency resolution,
-  annotation, Stages, persistence and Product publication.
-- ARTWORK interprets the source; NEEDLEPOINT consumes one explicitly selected
-  registered raster, vector or hybrid Product. No SHAPE/COIN/XS dependency,
-  implicit tracing, printer-color mapping or duplicate source intake.
-- One canonical indexed grid and distinct unstitched state. All exports agree
-  exactly on positions, counts, palette and orientation. Preview is not the
-  pixel-exact manufacturing PNG.
-- Local thread palettes only when explicitly selected, with provenance and
-  content-based invalidation. No bundled unlicensed manufacturer data.
-- Analysis, preprocessing, sampling, color assignment, optional spatial
-  refinement, quality diagnostics and export are NEEDLEPOINT responsibilities.
-  Use the existing declarative Stage/Product dependency graph and normal
-  configuration/Feature participation. These are processing responsibilities,
-  not a prescribed set of new Stages. No parallel pipeline framework.
-- Preserve the 11.2 baseline for unchanged configurations. No implicit
-  dithering, detail deletion, occupancy change or modification of ARTWORK.
-  New policies must be opt-in until comparative evidence and explicit
-  acceptance justify changing defaults.
-- No mandatory GUI, external conversion service, new rendering stack, physical
-  canvas calibration or unsupported stitch types. Prefer existing dependencies;
-  review any proposed addition separately before implementation.
-
-### Completed foundation — Slices 11.1 and 11.2
-
-The baseline implements the opt-in `needlepoint.default` Realization,
-explicit registered raster/vector/hybrid producer binding, area-and-alpha
-sampling, occupied-only RGB reduction without dithering, canonical indexed
-Grid and independently selectable exact PNG. Preserve existing publication,
-parameter annotation and minimal execution contracts. The direct-build
-provenance correction is included in accepted HEAD.
-
-The operator successfully built the background-removed `cuervo-gold` raster
-at 18 mesh, 5 inches (90 × 202 cells) and 3.61 inches (65 × 146 cells);
-the shared image dimensions were verified. At the smaller size, lettering
-and shadow/edge variation lose detail and introduce distracting stitches.
-This is evidence motivating quality work, not a measured comparison of
-alternative algorithms. Chat image copies were WebP, so they do not verify
-the original exact PNG's palette count.
-
-Carry forward: the full slow and non-slow suite was reported GREEN at the
-later Phase 12.3 HEAD. Inspect original lossless PNGs and grid counts/parity;
-compare registered raster, vector and hybrid at two mesh sizes; confirm
-source preservation, producer selection and incremental reuse in representative
-operator builds. Do not claim those manual checks or external conversion
-benchmarks have already passed.
-
-### Slice 11.3a — Quality metrics and benchmark fixtures (accepted)
-
-Development complete; independent quality Product, baseline reference,
-synthetic metric and feature fixtures committed and operator-verified.
-Cuervo baseline supplied by the operator: 18 mesh, 3.61 inches, 65 × 146,
-six occupied colors (cap six), 7,036 occupied / 2,454 unstitched, zero
-occupancy mismatches. Four-connected components: 351 (148 singleton,
-41 two-cell); eight-connected: 300 (113 singleton, 29 two-cell). Mean
-CIE76 10.9707, p95 30.3516. Full comparative matrix and manual feature
-retention are not yet established; see TECHNICAL_STUDY.
-
-### Slice 11.3b — Edge-preserving preprocessing and spatial sampling (accepted)
-
-The optional half-stitch sampling candidate and immutable area reference
-are implemented and operator-verified. Cuervo six-color edge-preserving
-report (18 mesh, 3.61 inches, 65 × 146): 7,036 occupied / 2,454
-unstitched, zero mismatches, 443 four-connected components (191
-singletons, 66 two-cell), 362 eight-connected components (131
-singletons, 60 two-cell), mean CIE76 12.2022, p95 33.9323.
-The six-color area baseline has fewer components and lower color
-error; candidate is not promoted to a default. Operator also supplied
-14-color area and edge-preserving images; no corresponding quantitative
-reports supplied. Preserve the comparison matrix for 11.3d/e.
-
-### Slice 11.3c — Thread palettes and perceptual color matching (accepted)
-
-Optional local thread JSON, file-content fingerprints, CIE76 matching,
-code identity, deterministic tie/merge, and exact PNG export implemented
-and operator-verified. No commercial palette data or dependency added.
-The neutral-axis CIE76/CIEDE2000 comparison is documented; additional
-authorized palette comparisons remain part of later acceptance.
-
-### Slice 11.3d — Confetti reduction and spatial color optimization (accepted)
-
-Opt-in one-pass conservative refinement implemented and operator verified.
-Validated comparable Cuervo reports: 18 mesh, 3.61 inches, 65 × 146,
-unrestricted 14-color area sampling, same area reference digest, 7,036
-occupied / 2,454 unstitched, zero occupancy mismatch. Conservative
-refinement changed 27 cells and merged 26 components. Four-connected
-singletons fell 309 → 281; eight-connected singletons 214 → 189;
-mean CIE76 8.2182626 → 8.2168774; p95 20.5722943 → 20.6045668.
-PNG comparison and visual lettering acceptance completed. The initial
-thresholds remain unchanged; no default change or universal superiority
-is claimed.
-
-### Slice 11.3e — Automatic processing profiles and comparative evaluation (accepted)
-
-Model-owned derived defaults for custom, baseline, photographic, graphic
-and auto preserve explicit override precedence. Bounded auto compares
-one unrefined and one conservative assignment to the same area reference.
-Cuervo operator report: 65 × 146 at 18 mesh, width 3.61 inches, 14
-unrestricted colors, 7,036 occupied, 2,454 unstitched, zero occupancy
-mismatches. Auto selected conservative with reason
-`merged-within-color-error-budget`; 27 changed cells, 26 merged
-components; four-connected singletons 309 → 281, eight-connected 214 → 189;
-mean CIE76 8.2182626 → 8.2168774, p95 20.5722943 → 20.6045668. Matches
-prior explicit conservative metrics. No semantic feature recognition or
-catalog-constrained palette optimization; operator accepted observed
-Cuervo result. Unchanged configurations preserve the baseline; other
-representative visual cases remain useful future evaluation.
-
-### Slice 11.4 — OXS, sharing preview and acceptance (development accepted)
-
-Operator-reported **3,249 non-slow tests, Pyright and Ruff GREEN** at
-`fab67caf965d0d70fa54a11f197d7d2e81d34011`. OXS opened successfully
-in HC Align. The operator has not reported the editor version or detailed
-orientation, counts, mesh and thread identity comparisons; retain these
-as outstanding checks. Independent Stage 40 OXS and Stage 50 preview,
-Artifact-root publication, CLEAN and exact-PNG collision rejection are
-implemented. No dependency changes to Sample or Grid.
-
-- Add independent OXS and oversized nearest-neighbor preview Products from the
-  canonical grid, extending normal BUILD selection and publication only as
-  needed. Document supported Products, explicit selection and examples in the
-  CLI README. Ensure preview does not overwrite the exact-grid PNG.
-- RED/VERIFY: OXS XML and palette/cloth indices, top-left coordinates,
-  rectangular dimensions and mesh, code/color and full-stitch count parity,
-  transparent holes versus white stitched cells, deterministic exact PNG and
-  preview, independent Product selection and freshness, unsupported data
-  rejection, no partial publication. Verify Library and standalone contexts.
-- Open exported OXS in an independent compatible editor, preferably
-  Embroiderly, and compare with the authoritative grid and exact PNG
-  (including the asymmetric boundary fixture). Record application/version,
-  observed orientation, physical dimensions, colors, thread identifiers,
-  unstitched cells and any import limitations. Test palette mapping with a
-  verified local manufacturer palette if available; do not claim one without
-  evidence.
-- Complete carried-forward 11.2 checks and 11.3 comparison/quality review.
-  Confirm incremental reuse and unchanged existing manufacturing paths.
-  The full test suite, Ruff and Pyright were subsequently reported GREEN
-  at Phase 12.3 HEAD; rerun applicable checks following any implementation
-  changes. Record actual acceptance evidence and close Phase 11 only when
-  the initial Product contract is met.
-
-### Slice 11.5 — Printable palette PDF (development accepted)
-
-Operator-requested printable key of selected RGB swatches, stitch counts
-and shares, including catalog code/name when applicable. Derive directly
-from validated Grid, without quality or exporter dependencies. Select
-`--product palette`; canonical `70-palette/palette.pdf` and published
-`<realization>-palette.pdf`. ReportLab is the sole new runtime dependency
-for this slice; its dependency and package entries are present in HEAD
-`uv.lock`. Deterministic US Letter document,
-repeated table headers for multi-page palettes, vector swatches, selectable
-text; no thread-length estimate, symbol chart or color calibration.
-RED/VERIFY: independent incremental closure/publication/CLEAN, counts
-including white vs unstitched, catalog identity, multi-page palettes,
-changed Grid invalidation, invalid data rejection, and manual printable
-palette review. The operator subsequently reported 3,252 non-slow tests,
-Pyright and Ruff GREEN and correct palette PDF generation. Retain any
-unconfirmed detailed print and interoperability checks.
-
-### Completion
-
-The operator can use normal BUILD selection to obtain a sized,
-color-limited, stitchable needlepoint chart with measured quality and explicit
-processing choices, without manually transferring intermediate
-files, using a GUI converter or uploading customer Artwork. An independently
-verified OXS chart, exact PNG and enlarged preview agree with one grid.
-Scanner/camera registration, actual canvas intersection geometry, image
-warping and calibrated printing remain independent future work.
-
----
-
-## Deferred Work and Explicit Non-Goals
-
-These are not additional active phases. Revisit them only when a real manufacturing requirement justifies a separate specification and plan:
-- **Depth-map generation** using a future `artwork_depth` Realization (potentially Depth Anything V2 Small), including model selection, source masking, normalization, depth-map provenance, and licensing review.
-- **Depth-map grayscale compatibility validation:** compare an ARTWORK depth map's actual minimum/maximum grayscale values with existing SHAPE component fills (for example `shape_outer_ridge_color`, `shape_border_fill_color`, and `shape_label_color`), warn about or reject specifically defined incompatible depth relationships, and preserve intended component heights. Do not add depth-specific SHAPE parameters by default.
-- **Depth-map xTool manufacturing calibration:** verify whether xTool Studio treats vector SVG grayscale fills and embedded grayscale rasters consistently, including the relationship between luminance, power, passes, and physical material removal. A grayscale value does not itself guarantee a particular removal depth.
-- Native height-field-to-mesh or 3MF relief generation, if future manufacturing needs it. Ordinary raster-preserving SHAPE SVG composition must not depend on it.
-- Advanced XS processing-profile assignment, machine automation, additional native payloads, and unsupported SVG representations (including arbitrary masks/clips, gradients, text and arbitrary effects) remain deferred. The implemented bounded canonical planar clipping and placement support does not authorize arbitrary SVG effects; preserve explicit rejection of other unsupported representations.
-- Hierarchical neutral single-workspace SVG project assembly (former conditional Phase 14) remains in FUTURE; revisit only for a distinct demonstrated need.
-- Physical needlepoint canvas scanning, mesh registration, image warping and calibrated direct printing (see FUTURE.md); fractional stitches and additional chart formats beyond the initial Phase 11 contract.
-- Additional commercial blank Variants, reusable closed custom outlines and attachment exclusions, richer contact layouts beyond Phase 13.3, independent logo/photo instances and expanded decoration catalogs (see FUTURE.md).
-- Ring and curved-surface manufacturing; additional 3D formats or crystal-specific geometry unless a demonstrated requirement justifies them.
-- A generalized component-instance framework or new BANNER Model.
-- Multiple embedded raster images, external image links, or arbitrary mixed SVG rendering beyond the bounded hybrid ARTWORK source interpretation contract.
-- Artwork boundary `extend` or `expand` policies.
-- Configurable general-purpose layer ordering when fixed semantic precedence suffices.
-- Automatic assignment of xTool processing parameters from arbitrary SVG groups or colors.
-- Broader project management, nesting optimization, or machine-specific manufacturing orchestration.
-- Broader SHAPE physical realization changes, including explicitly configurable absence of Base, generalized zero-volume component omission beyond existing behavior, uniform Z-raise semantics, revised raised/inlaid component partitioning, and additional independent 3MF objects. Preserve implemented residual Base participation and agreed future design considerations in `FUTURE.md`.
-- Physical extrusion of new reusable decorations, clipping behaviors, and enlarged Artwork beyond existing supported 3MF capabilities.
-- Perimeter physical realization, including `shape_perimeter_fill_raise`, physical Base partitioning, and independent 3MF geometry. First-class planar Perimeter registration, `shape_perimeter_width`, and `shape_perimeter_fill_color` are implemented.
-
-## Phase Execution Checklist
-
-For each coherent capability, including consolidated related slices:
-- [ ] Reload HEAD and inspect relevant permanent specifications, implementation, and tests.
-- [ ] Confirm reproductions and existing capabilities before editing.
-- [ ] Resolve open semantic decisions; revise normative documentation first.
-- [ ] Define meaningful behavioral test boundaries, observe RED against unchanged production code, and evaluate ownership and separation of concerns before GREEN.
-- [ ] Reconcile justified specification and test refinements.
-- [ ] Implement the smallest coordinated GREEN change.
-- [ ] Run focused tests, applicable non-slow tests, Ruff, and Pyright.
-- [ ] Perform manufacturing acceptance when the contract requires it.
-- [ ] Update documentation, record completion evidence, and identify the next slice.
-- [ ] Commit only the verified, scoped change.
-
-## Remaining Independent Action — Complete Phase 11 outstanding verification
-
-Phase 13 development is also closed; its separate physical acceptance items
-are recorded in the Phase 13 closeout above.
-
-Development of the initial NEEDLEPOINT scope is accepted. No additional
-production change is proposed without a demonstrated defect or a new
-operator-selected requirement. The later Phase 12.3 HEAD has reported full
-slow/non-slow regression, Pyright and Ruff GREEN; do not mark unreported
-manual checks passed. Record acceptance against the actual tested revision.
+### Prior Phase 11 — NEEDLEPOINT acceptance
 
 - [ ] Compare registered raster, vector and hybrid source cases at two mesh
   sizes, inspect original exact PNGs against the canonical Grid, and confirm
@@ -532,7 +570,3 @@ manual checks passed. Record acceptance against the actual tested revision.
 - [ ] Record the actual manual results and close Phase 11 when its initial
   Product contract is satisfied. Resolve any observed defect at its owning
   boundary and run applicable regression checks if implementation changes.
-
-Automatic color-count selection, catalog-constrained palette optimization,
-additional commercial blank layouts and physical canvas registration remain
-deferred unless explicitly selected for a new development phase.
